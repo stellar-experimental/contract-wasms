@@ -1,0 +1,450 @@
+[
+  {
+    "function_v0": {
+      "doc": "Agent only: pays one approved payee. Returns the window's new total.",
+      "name": "pay",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "key",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "payee",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "i128",
+            "error_type": "error"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Anyone: has a payment with this key already gone out?",
+      "name": "paid",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "key",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        }
+      ],
+      "outputs": [
+        "bool"
+      ]
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "Published on every payment: topics `(\"paid\", payee)`, data `[key, amount]`.",
+      "lib": "",
+      "name": "Paid",
+      "prefix_topics": [
+        "paid"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "payee",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "key",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          },
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128",
+          "location": "data"
+        }
+      ],
+      "data_format": "vec"
+    }
+  },
+  {
+    "udt_error_enum_v0": {
+      "doc": "Contract error codes. The numbers are an interface the web app depends on.",
+      "lib": "",
+      "name": "Error",
+      "cases": [
+        {
+          "doc": "",
+          "name": "BadAmount",
+          "value": 1
+        },
+        {
+          "doc": "",
+          "name": "AlreadyPaid",
+          "value": 2
+        },
+        {
+          "doc": "",
+          "name": "Frozen",
+          "value": 3
+        },
+        {
+          "doc": "",
+          "name": "NotPayee",
+          "value": 4
+        },
+        {
+          "doc": "",
+          "name": "OverPaymentCap",
+          "value": 5
+        },
+        {
+          "doc": "",
+          "name": "OverWeeklyCap",
+          "value": 6
+        },
+        {
+          "doc": "",
+          "name": "LowBalance",
+          "value": 7
+        },
+        {
+          "doc": "",
+          "name": "BadLimits",
+          "value": 8
+        },
+        {
+          "doc": "",
+          "name": "OverMaxBalance",
+          "value": 9
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Anyone: the vault's rules, this window's spending and its balance.",
+      "name": "status",
+      "inputs": [],
+      "outputs": [
+        {
+          "udt": {
+            "name": "Status"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Owner only: caps, emergency stop and approved-list changes in one\\nsignature. Adds are applied before removes.",
+      "name": "update",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "per_payment_cap",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "weekly_cap",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "frozen",
+          "type_": "bool"
+        },
+        {
+          "doc": "",
+          "name": "add",
+          "type_": {
+            "vec": {
+              "element_type": "address"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "remove",
+          "type_": {
+            "vec": {
+              "element_type": "address"
+            }
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "void",
+            "error_type": "error"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "One owner-signed payment to an address that is not on the approved list\\n(a cash-out order or a cross-chain deposit address, fresh each time).",
+      "lib": "",
+      "name": "Payout",
+      "fields": [
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "key",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "to",
+          "type_": "address"
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "Status",
+      "fields": [
+        {
+          "doc": "",
+          "name": "agent",
+          "type_": "address"
+        },
+        {
+          "doc": "Token balance held by the vault.",
+          "name": "balance",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "frozen",
+          "type_": "bool"
+        },
+        {
+          "doc": "Most `deposit` lets the vault hold.",
+          "name": "max_balance",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "owner",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "per_payment_cap",
+          "type_": "i128"
+        },
+        {
+          "doc": "Spent in the current window; 0 if the window has run out.",
+          "name": "spent",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "token",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "weekly_cap",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "window_start",
+          "type_": "u64"
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Anyone: adds money from `from` (who signs), up to `MAX_BALANCE`.",
+      "name": "deposit",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "from",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "void",
+            "error_type": "error"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Anyone: is this address on the approved list?",
+      "name": "is_payee",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "addr",
+          "type_": "address"
+        }
+      ],
+      "outputs": [
+        "bool"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Owner only: moves money out of the vault. Works while frozen.",
+      "name": "withdraw",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "to",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "void",
+            "error_type": "error"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Owner only: pays a batch the owner approved, to any addresses, in one\\nsignature. Works while frozen and doesn't count toward the agent's\\ncaps. Keys share the agent's used-key list, so nothing is paid twice;\\nany refusal pays nothing. Returns the total paid.",
+      "name": "owner_pay",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "items",
+          "type_": {
+            "vec": {
+              "element_type": {
+                "udt": {
+                  "name": "Payout"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "i128",
+            "error_type": "error"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Owner only: replaces the agent key.",
+      "name": "set_agent",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "agent",
+          "type_": "address"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Sets up the vault, not frozen, with the starting approved payees.\\nThe owner signs it, so the starting rules are theirs whoever pays the fee.",
+      "name": "__constructor",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "owner",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "agent",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "token",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "per_payment_cap",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "weekly_cap",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "payees",
+          "type_": {
+            "vec": {
+              "element_type": "address"
+            }
+          }
+        }
+      ],
+      "outputs": []
+    }
+  }
+]
