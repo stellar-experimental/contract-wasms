@@ -1,0 +1,756 @@
+[
+  {
+    "function_v0": {
+      "doc": "The chain-map owner, or `None` after renouncement.",
+      "name": "owner",
+      "inputs": [],
+      "outputs": [
+        {
+          "option": {
+            "value_type": "address"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "The provider contracts set at deployment.",
+      "name": "config",
+      "inputs": [],
+      "outputs": [
+        {
+          "udt": {
+            "name": "AxelarConfig"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Send `payloads` attested by `source` to `recipient_oracle` on\\n`destination_chain`.\\n\\n`source` is the output settler; it must attest all 1\\xe2\\x80\\x934 payloads for\\noutputs naming this oracle. `destination_chain` must be a mapped chain\\nand is forwarded as spelled; `recipient_oracle` is the remote oracle's\\nAxelar address string and is not checked.\\n\\nA nonzero `destination_config` is for Solana destinations: the oracle\\nprogram's configuration account. It wraps the message in Axelar's Solana\\nenvelope, which holds one payload of at most 320 bytes. Zero sends the\\nmessage as is.\\n\\nWith `DeliveryMode::Relayed`, `payer` authorizes this call and the\\npayment of `gas_amount` to the gas service. With\\n`DeliveryMode::SelfRelay`, `gas_amount` must be zero, `payer` is not\\nused and nobody authorizes.\\n\\n# Errors\\n`UnknownChain`, `MessageLimit`, `InvalidAddress`, `NotAttested`, or\\n`InvalidFee` for a gas amount that does not fit the delivery mode.",
+      "name": "submit",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "destination_chain",
+          "type_": "string"
+        },
+        {
+          "doc": "",
+          "name": "recipient_oracle",
+          "type_": "string"
+        },
+        {
+          "doc": "",
+          "name": "source",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "payloads",
+          "type_": {
+            "vec": {
+              "element_type": "bytes"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "payer",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "gas_amount",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "destination_config",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "delivery_mode",
+          "type_": {
+            "udt": {
+              "name": "DeliveryMode"
+            }
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "void",
+            "error_type": {
+              "udt": {
+                "name": "OracleError"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "Provider contracts, fixed at deployment.",
+      "lib": "",
+      "name": "AxelarConfig",
+      "fields": [
+        {
+          "doc": "",
+          "name": "gas_service",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "gateway",
+          "type_": "address"
+        },
+        {
+          "doc": "Token that gas payments are made in; XLM's SAC on Stellar.",
+          "name": "native_token",
+          "type_": "address"
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Record the payloads of a message the gateway approved for this oracle.\\n\\nAnyone may call. `source_chain` must be a mapped chain, and\\n`source_address` becomes the proofs' oracle; see\\n`oif_oracle_common::axelar::decode_address` for its formats. The gateway\\nconsumes its approval of exactly these strings and `keccak256(payload)`.\\nEmits `OutputProven` per payload.\\n\\n# Errors\\n`UnknownChain`, `InvalidAddress`, `NotApproved`, `MessageLimit` or\\n`Malformed`. A 56-character source that is not a valid G or C strkey\\ntraps in the host instead. A failure leaves the gateway's approval\\nunconsumed.",
+      "name": "execute",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "source_chain",
+          "type_": "string"
+        },
+        {
+          "doc": "",
+          "name": "message_id",
+          "type_": "string"
+        },
+        {
+          "doc": "",
+          "name": "source_address",
+          "type_": "string"
+        },
+        {
+          "doc": "",
+          "name": "payload",
+          "type_": "bytes"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "void",
+            "error_type": {
+              "udt": {
+                "name": "OracleError"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "OIF chain ID of the Axelar chain `name`, in any letter case;\\n`UnknownChain` if it is not mapped.",
+      "name": "chain_id",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "name",
+          "type_": "string"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "u256",
+            "error_type": {
+              "udt": {
+                "name": "OracleError"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Extend every proof in `proofs` to at least 17,280 ledgers, capped by\\nthe network's maximum entry lifetime. `proofs` is as in\\n`efficient_require_proven`. Anyone may call.\\n\\nReturns the same errors, and then extends nothing: an expired proof has\\nto be recorded again.",
+      "name": "maintain",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "proofs",
+          "type_": "bytes"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "void",
+            "error_type": "error"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Whether the payload with hash `data_hash`, produced by `application` on\\n`chain` and attested by `oracle` there, has been proven.",
+      "name": "is_proven",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "chain",
+          "type_": "u256"
+        },
+        {
+          "doc": "",
+          "name": "oracle",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "application",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "data_hash",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        }
+      ],
+      "outputs": [
+        "bool"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Lowercase Axelar name mapped to `chain_id`; `UnknownChain` if there is\\nnone.",
+      "name": "chain_name",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "chain_id",
+          "type_": "u256"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "string",
+            "error_type": {
+              "udt": {
+                "name": "OracleError"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Set the chain-map `owner` and the provider contracts.\\n\\n# Errors\\n`InvalidAddress` unless the gateway, gas service and fee token are\\ncontracts.",
+      "name": "__constructor",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "owner",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "config",
+          "type_": {
+            "udt": {
+              "name": "AxelarConfig"
+            }
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "void",
+            "error_type": {
+              "udt": {
+                "name": "OracleError"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Map the Axelar chain `name` to `chain_id`, permanently. The owner\\nauthorizes. Emits `ChainMapConfigured`.\\n\\n`name` is the chain's Axelar name in lowercase: 1\\xe2\\x80\\x9320 ASCII bytes without\\nNUL, `_` or `A`\\xe2\\x80\\x93`Z`. Names Axelar cannot route are rejected, because a\\nmap can never be corrected.\\n\\n# Errors\\n`OwnerRenounced`; `InvalidChainMap` for such a name or a zero chain ID;\\n`ChainMapExists` if the name or the chain ID is already mapped.",
+      "name": "set_chain_map",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "name",
+          "type_": "string"
+        },
+        {
+          "doc": "",
+          "name": "chain_id",
+          "type_": "u256"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "void",
+            "error_type": {
+              "udt": {
+                "name": "OracleError"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "The owner mapped an Axelar chain name to an OIF chain ID.",
+      "lib": "",
+      "name": "ChainMapConfigured",
+      "prefix_topics": [
+        "chain_map_configured"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "name",
+          "type_": "string",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "chain_id",
+          "type_": "u256",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Remove the owner for good, freezing the chain maps. The current owner\\nauthorizes.",
+      "name": "renounce_ownership",
+      "inputs": [],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "void",
+            "error_type": {
+              "udt": {
+                "name": "OracleError"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Hand ownership to `new_owner`. The current owner authorizes.",
+      "name": "transfer_ownership",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "new_owner",
+          "type_": "address"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "void",
+            "error_type": {
+              "udt": {
+                "name": "OracleError"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Require every proof in `proofs`, a concatenation of 128-byte tuples\\n`chain:u256 || oracle[32] || application[32] || data_hash[32]`.\\n\\nReturns `Malformed` for a partial tuple and `Unproven` for a proof that\\nis missing or has expired. An empty input succeeds.",
+      "name": "efficient_require_proven",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "proofs",
+          "type_": "bytes"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "void",
+            "error_type": "error"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "udt_error_enum_v0": {
+      "doc": "Settlement errors, codes 2000\\xe2\\x80\\x932026, grouped by the stage that raises them.\\n\\nOracle adapters use 1000\\xe2\\x80\\x931013 and the router adapter 3000\\xe2\\x80\\x933001. Nested contract\\nfailures surface their callee's number, so every range avoids the Stellar Asset\\nContract's 1\\xe2\\x80\\x9315 and the LI.FI router's codes below 1000.",
+      "lib": "",
+      "name": "Error",
+      "cases": [
+        {
+          "doc": "Packed bytes are truncated, have trailing data or an unknown proof prefix.",
+          "name": "Malformed",
+          "value": 2000
+        },
+        {
+          "doc": "A variable length or count does not fit its u16 wire field.",
+          "name": "WireLimit",
+          "value": 2001
+        },
+        {
+          "doc": "An order has no inputs or outputs.",
+          "name": "EmptyCollection",
+          "value": 2002
+        },
+        {
+          "doc": "A collection or byte field exceeds its admission limit.",
+          "name": "ResourceLimit",
+          "value": 2003
+        },
+        {
+          "doc": "A U256 amount does not fit a nonnegative i128 token amount.",
+          "name": "AmountRange",
+          "value": 2004
+        },
+        {
+          "doc": "A contract address was required.",
+          "name": "NotContract",
+          "value": 2005
+        },
+        {
+          "doc": "The order names another origin chain, or the output another chain.",
+          "name": "WrongChain",
+          "value": 2006
+        },
+        {
+          "doc": "The output names another output settler.",
+          "name": "WrongSettler",
+          "value": 2007
+        },
+        {
+          "doc": "The output names another oracle, so this settler cannot attest it locally.",
+          "name": "WrongOracle",
+          "value": 2008
+        },
+        {
+          "doc": "The output has callback data, which Stellar does not execute.",
+          "name": "CallbackUnsupported",
+          "value": 2009
+        },
+        {
+          "doc": "The output context has an unknown recipient tag, pricing kind or length.",
+          "name": "InvalidContext",
+          "value": 2010
+        },
+        {
+          "doc": "Another solver holds exclusivity until the context's start time.",
+          "name": "Exclusive",
+          "value": 2011
+        },
+        {
+          "doc": "The proposed solver is all zero bytes.",
+          "name": "ZeroSolver",
+          "value": 2012
+        },
+        {
+          "doc": "Dutch pricing overflowed U256.",
+          "name": "Arithmetic",
+          "value": 2013
+        },
+        {
+          "doc": "The fill deadline has passed, or a proven fill is later than it.",
+          "name": "DeadlinePassed",
+          "value": 2014
+        },
+        {
+          "doc": "The output already has a fill record: another fill won a batch's first\\noutput, or a non-fill was requested for a filled output.",
+          "name": "AlreadyFilled",
+          "value": 2015
+        },
+        {
+          "doc": "No fill record matches the supplied solver and timestamp.",
+          "name": "InvalidAttestation",
+          "value": 2016
+        },
+        {
+          "doc": "The non-fill window, the 48 hours after the fill deadline, has closed.",
+          "name": "NonFillWindowClosed",
+          "value": 2017
+        },
+        {
+          "doc": "Opening requires `now < fill_deadline <= expires`.",
+          "name": "InvalidDeadlines",
+          "value": 2018
+        },
+        {
+          "doc": "An input amount is not positive.",
+          "name": "InvalidInput",
+          "value": 2019
+        },
+        {
+          "doc": "The order is already open, or is no longer deposited.",
+          "name": "InvalidStatus",
+          "value": 2020
+        },
+        {
+          "doc": "No order with this ID was opened.",
+          "name": "UnknownOrder",
+          "value": 2021
+        },
+        {
+          "doc": "The number of solves differs from the number of outputs.",
+          "name": "InvalidProofCount",
+          "value": 2022
+        },
+        {
+          "doc": "The claimant's commitment differs from the first output's solver.",
+          "name": "ClaimantMismatch",
+          "value": 2023
+        },
+        {
+          "doc": "A refund or a non-fill was requested at or before its deadline.",
+          "name": "DeadlineNotPassed",
+          "value": 2024
+        },
+        {
+          "doc": "The output index is outside the order's outputs.",
+          "name": "InvalidIndex",
+          "value": 2025
+        },
+        {
+          "doc": "The input oracle holds no proof for a required payload, or it expired.",
+          "name": "Unproven",
+          "value": 2026
+        }
+      ]
+    }
+  },
+  {
+    "udt_error_enum_v0": {
+      "doc": "Oracle-adapter errors, codes 1000\\xe2\\x80\\x931013. Proof queries return\\n[`oif_common::Error`] instead, like every input oracle.",
+      "lib": "",
+      "name": "OracleError",
+      "cases": [
+        {
+          "doc": "Ownership was renounced; no chain map can be added.",
+          "name": "OwnerRenounced",
+          "value": 1000
+        },
+        {
+          "doc": "The chain name, endpoint ID or chain ID cannot be mapped.",
+          "name": "InvalidChainMap",
+          "value": 1001
+        },
+        {
+          "doc": "The provider chain or the chain ID is already mapped.",
+          "name": "ChainMapExists",
+          "value": 1002
+        },
+        {
+          "doc": "The LayerZero confirmations or DVN set is invalid.",
+          "name": "InvalidSecurity",
+          "value": 1003
+        },
+        {
+          "doc": "The configured fee token is not the endpoint's native token.",
+          "name": "TokenMismatch",
+          "value": 1004
+        },
+        {
+          "doc": "The provider chain has no chain map.",
+          "name": "UnknownChain",
+          "value": 1005
+        },
+        {
+          "doc": "The payload count, a payload or the message exceeds its limit.",
+          "name": "MessageLimit",
+          "value": 1006
+        },
+        {
+          "doc": "The message bytes do not decode.",
+          "name": "Malformed",
+          "value": 1007
+        },
+        {
+          "doc": "The application does not attest every payload for this oracle.",
+          "name": "NotAttested",
+          "value": 1008
+        },
+        {
+          "doc": "The Axelar gateway has not approved this exact message.",
+          "name": "NotApproved",
+          "value": 1009
+        },
+        {
+          "doc": "A contract address was required, or a remote address string is invalid.",
+          "name": "InvalidAddress",
+          "value": 1010
+        },
+        {
+          "doc": "The Axelar gas payment does not fit the delivery mode.",
+          "name": "InvalidFee",
+          "value": 1011
+        },
+        {
+          "doc": "LayerZero options are not a single positive-gas `lzReceive` option.",
+          "name": "InvalidOptions",
+          "value": 1012
+        },
+        {
+          "doc": "A LayerZero delivery carried native value.",
+          "name": "UnexpectedValue",
+          "value": 1013
+        }
+      ]
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "A delivered payload was recorded as proven.",
+      "lib": "",
+      "name": "OutputProven",
+      "prefix_topics": [
+        "output_proven"
+      ],
+      "params": [
+        {
+          "doc": "Source chain ID, from the adapter's chain map.",
+          "name": "chain",
+          "type_": "u256",
+          "location": "data"
+        },
+        {
+          "doc": "Source oracle, the provider's authenticated sender.",
+          "name": "oracle",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          },
+          "location": "data"
+        },
+        {
+          "doc": "Output settler that produced the payload.",
+          "name": "application",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          },
+          "location": "data"
+        },
+        {
+          "doc": "`keccak256(payload)`.",
+          "name": "data_hash",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          },
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "udt_union_v0": {
+      "doc": "How a submitted message reaches its destination, as the reference\\n`AxelarOracle.DeliveryMode`.",
+      "lib": "",
+      "name": "DeliveryMode",
+      "cases": [
+        {
+          "void_v0": {
+            "doc": "The payer prepays Axelar's relayers through the gas service.",
+            "name": "Relayed"
+          }
+        },
+        {
+          "void_v0": {
+            "doc": "Nothing is paid; the caller drives Axelar's verification and the\\ndestination's `execute`.",
+            "name": "SelfRelay"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "Ownership moved to `new_owner`, or was renounced when it is `None`.",
+      "lib": "",
+      "name": "OwnershipTransferred",
+      "prefix_topics": [
+        "ownership_transferred"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "previous_owner",
+          "type_": "address",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "new_owner",
+          "type_": {
+            "option": {
+              "value_type": "address"
+            }
+          },
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  }
+]

@@ -1,0 +1,1531 @@
+[
+  {
+    "udt_struct_v0": {
+      "doc": "Public view of an operation, returned by `operations` / `get_operation`.\\nAssembled on read from [`OpData`] + the operation name.",
+      "lib": "",
+      "name": "Operation",
+      "fields": [
+        {
+          "doc": "",
+          "name": "eur_per_share",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "op_name",
+          "type_": "string"
+        },
+        {
+          "doc": "",
+          "name": "op_token",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "total_shares",
+          "type_": "i128"
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "One refund in `batch_refund_users`: shares to burn from `user` and the USDC\\nand EURC to repay them, all decided by the admin.",
+      "lib": "",
+      "name": "RefundEntry",
+      "fields": [
+        {
+          "doc": "",
+          "name": "eurc_to_refund",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "shares_to_burn",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "usdc_to_refund",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "user",
+          "type_": "address"
+        }
+      ]
+    }
+  },
+  {
+    "udt_error_enum_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "Error",
+      "cases": [
+        {
+          "doc": "",
+          "name": "NotInitialized",
+          "value": 1
+        },
+        {
+          "doc": "",
+          "name": "OperationNotFound",
+          "value": 2
+        },
+        {
+          "doc": "",
+          "name": "OperationFinished",
+          "value": 3
+        },
+        {
+          "doc": "",
+          "name": "OperationNotStarted",
+          "value": 4
+        },
+        {
+          "doc": "",
+          "name": "OperationCanceled",
+          "value": 5
+        },
+        {
+          "doc": "",
+          "name": "OperationPaused",
+          "value": 6
+        },
+        {
+          "doc": "",
+          "name": "TooManyShares",
+          "value": 7
+        },
+        {
+          "doc": "",
+          "name": "InvalidShares",
+          "value": 8
+        },
+        {
+          "doc": "",
+          "name": "InvalidAmount",
+          "value": 9
+        },
+        {
+          "doc": "",
+          "name": "Blacklisted",
+          "value": 10
+        },
+        {
+          "doc": "",
+          "name": "NonceAlreadyUsed",
+          "value": 11
+        },
+        {
+          "doc": "",
+          "name": "NothingToWithdraw",
+          "value": 12
+        },
+        {
+          "doc": "",
+          "name": "SelfTargetNotAllowed",
+          "value": 13
+        },
+        {
+          "doc": "",
+          "name": "OracleNoPrice",
+          "value": 14
+        },
+        {
+          "doc": "",
+          "name": "OracleInvalidPrice",
+          "value": 15
+        },
+        {
+          "doc": "",
+          "name": "OracleStalePrice",
+          "value": 16
+        },
+        {
+          "doc": "",
+          "name": "InsufficientEscrow",
+          "value": 17
+        },
+        {
+          "doc": "",
+          "name": "InvalidOperationId",
+          "value": 18
+        },
+        {
+          "doc": "",
+          "name": "InvalidPrice",
+          "value": 19
+        },
+        {
+          "doc": "",
+          "name": "RaiseOverflow",
+          "value": 20
+        },
+        {
+          "doc": "",
+          "name": "ZeroAddressNotAllowed",
+          "value": 21
+        },
+        {
+          "doc": "",
+          "name": "StateUnchanged",
+          "value": 22
+        },
+        {
+          "doc": "",
+          "name": "AmountTooSmall",
+          "value": 23
+        },
+        {
+          "doc": "",
+          "name": "UsdcOffPeg",
+          "value": 24
+        },
+        {
+          "doc": "",
+          "name": "InsufficientShareBalance",
+          "value": 25
+        },
+        {
+          "doc": "",
+          "name": "EurcOffPeg",
+          "value": 26
+        }
+      ]
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "`asset` is the token paid with: USDC for `invest`, EURC for `invest_eur`,\\nand the zero contract id for `fiat_invest`, settled off-chain.\\n`usdc_amount` is in USDC base units: the USDC paid for `invest`, and for\\n`invest_eur` / `fiat_invest` the USD value of the purchase at the current\\nEUR/USD rate.",
+      "lib": "",
+      "name": "Invested",
+      "prefix_topics": [
+        "invested"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "investor",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "operation_id",
+          "type_": "u32",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "asset",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "usdc_amount",
+          "type_": "i128",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "shares_bought",
+          "type_": "i128",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "`usdc_amount` and `eurc_amount` are the USDC and EURC sent back, each in\\nits own token's base units: refunds are admin-decided amounts, not a\\nreversal of `Invested`, so no oracle conversion applies.",
+      "lib": "",
+      "name": "Refunded",
+      "prefix_topics": [
+        "refunded"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "investor",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "operation_id",
+          "type_": "u32",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "usdc_amount",
+          "type_": "i128",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "eurc_amount",
+          "type_": "i128",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "shares_refunded",
+          "type_": "i128",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "NonceVoided",
+      "prefix_topics": [
+        "nonce_voided"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "nonce",
+          "type_": "string",
+          "location": "topic_list"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "InvestedFiat",
+      "prefix_topics": [
+        "invested_fiat"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "investor",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "oplend_destination",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "operation_id",
+          "type_": "u32",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "shares_bought",
+          "type_": "i128",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "Emitted with `Refunded` (which carries zero USDC and EURC) when a euro\\npurchase is refunded off-chain and mirrored with `fiat_refund`.",
+      "lib": "",
+      "name": "RefundedFiat",
+      "prefix_topics": [
+        "refunded_fiat"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "investor",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "oplend_holder",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "operation_id",
+          "type_": "u32",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "shares_refunded",
+          "type_": "i128",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "OperationPaused",
+      "prefix_topics": [
+        "operation_paused"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "operation_id",
+          "type_": "u32",
+          "location": "topic_list"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "FundingWithdrawn",
+      "prefix_topics": [
+        "funding_withdrawn"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "operation_id",
+          "type_": "u32",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "usdc_amount",
+          "type_": "i128",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "eurc_amount",
+          "type_": "i128",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "OperationCreated",
+      "prefix_topics": [
+        "operation_created"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "op_token",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "operation_id",
+          "type_": "u32",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "total_shares",
+          "type_": "i128",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "OperationResumed",
+      "prefix_topics": [
+        "operation_resumed"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "operation_id",
+          "type_": "u32",
+          "location": "topic_list"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "OperationStarted",
+      "prefix_topics": [
+        "operation_started"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "operation_id",
+          "type_": "u32",
+          "location": "topic_list"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "OperationCanceled",
+      "prefix_topics": [
+        "operation_canceled"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "operation_id",
+          "type_": "u32",
+          "location": "topic_list"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "OperationFinished",
+      "prefix_topics": [
+        "operation_finished"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "operation_id",
+          "type_": "u32",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "amount_raised_euro",
+          "type_": "i128",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "eurc",
+      "inputs": [],
+      "outputs": [
+        "address"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "usdc",
+      "inputs": [],
+      "outputs": [
+        "address"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Buys shares with USDC. Refused while USDC/USD is off its peg.",
+      "name": "invest",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "user",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "id",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "shares_amount",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "nonce",
+          "type_": "string"
+        },
+        {
+          "doc": "",
+          "name": "signature",
+          "type_": {
+            "bytes_n": {
+              "n": 64
+            }
+          }
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Swap the factory's own code, keeping the contract id and all state.\\nAdmin-only. Note that instance storage survives, so a new wasm must be\\nable to read what the old one wrote (or migrate it itself), and the\\nconstructor does not run again to fill in new keys.",
+      "name": "upgrade",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "new_wasm_hash",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "blacklist",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "user",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "state",
+          "type_": "bool"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "`invest` paid in EURC; same guards and backend signature. Refused\\nwhile EURC/EUR is off its peg.",
+      "name": "invest_eur",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "user",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "id",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "shares_amount",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "nonce",
+          "type_": "string"
+        },
+        {
+          "doc": "",
+          "name": "signature",
+          "type_": {
+            "bytes_n": {
+              "n": 64
+            }
+          }
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "operations",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "id",
+          "type_": "u32"
+        }
+      ],
+      "outputs": [
+        {
+          "udt": {
+            "name": "Operation"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "void_nonce",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "nonce",
+          "type_": "string"
+        },
+        {
+          "doc": "",
+          "name": "signature",
+          "type_": {
+            "option": {
+              "value_type": {
+                "bytes_n": {
+                  "n": 64
+                }
+              }
+            }
+          }
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "blacklisted",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "user",
+          "type_": "address"
+        }
+      ],
+      "outputs": [
+        "bool"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "eurc_raised",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "id",
+          "type_": "u32"
+        }
+      ],
+      "outputs": [
+        "i128"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "fiat_invest",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "id",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "shares_amount",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "user",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "oplend_holder",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "nonce",
+          "type_": "string"
+        },
+        {
+          "doc": "",
+          "name": "signature",
+          "type_": {
+            "bytes_n": {
+              "n": 64
+            }
+          }
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "fiat_refund",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "id",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "user",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "oplend_holder",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "shares_amount",
+          "type_": "i128"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Burns `shares_to_burn` of `user`'s shares and repays `usdc_to_refund`\\nUSDC and `eurc_to_refund` EURC from the operation's escrow; the admin\\ndecides all three amounts.",
+      "name": "refund_user",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "id",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "user",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "shares_to_burn",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "usdc_to_refund",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "eurc_to_refund",
+          "type_": "i128"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "usdc_raised",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "id",
+          "type_": "u32"
+        }
+      ],
+      "outputs": [
+        "i128"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Runs once, inside the deploy transaction, so no one can front-run the\\nsetup (the old `initialize` left a window between deploy and init).\\n\\n`first_op_id` is the id the first `create_operation` gets (ids then go\\nup by one), so a redeployed factory can continue a previous one's\\nnumbering. `operation_count` reports the last id issued:\\n`first_op_id - 1` until an operation exists.",
+      "name": "__constructor",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "admin",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "usdc",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "eurc",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "oracle",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "stablecoin_oracle",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "backend_signer",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "oplend_wasm_hash",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "first_op_id",
+          "type_": "u32"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "get_amount_in",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "id",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "shares_amount",
+          "type_": "i128"
+        }
+      ],
+      "outputs": [
+        "i128"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "get_operation",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "id",
+          "type_": "u32"
+        }
+      ],
+      "outputs": [
+        {
+          "udt": {
+            "name": "Operation"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "pause_funding",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "id",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "state",
+          "type_": "bool"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "The backend ed25519 key. op-lend tokens and the op-lend wallet read it\\nfrom here on every signature check, so `update_backend_signer` rotates\\nit for all of them at once.",
+      "name": "backend_signer",
+      "inputs": [],
+      "outputs": [
+        {
+          "bytes_n": {
+            "n": 32
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "funding_paused",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "id",
+          "type_": "u32"
+        }
+      ],
+      "outputs": [
+        "bool"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "get_amount_out",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "id",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "usdc_amount",
+          "type_": "i128"
+        }
+      ],
+      "outputs": [
+        "i128"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Upgrades operation `op_id`'s op-lend token and makes `new_wasm_hash`\\nthe code later `create_operation` calls deploy from.",
+      "name": "oplend_upgrade",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "op_id",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "new_wasm_hash",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Sends the USDC and EURC operation `id` raised since the previous\\nwithdrawal to `destination`.",
+      "name": "withdraw_funds",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "id",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "destination",
+          "type_": "address"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Whether any withdrawal, in either coin, has happened.",
+      "name": "funds_withdrawn",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "id",
+          "type_": "u32"
+        }
+      ],
+      "outputs": [
+        "bool"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "operation_count",
+      "inputs": [],
+      "outputs": [
+        "u32"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "start_operation",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "id",
+          "type_": "u32"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "cancel_operation",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "id",
+          "type_": "u32"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "create_operation",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "op_name",
+          "type_": "string"
+        },
+        {
+          "doc": "",
+          "name": "total_shares",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "eur_per_share",
+          "type_": "i128"
+        }
+      ],
+      "outputs": [
+        "address"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "funding_progress",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "id",
+          "type_": "u32"
+        }
+      ],
+      "outputs": [
+        "i128"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "oplend_wasm_hash",
+      "inputs": [],
+      "outputs": [
+        {
+          "bytes_n": {
+            "n": 32
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "get_amount_in_eur",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "id",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "shares_amount",
+          "type_": "i128"
+        }
+      ],
+      "outputs": [
+        "i128"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "operation_started",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "id",
+          "type_": "u32"
+        }
+      ],
+      "outputs": [
+        "bool"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "oplend_admin_burn",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "op_id",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "user",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "value",
+          "type_": "i128"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "oplend_void_nonce",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "op_id",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "nonce",
+          "type_": "string"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "batch_refund_users",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "id",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "entries",
+          "type_": {
+            "vec": {
+              "element_type": {
+                "udt": {
+                  "name": "RefundEntry"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "get_amount_out_eur",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "id",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "eurc_amount",
+          "type_": "i128"
+        }
+      ],
+      "outputs": [
+        "i128"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "operation_canceled",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "id",
+          "type_": "u32"
+        }
+      ],
+      "outputs": [
+        "bool"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "transfer_ownership",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "new_admin",
+          "type_": "address"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "set_oplend_wasm_hash",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "oplend_wasm_hash",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "eurc_withdrawn_amount",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "id",
+          "type_": "u32"
+        }
+      ],
+      "outputs": [
+        "i128"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "is_operation_finished",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "id",
+          "type_": "u32"
+        }
+      ],
+      "outputs": [
+        "bool"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "oplend_whitelist_user",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "op_id",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "user",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "state",
+          "type_": "bool"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "update_backend_signer",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "new_signer",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "update_oracle_address",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "new_oracle",
+          "type_": "address"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "usdc_withdrawn_amount",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "id",
+          "type_": "u32"
+        }
+      ],
+      "outputs": [
+        "i128"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "eurc_raised_per_client",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "id",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "user",
+          "type_": "address"
+        }
+      ],
+      "outputs": [
+        "i128"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "usdc_raised_per_client",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "id",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "user",
+          "type_": "address"
+        }
+      ],
+      "outputs": [
+        "i128"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Feed pricing USDC and EURC in USD, for the depeg checks.",
+      "name": "update_stablecoin_oracle_address",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "new_oracle",
+          "type_": "address"
+        }
+      ],
+      "outputs": []
+    }
+  }
+]

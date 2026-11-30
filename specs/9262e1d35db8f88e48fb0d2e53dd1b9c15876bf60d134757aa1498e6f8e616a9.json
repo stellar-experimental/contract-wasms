@@ -1,0 +1,700 @@
+[
+  {
+    "event_v0": {
+      "doc": "An order was opened and its inputs deposited.",
+      "lib": "",
+      "name": "Opened",
+      "prefix_topics": [
+        "opened"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "order_id",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          },
+          "location": "topic_list"
+        },
+        {
+          "doc": "The complete order, as every later call must resupply it.",
+          "name": "order",
+          "type_": {
+            "udt": {
+              "name": "Order"
+            }
+          },
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Deposit `order`'s inputs and return its order ID.\\n\\n`order.user` authorizes `open(order)` and the transfer of each input to\\nthis escrow. Emits `Opened`.\\n\\n# Errors\\n- `WrongChain`: `order.origin_chain_id` is not this escrow's chain ID.\\n- `EmptyCollection`, `ResourceLimit`: not 1\\xe2\\x80\\x934 inputs and outputs, or an\\noutput's callback and context together exceed 2,048 bytes.\\n- `InvalidDeadlines`: not `now < fill_deadline <= expires`.\\n- `NotContract`: the input oracle is not a contract.\\n- `InvalidInput`: an input amount is not positive.\\n- `InvalidStatus`: this exact order was opened before.",
+      "name": "open",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "order",
+          "type_": {
+            "udt": {
+              "name": "Order"
+            }
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": {
+              "bytes_n": {
+                "n": 32
+              }
+            },
+            "error_type": "error"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "An order's inputs were returned to its user.",
+      "lib": "",
+      "name": "Refunded",
+      "prefix_topics": [
+        "refunded"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "order_id",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          },
+          "location": "topic_list"
+        },
+        {
+          "doc": "Index of the output proven unfilled, or `None` for a refund after expiry.",
+          "name": "unfilled_output",
+          "type_": {
+            "option": {
+              "value_type": "u32"
+            }
+          },
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "An order's inputs were paid to `destination`.",
+      "lib": "",
+      "name": "Finalised",
+      "prefix_topics": [
+        "finalised"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "order_id",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          },
+          "location": "topic_list"
+        },
+        {
+          "doc": "The first output's solver, who authorized the payout.",
+          "name": "claimant",
+          "type_": "address",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "destination",
+          "type_": "address",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Return a deposited order's inputs to its user after `expires`.\\n\\nAnyone may call. Emits `Refunded`.\\n\\n# Errors\\n`UnknownOrder`, `InvalidStatus`, or `DeadlineNotPassed` while\\n`now <= expires`.",
+      "name": "refund",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "order",
+          "type_": {
+            "udt": {
+              "name": "Order"
+            }
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "void",
+            "error_type": "error"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "The OIF chain ID an order must name as its origin to open here.",
+      "name": "chain_id",
+      "inputs": [],
+      "outputs": [
+        "u256"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Pay a deposited order's inputs to `destination`, call it back, then\\nrequire every output proven filled.\\n\\n`solves` names each output's solver and fill time, in output order.\\n`claimant` must be the first output's solver (its\\n`oif_common::address_commitment`) and authorizes this exact call; other\\noutputs may have other solvers. When `call` is not empty, `destination`\\nmust implement `InputCallback::order_finalised(inputs, call)`, which may\\nfill the outputs from the inputs it was just paid. Emits `Finalised`.\\n\\n# Errors\\n- `UnknownOrder`, `InvalidStatus`: the order is not deposited.\\n- `InvalidProofCount`: `solves` and outputs differ in length.\\n- `ClaimantMismatch`: `claimant` is not the first solver.\\n- `DeadlinePassed`: a solve is later than `fill_deadline`.\\n- `Unproven`: the input oracle holds no fill proof, or it expired.\\n\\nA failed transfer or callback also reverts. Nothing is kept on failure.",
+      "name": "finalise",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "order",
+          "type_": {
+            "udt": {
+              "name": "Order"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "solves",
+          "type_": {
+            "vec": {
+              "element_type": {
+                "udt": {
+                  "name": "Solve"
+                }
+              }
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "claimant",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "destination",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "call",
+          "type_": "bytes"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "void",
+            "error_type": "error"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "The ID `order` has on this network and escrow. Performs no admission\\nchecks.",
+      "name": "order_id",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "order",
+          "type_": {
+            "udt": {
+              "name": "Order"
+            }
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "bytes_n": {
+            "n": 32
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Status of an order, or `None` if it was never opened.",
+      "name": "order_status",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "order_id",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "option": {
+            "value_type": {
+              "udt": {
+                "name": "OrderStatus"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Set the OIF chain ID that orders must name as their origin.",
+      "name": "__constructor",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "chain_id",
+          "type_": "u256"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Open `order`, pay its inputs to `destination`, let it fill the outputs,\\nthen require the fills, all in one invocation.\\n\\nFor same-chain orders: the solver needs no inventory, because it fills\\nfrom the inputs it was just paid. When `call` is not empty,\\n`destination` must implement `InputCallback::order_finalised(inputs,\\ncall)`. Afterwards every output must be proven filled by `claimant` at\\nthe current ledger time.\\n\\n`order.user` authorizes `(order)` and the input transfers, as for\\n`open`; `claimant` authorizes this exact call. Emits `Opened` and\\n`Finalised`.\\n\\n# Errors\\nThose of `open`, `Unproven` for an unfilled output, and any failure of\\nthe callback. Nothing is kept on failure.",
+      "name": "open_and_finalise",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "order",
+          "type_": {
+            "udt": {
+              "name": "Order"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "claimant",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "destination",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "call",
+          "type_": "bytes"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": {
+              "bytes_n": {
+                "n": 32
+              }
+            },
+            "error_type": "error"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Return a deposited order's inputs to its user once the output at\\n`output_index` is proven unfilled after `fill_deadline`.\\n\\nAnyone may call. The proof is the output's non-fill description for this\\norder ID and `order.fill_deadline`, so a proof made for another deadline\\ndoes not match. Emits `Refunded`.\\n\\n# Errors\\n`UnknownOrder`, `InvalidStatus`, `DeadlineNotPassed` while\\n`now <= fill_deadline`, `InvalidIndex`, or `Unproven`.",
+      "name": "refund_on_non_fill",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "order",
+          "type_": {
+            "udt": {
+              "name": "Order"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "output_index",
+          "type_": "u32"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "void",
+            "error_type": "error"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "udt_error_enum_v0": {
+      "doc": "Settlement errors, codes 2000\\xe2\\x80\\x932026, grouped by the stage that raises them.\\n\\nOracle adapters use 1000\\xe2\\x80\\x931013 and the router adapter 3000\\xe2\\x80\\x933001. Nested contract\\nfailures surface their callee's number, so every range avoids the Stellar Asset\\nContract's 1\\xe2\\x80\\x9315 and the LI.FI router's codes below 1000.",
+      "lib": "",
+      "name": "Error",
+      "cases": [
+        {
+          "doc": "Packed bytes are truncated, have trailing data or an unknown proof prefix.",
+          "name": "Malformed",
+          "value": 2000
+        },
+        {
+          "doc": "A variable length or count does not fit its u16 wire field.",
+          "name": "WireLimit",
+          "value": 2001
+        },
+        {
+          "doc": "An order has no inputs or outputs.",
+          "name": "EmptyCollection",
+          "value": 2002
+        },
+        {
+          "doc": "A collection or byte field exceeds its admission limit.",
+          "name": "ResourceLimit",
+          "value": 2003
+        },
+        {
+          "doc": "A U256 amount does not fit a nonnegative i128 token amount.",
+          "name": "AmountRange",
+          "value": 2004
+        },
+        {
+          "doc": "A contract address was required.",
+          "name": "NotContract",
+          "value": 2005
+        },
+        {
+          "doc": "The order names another origin chain, or the output another chain.",
+          "name": "WrongChain",
+          "value": 2006
+        },
+        {
+          "doc": "The output names another output settler.",
+          "name": "WrongSettler",
+          "value": 2007
+        },
+        {
+          "doc": "The output names another oracle, so this settler cannot attest it locally.",
+          "name": "WrongOracle",
+          "value": 2008
+        },
+        {
+          "doc": "The output has callback data, which Stellar does not execute.",
+          "name": "CallbackUnsupported",
+          "value": 2009
+        },
+        {
+          "doc": "The output context has an unknown recipient tag, pricing kind or length.",
+          "name": "InvalidContext",
+          "value": 2010
+        },
+        {
+          "doc": "Another solver holds exclusivity until the context's start time.",
+          "name": "Exclusive",
+          "value": 2011
+        },
+        {
+          "doc": "The proposed solver is all zero bytes.",
+          "name": "ZeroSolver",
+          "value": 2012
+        },
+        {
+          "doc": "Dutch pricing overflowed U256.",
+          "name": "Arithmetic",
+          "value": 2013
+        },
+        {
+          "doc": "The fill deadline has passed, or a proven fill is later than it.",
+          "name": "DeadlinePassed",
+          "value": 2014
+        },
+        {
+          "doc": "The output already has a fill record: another fill won a batch's first\\noutput, or a non-fill was requested for a filled output.",
+          "name": "AlreadyFilled",
+          "value": 2015
+        },
+        {
+          "doc": "No fill record matches the supplied solver and timestamp.",
+          "name": "InvalidAttestation",
+          "value": 2016
+        },
+        {
+          "doc": "The non-fill window, the 48 hours after the fill deadline, has closed.",
+          "name": "NonFillWindowClosed",
+          "value": 2017
+        },
+        {
+          "doc": "Opening requires `now < fill_deadline <= expires`.",
+          "name": "InvalidDeadlines",
+          "value": 2018
+        },
+        {
+          "doc": "An input amount is not positive.",
+          "name": "InvalidInput",
+          "value": 2019
+        },
+        {
+          "doc": "The order is already open, or is no longer deposited.",
+          "name": "InvalidStatus",
+          "value": 2020
+        },
+        {
+          "doc": "No order with this ID was opened.",
+          "name": "UnknownOrder",
+          "value": 2021
+        },
+        {
+          "doc": "The number of solves differs from the number of outputs.",
+          "name": "InvalidProofCount",
+          "value": 2022
+        },
+        {
+          "doc": "The claimant's commitment differs from the first output's solver.",
+          "name": "ClaimantMismatch",
+          "value": 2023
+        },
+        {
+          "doc": "A refund or a non-fill was requested at or before its deadline.",
+          "name": "DeadlineNotPassed",
+          "value": 2024
+        },
+        {
+          "doc": "The output index is outside the order's outputs.",
+          "name": "InvalidIndex",
+          "value": 2025
+        },
+        {
+          "doc": "The input oracle holds no proof for a required payload, or it expired.",
+          "name": "Unproven",
+          "value": 2026
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "One escrowed input. Inputs are always local, so both fields are native.",
+      "lib": "",
+      "name": "Input",
+      "fields": [
+        {
+          "doc": "Positive amount in token base units.",
+          "name": "amount",
+          "type_": "i128"
+        },
+        {
+          "doc": "Token contract; XLM is its SAC.",
+          "name": "token",
+          "type_": "address"
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "A Stellar-origin order, field for field the reference `StandardOrder`.\\n\\nIts ID commits the network, the escrow and every field below, so settlement\\ncalls resupply the exact body. Deadlines are absolute Unix seconds.",
+      "lib": "",
+      "name": "Order",
+      "fields": [
+        {
+          "doc": "Refunds without a proof are allowed strictly after this second.",
+          "name": "expires",
+          "type_": "u32"
+        },
+        {
+          "doc": "Last second at which a fill is valid.",
+          "name": "fill_deadline",
+          "type_": "u32"
+        },
+        {
+          "doc": "Contract the escrow asks for proofs; chosen and trusted by the user.",
+          "name": "input_oracle",
+          "type_": "address"
+        },
+        {
+          "doc": "1\\xe2\\x80\\x934 inputs, all paid to whoever settles the order.",
+          "name": "inputs",
+          "type_": {
+            "vec": {
+              "element_type": {
+                "udt": {
+                  "name": "Input"
+                }
+              }
+            }
+          }
+        },
+        {
+          "doc": "User-chosen number that distinguishes otherwise identical orders.",
+          "name": "nonce",
+          "type_": "u256"
+        },
+        {
+          "doc": "OIF chain ID of the escrow the order opens in.",
+          "name": "origin_chain_id",
+          "type_": "u256"
+        },
+        {
+          "doc": "1\\xe2\\x80\\x934 outputs; the first output's solver claims the inputs. One fill\\nsatisfies every copy of a repeated output, so each should be distinct.",
+          "name": "outputs",
+          "type_": {
+            "vec": {
+              "element_type": {
+                "udt": {
+                  "name": "MandateOutput"
+                }
+              }
+            }
+          }
+        },
+        {
+          "doc": "Depositor and refund recipient; authorizes the opening.",
+          "name": "user",
+          "type_": "address"
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "Who filled one output and when, as recorded by its output settler.",
+      "lib": "",
+      "name": "Solve",
+      "fields": [
+        {
+          "doc": "Origin claimant ID; for a Stellar claimant, its address commitment.",
+          "name": "solver",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        },
+        {
+          "doc": "Fill time in Unix seconds.",
+          "name": "timestamp",
+          "type_": "u32"
+        }
+      ]
+    }
+  },
+  {
+    "udt_enum_v0": {
+      "doc": "Stored order state. `Deposited` moves once, to `Claimed` or `Refunded`; both\\nare terminal and kept forever so an order can never reopen.",
+      "lib": "",
+      "name": "OrderStatus",
+      "cases": [
+        {
+          "doc": "Inputs are held by the escrow.",
+          "name": "Deposited",
+          "value": 0
+        },
+        {
+          "doc": "Inputs were paid to the claimant's destination.",
+          "name": "Claimed",
+          "value": 1
+        },
+        {
+          "doc": "Inputs were returned to the user.",
+          "name": "Refunded",
+          "value": 2
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "The shared cross-chain output, field for field the reference `MandateOutput`.\\n\\nEvery field is a wire identifier, because the output may live on any chain and\\nis hashed into proofs as-is. `amount` is the committed minimum; context pricing\\nnever changes it.",
+      "lib": "",
+      "name": "MandateOutput",
+      "fields": [
+        {
+          "doc": "Committed minimum amount in token base units.",
+          "name": "amount",
+          "type_": "u256"
+        },
+        {
+          "doc": "Callback bytes; Stellar fills require none. Callback and context\\ntogether are at most 2,048 bytes.",
+          "name": "callback_data",
+          "type_": "bytes"
+        },
+        {
+          "doc": "OIF chain ID of the output settler.",
+          "name": "chain_id",
+          "type_": "u256"
+        },
+        {
+          "doc": "Fulfillment context; see `oif_common::context`.",
+          "name": "context",
+          "type_": "bytes"
+        },
+        {
+          "doc": "Output oracle; the exporting adapter attests in this namespace.",
+          "name": "oracle",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        },
+        {
+          "doc": "Recipient; on Stellar a raw key or contract ID typed by the context's tag.",
+          "name": "recipient",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        },
+        {
+          "doc": "Output settler that fills this output.",
+          "name": "settler",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        },
+        {
+          "doc": "Token to deliver; on Stellar the raw contract ID (XLM is its SAC).",
+          "name": "token",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        }
+      ]
+    }
+  }
+]

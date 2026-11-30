@@ -1,0 +1,494 @@
+[
+  {
+    "udt_error_enum_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "Error",
+      "cases": [
+        {
+          "doc": "A record already exists for this shipment ID; the hash is write-once.",
+          "name": "AlreadyRecorded",
+          "value": 1
+        },
+        {
+          "doc": "No record for this shipment ID.",
+          "name": "NotFound",
+          "value": 2
+        },
+        {
+          "doc": "The outcome is already final.",
+          "name": "OutcomeFinal",
+          "value": 3
+        },
+        {
+          "doc": "`Pending` can't be set as an outcome; it is only the starting value.",
+          "name": "BadOutcome",
+          "value": 4
+        },
+        {
+          "doc": "Score above 100.",
+          "name": "BadScore",
+          "value": 5
+        },
+        {
+          "doc": "Shipment ID empty or longer than 64 bytes.",
+          "name": "BadId",
+          "value": 6
+        }
+      ]
+    }
+  },
+  {
+    "udt_union_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "Outcome",
+      "cases": [
+        {
+          "void_v0": {
+            "doc": "The deal is open.",
+            "name": "Pending"
+          }
+        },
+        {
+          "void_v0": {
+            "doc": "The buyer paid.",
+            "name": "Repaid"
+          }
+        },
+        {
+          "void_v0": {
+            "doc": "The credit insurer paid.",
+            "name": "InsuredLoss"
+          }
+        },
+        {
+          "void_v0": {
+            "doc": "The deal was unwound and funds returned.",
+            "name": "Refunded"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "AdminSet",
+      "prefix_topics": [
+        "admin_set"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "admin",
+          "type_": "address",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "Recorded",
+      "prefix_topics": [
+        "recorded"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "id",
+          "type_": "string",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "record_hash",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          },
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "ScoreSet",
+      "prefix_topics": [
+        "score_set"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "id",
+          "type_": "string",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "score",
+          "type_": "u32",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "Upgraded",
+      "prefix_topics": [
+        "upgraded"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "wasm_hash",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          },
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "OutcomeSet",
+      "prefix_topics": [
+        "outcome_set"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "id",
+          "type_": "string",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "outcome",
+          "type_": {
+            "udt": {
+              "name": "Outcome"
+            }
+          },
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "RecorderSet",
+      "prefix_topics": [
+        "recorder_set"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "recorder",
+          "type_": "address",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "What the contract keeps per shipment.",
+      "lib": "",
+      "name": "ShipmentRecord",
+      "fields": [
+        {
+          "doc": "",
+          "name": "outcome",
+          "type_": {
+            "udt": {
+              "name": "Outcome"
+            }
+          }
+        },
+        {
+          "doc": "sha256 of the canonical record (RFC 8785 JSON, salted). See docs/record-schema.md.",
+          "name": "record_hash",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "recorded_at",
+          "type_": "u64"
+        },
+        {
+          "doc": "Exporter score, 0 to 100. `None` until the first `set_score`.",
+          "name": "score",
+          "type_": {
+            "option": {
+              "value_type": "u32"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "updated_at",
+          "type_": "u64"
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "admin",
+      "inputs": [],
+      "outputs": [
+        "address"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Recorder-only, once per shipment: store the record hash with outcome `Pending`.",
+      "name": "record",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "id",
+          "type_": "string"
+        },
+        {
+          "doc": "",
+          "name": "record_hash",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "void",
+            "error_type": "error"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "True when a record exists for `id` and its hash equals `record_hash`.",
+      "name": "verify",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "id",
+          "type_": "string"
+        },
+        {
+          "doc": "",
+          "name": "record_hash",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        }
+      ],
+      "outputs": [
+        "bool"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Admin-only: replace the contract code. Storage and the contract ID stay the same.",
+      "name": "upgrade",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "wasm_hash",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "version",
+      "inputs": [],
+      "outputs": [
+        "u32"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "recorder",
+      "inputs": [],
+      "outputs": [
+        "address"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Admin-only: hand admin to another account. Both must sign, so a typo can't lock the contract.",
+      "name": "set_admin",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "new_admin",
+          "type_": "address"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Recorder-only: set the exporter score (0 to 100) on a recorded shipment.",
+      "name": "set_score",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "id",
+          "type_": "string"
+        },
+        {
+          "doc": "",
+          "name": "score",
+          "type_": "u32"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "void",
+            "error_type": "error"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "get_record",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "id",
+          "type_": "string"
+        }
+      ],
+      "outputs": [
+        {
+          "option": {
+            "value_type": {
+              "udt": {
+                "name": "ShipmentRecord"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Recorder-only: move the outcome from `Pending` to its final value, once.",
+      "name": "set_outcome",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "id",
+          "type_": "string"
+        },
+        {
+          "doc": "",
+          "name": "outcome",
+          "type_": {
+            "udt": {
+              "name": "Outcome"
+            }
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "void",
+            "error_type": "error"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Admin-only: replace the recorder. Use this to rotate a lost or compromised backend key.",
+      "name": "set_recorder",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "recorder",
+          "type_": "address"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "__constructor",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "admin",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "recorder",
+          "type_": "address"
+        }
+      ],
+      "outputs": []
+    }
+  }
+]

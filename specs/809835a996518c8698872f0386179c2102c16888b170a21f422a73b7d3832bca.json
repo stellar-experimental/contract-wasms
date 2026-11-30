@@ -1,0 +1,671 @@
+[
+  {
+    "function_v0": {
+      "doc": "Fill one output of `order_id` for `solver`, paid by `filler`.\\n\\n`filler` authorizes this call and must have approved this contract for\\nthe amount the output's context requires.\\n\\nThe call fails once the ledger time passes `fill_deadline`; pass the\\norder's fill deadline. It does not affect what is stored.\\n\\nReturns the stored record `keccak256(solver || timestamp)`, a persistent\\nentry. If the output is already filled, nothing is paid and the existing\\nrecord is returned, whoever made it; an archived record is restored\\nfirst. Emits `OutputFilled` for a new fill.\\n\\n# Errors\\n- `DeadlinePassed`, `ZeroSolver`.\\n- `WrongChain`, `WrongSettler`: the output is not for this contract.\\n- `CallbackUnsupported`, `InvalidContext`.\\n- `Exclusive`: another solver holds exclusivity.\\n- `Arithmetic`, `AmountRange`: the price overflows or exceeds i128.",
+      "name": "fill",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "filler",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "order_id",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "output",
+          "type_": {
+            "udt": {
+              "name": "MandateOutput"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "fill_deadline",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "solver",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": {
+              "bytes_n": {
+                "n": 32
+              }
+            },
+            "error_type": "error"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "An output was filled and paid.",
+      "lib": "",
+      "name": "OutputFilled",
+      "prefix_topics": [
+        "output_filled"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "order_id",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          },
+          "location": "topic_list"
+        },
+        {
+          "doc": "The output's oracle. With this settler's address and chain ID, it\\ncompletes the output that `payload` describes.",
+          "name": "oracle",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          },
+          "location": "data"
+        },
+        {
+          "doc": "The fill description, as an oracle adapter exports it.",
+          "name": "payload",
+          "type_": "bytes",
+          "location": "data"
+        },
+        {
+          "doc": "Amount paid, which a Dutch context can raise above the output's amount.",
+          "name": "final_amount",
+          "type_": "i128",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "The OIF chain ID this settler fills outputs for.",
+      "name": "chain_id",
+      "inputs": [],
+      "outputs": [
+        "u256"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Extend every proof in `proofs` to at least 17,280 ledgers, capped by\\nthe network's maximum entry lifetime. `proofs` is as in\\n`efficient_require_proven`. Anyone may call.\\n\\nReturns the same errors, and then extends nothing: an expired proof has\\nto be recorded again.",
+      "name": "maintain",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "proofs",
+          "type_": "bytes"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "void",
+            "error_type": "error"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Whether the payload with hash `data_hash`, produced by `application` on\\n`chain` and attested by `oracle` there, has been proven.",
+      "name": "is_proven",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "chain",
+          "type_": "u256"
+        },
+        {
+          "doc": "",
+          "name": "oracle",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "application",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "data_hash",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        }
+      ],
+      "outputs": [
+        "bool"
+      ]
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "A non-fill description was published. Nothing is stored.",
+      "lib": "",
+      "name": "OutputNotFilled",
+      "prefix_topics": [
+        "output_not_filled"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "order_id",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          },
+          "location": "topic_list"
+        },
+        {
+          "doc": "The output's oracle. With this settler's address and chain ID, it\\ncompletes the output that `payload` describes.",
+          "name": "oracle",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          },
+          "location": "data"
+        },
+        {
+          "doc": "The non-fill description, as an oracle adapter exports it.",
+          "name": "payload",
+          "type_": "bytes",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "The record `keccak256(solver || timestamp)` of a filled output, or\\n`None` if it was never filled. `output_id` is the Keccak-256 of the\\npacked output.",
+      "name": "fill_record",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "order_id",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "output_id",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "option": {
+            "value_type": {
+              "bytes_n": {
+                "n": 32
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Whether every payload is attested for outputs naming `oracle`.\\n\\nA fill description is attested when its output was filled by its solver\\nat its timestamp. A non-fill description\\nis attested in the 48 hours after its deadline while its output has no\\nfill. Anything else, including bytes that do not decode, is `false`. An\\nempty list is `true`.",
+      "name": "has_attested",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "oracle",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "payloads",
+          "type_": {
+            "vec": {
+              "element_type": "bytes"
+            }
+          }
+        }
+      ],
+      "outputs": [
+        "bool"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Set the OIF chain ID that outputs must name to be filled here.",
+      "name": "__constructor",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "chain_id",
+          "type_": "u256"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Publish `OutputNotFilled` for an unfilled `output` of `order_id` and\\nreturn its non-fill description, for oracles that prove events.\\n\\nAnyone may call during the 48 hours after `fill_deadline`, the window in\\nwhich `has_attested` attests the same description. Nothing is stored, so\\na call with an understated deadline cannot block a fill. A consumer must\\ncompare the description with the one it builds from the order it holds.\\n\\n# Errors\\n- `WrongChain`, `WrongSettler`: the output is not for this contract.\\n- `WireLimit`: the callback or the context exceeds 65,535 bytes, the\\nmost a description can encode. The contract rejects no smaller size,\\nbut the network fails a transaction whose events and return value\\nexceed its limit (16,384 bytes on mainnet), and the description is\\nboth published and returned.\\n- `DeadlineNotPassed`: the ledger time is at or before `fill_deadline`.\\n- `NonFillWindowClosed`: more than 48 hours have passed since.\\n- `AlreadyFilled`: the output has a fill record.",
+      "name": "emit_not_filled",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "order_id",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "output",
+          "type_": {
+            "udt": {
+              "name": "MandateOutput"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "fill_deadline",
+          "type_": "u32"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "bytes",
+            "error_type": "error"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Record an existing fill of `output` as a proof, so an escrow that uses\\nthis contract as its input oracle can settle against it.\\n\\nAnyone may call. Repeating it extends the proof to at least its full\\nlifetime, and records the proof again if it expired.\\n\\n# Errors\\n`WrongOracle` unless `output.oracle` is this contract;\\n`InvalidAttestation` unless the output was filled by `solver` at\\n`timestamp`.",
+      "name": "set_attestation",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "order_id",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "solver",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "timestamp",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "output",
+          "type_": {
+            "udt": {
+              "name": "MandateOutput"
+            }
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "void",
+            "error_type": "error"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Fill outputs of `order_id` for `solver` in one call.\\n\\nThe first output must be filled by this call, because its solver claims\\nthe order: if it has a record other than this call's\\n`keccak256(solver || now)`, the call fails with `AlreadyFilled`, even for\\nthe same solver at an earlier time. Later outputs that are already\\nfilled are skipped.\\n\\n# Errors\\n`AlreadyFilled`, and those of `fill`.",
+      "name": "fill_order_outputs",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "filler",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "order_id",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "outputs",
+          "type_": {
+            "vec": {
+              "element_type": {
+                "udt": {
+                  "name": "MandateOutput"
+                }
+              }
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "fill_deadline",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "solver",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "void",
+            "error_type": "error"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Require every proof in `proofs`, a concatenation of 128-byte tuples\\n`chain:u256 || oracle[32] || application[32] || data_hash[32]`.\\n\\nReturns `Malformed` for a partial tuple and `Unproven` for a proof that\\nis missing or has expired. An empty input succeeds.",
+      "name": "efficient_require_proven",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "proofs",
+          "type_": "bytes"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "void",
+            "error_type": "error"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "udt_error_enum_v0": {
+      "doc": "Settlement errors, codes 2000\\xe2\\x80\\x932026, grouped by the stage that raises them.\\n\\nOracle adapters use 1000\\xe2\\x80\\x931013 and the router adapter 3000\\xe2\\x80\\x933001. Nested contract\\nfailures surface their callee's number, so every range avoids the Stellar Asset\\nContract's 1\\xe2\\x80\\x9315 and the LI.FI router's codes below 1000.",
+      "lib": "",
+      "name": "Error",
+      "cases": [
+        {
+          "doc": "Packed bytes are truncated, have trailing data or an unknown proof prefix.",
+          "name": "Malformed",
+          "value": 2000
+        },
+        {
+          "doc": "A variable length or count does not fit its u16 wire field.",
+          "name": "WireLimit",
+          "value": 2001
+        },
+        {
+          "doc": "An order has no inputs or outputs.",
+          "name": "EmptyCollection",
+          "value": 2002
+        },
+        {
+          "doc": "A collection or byte field exceeds its admission limit.",
+          "name": "ResourceLimit",
+          "value": 2003
+        },
+        {
+          "doc": "A U256 amount does not fit a nonnegative i128 token amount.",
+          "name": "AmountRange",
+          "value": 2004
+        },
+        {
+          "doc": "A contract address was required.",
+          "name": "NotContract",
+          "value": 2005
+        },
+        {
+          "doc": "The order names another origin chain, or the output another chain.",
+          "name": "WrongChain",
+          "value": 2006
+        },
+        {
+          "doc": "The output names another output settler.",
+          "name": "WrongSettler",
+          "value": 2007
+        },
+        {
+          "doc": "The output names another oracle, so this settler cannot attest it locally.",
+          "name": "WrongOracle",
+          "value": 2008
+        },
+        {
+          "doc": "The output has callback data, which Stellar does not execute.",
+          "name": "CallbackUnsupported",
+          "value": 2009
+        },
+        {
+          "doc": "The output context has an unknown recipient tag, pricing kind or length.",
+          "name": "InvalidContext",
+          "value": 2010
+        },
+        {
+          "doc": "Another solver holds exclusivity until the context's start time.",
+          "name": "Exclusive",
+          "value": 2011
+        },
+        {
+          "doc": "The proposed solver is all zero bytes.",
+          "name": "ZeroSolver",
+          "value": 2012
+        },
+        {
+          "doc": "Dutch pricing overflowed U256.",
+          "name": "Arithmetic",
+          "value": 2013
+        },
+        {
+          "doc": "The fill deadline has passed, or a proven fill is later than it.",
+          "name": "DeadlinePassed",
+          "value": 2014
+        },
+        {
+          "doc": "The output already has a fill record: another fill won a batch's first\\noutput, or a non-fill was requested for a filled output.",
+          "name": "AlreadyFilled",
+          "value": 2015
+        },
+        {
+          "doc": "No fill record matches the supplied solver and timestamp.",
+          "name": "InvalidAttestation",
+          "value": 2016
+        },
+        {
+          "doc": "The non-fill window, the 48 hours after the fill deadline, has closed.",
+          "name": "NonFillWindowClosed",
+          "value": 2017
+        },
+        {
+          "doc": "Opening requires `now < fill_deadline <= expires`.",
+          "name": "InvalidDeadlines",
+          "value": 2018
+        },
+        {
+          "doc": "An input amount is not positive.",
+          "name": "InvalidInput",
+          "value": 2019
+        },
+        {
+          "doc": "The order is already open, or is no longer deposited.",
+          "name": "InvalidStatus",
+          "value": 2020
+        },
+        {
+          "doc": "No order with this ID was opened.",
+          "name": "UnknownOrder",
+          "value": 2021
+        },
+        {
+          "doc": "The number of solves differs from the number of outputs.",
+          "name": "InvalidProofCount",
+          "value": 2022
+        },
+        {
+          "doc": "The claimant's commitment differs from the first output's solver.",
+          "name": "ClaimantMismatch",
+          "value": 2023
+        },
+        {
+          "doc": "A refund or a non-fill was requested at or before its deadline.",
+          "name": "DeadlineNotPassed",
+          "value": 2024
+        },
+        {
+          "doc": "The output index is outside the order's outputs.",
+          "name": "InvalidIndex",
+          "value": 2025
+        },
+        {
+          "doc": "The input oracle holds no proof for a required payload, or it expired.",
+          "name": "Unproven",
+          "value": 2026
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "The shared cross-chain output, field for field the reference `MandateOutput`.\\n\\nEvery field is a wire identifier, because the output may live on any chain and\\nis hashed into proofs as-is. `amount` is the committed minimum; context pricing\\nnever changes it.",
+      "lib": "",
+      "name": "MandateOutput",
+      "fields": [
+        {
+          "doc": "Committed minimum amount in token base units.",
+          "name": "amount",
+          "type_": "u256"
+        },
+        {
+          "doc": "Callback bytes; Stellar fills require none. Callback and context\\ntogether are at most 2,048 bytes.",
+          "name": "callback_data",
+          "type_": "bytes"
+        },
+        {
+          "doc": "OIF chain ID of the output settler.",
+          "name": "chain_id",
+          "type_": "u256"
+        },
+        {
+          "doc": "Fulfillment context; see `oif_common::context`.",
+          "name": "context",
+          "type_": "bytes"
+        },
+        {
+          "doc": "Output oracle; the exporting adapter attests in this namespace.",
+          "name": "oracle",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        },
+        {
+          "doc": "Recipient; on Stellar a raw key or contract ID typed by the context's tag.",
+          "name": "recipient",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        },
+        {
+          "doc": "Output settler that fills this output.",
+          "name": "settler",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        },
+        {
+          "doc": "Token to deliver; on Stellar the raw contract ID (XLM is its SAC).",
+          "name": "token",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        }
+      ]
+    }
+  }
+]

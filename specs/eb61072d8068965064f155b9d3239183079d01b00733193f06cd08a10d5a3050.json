@@ -1,0 +1,247 @@
+[
+  {
+    "function_v0": {
+      "doc": "Open an order that deposits `amount` of `token` from `user`.\\n\\n`amount` is what the user holds after router fees and any source swap.\\n`user` authorizes this call, the escrow's `open` of the resulting order\\nand the token transfer. Emits `IntentOpened` and returns the order ID;\\nthe escrow emits `Opened` with the full order.\\n\\n# Errors\\nThose of `build_order`, and the escrow's admission errors.",
+      "name": "open",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "user",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "token",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "terms",
+          "type_": {
+            "udt": {
+              "name": "IntentTerms"
+            }
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": {
+              "bytes_n": {
+                "n": 32
+              }
+            },
+            "error_type": {
+              "udt": {
+                "name": "AdapterError"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "The quote a user signs: everything about the order except its input amount.",
+      "lib": "",
+      "name": "IntentTerms",
+      "fields": [
+        {
+          "doc": "",
+          "name": "expires",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "fill_deadline",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "input_oracle",
+          "type_": "address"
+        },
+        {
+          "doc": "The output to commit, with `amount` set to the least acceptable amount.",
+          "name": "min_output",
+          "type_": {
+            "udt": {
+              "name": "MandateOutput"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "nonce",
+          "type_": "u256"
+        },
+        {
+          "doc": "Output base units per input base unit, scaled by 10^18.",
+          "name": "output_amount_multiplier",
+          "type_": "u128"
+        },
+        {
+          "doc": "The router's tracking ID, repeated in `IntentOpened`. Not unique.",
+          "name": "tracking_id",
+          "type_": "i128"
+        }
+      ]
+    }
+  },
+  {
+    "udt_error_enum_v0": {
+      "doc": "Adapter errors, codes 3000\\xe2\\x80\\x933001. The escrow's errors pass through unchanged.",
+      "lib": "",
+      "name": "AdapterError",
+      "cases": [
+        {
+          "doc": "The calculated output is zero.",
+          "name": "InvalidOutput",
+          "value": 3000
+        },
+        {
+          "doc": "The calculated output is below `min_output.amount`.",
+          "name": "OutputBelowMinimum",
+          "value": 3001
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "The input escrow that orders are opened in.",
+      "name": "escrow",
+      "inputs": [],
+      "outputs": [
+        "address"
+      ]
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "The adapter opened an order for a router route.",
+      "lib": "",
+      "name": "IntentOpened",
+      "prefix_topics": [
+        "intent_opened"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "tracking_id",
+          "type_": "i128",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "order_id",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          },
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "user",
+          "type_": "address",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "escrow",
+          "type_": "address",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Set the input escrow that orders are opened in. `escrow` must already\\nbe deployed: its chain ID is read here and kept.",
+      "name": "__constructor",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "escrow",
+          "type_": "address"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "The shared cross-chain output, field for field the reference `MandateOutput`.\\n\\nEvery field is a wire identifier, because the output may live on any chain and\\nis hashed into proofs as-is. `amount` is the committed minimum; context pricing\\nnever changes it.",
+      "lib": "",
+      "name": "MandateOutput",
+      "fields": [
+        {
+          "doc": "Committed minimum amount in token base units.",
+          "name": "amount",
+          "type_": "u256"
+        },
+        {
+          "doc": "Callback bytes; Stellar fills require none. Callback and context\\ntogether are at most 2,048 bytes.",
+          "name": "callback_data",
+          "type_": "bytes"
+        },
+        {
+          "doc": "OIF chain ID of the output settler.",
+          "name": "chain_id",
+          "type_": "u256"
+        },
+        {
+          "doc": "Fulfillment context; see `oif_common::context`.",
+          "name": "context",
+          "type_": "bytes"
+        },
+        {
+          "doc": "Output oracle; the exporting adapter attests in this namespace.",
+          "name": "oracle",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        },
+        {
+          "doc": "Recipient; on Stellar a raw key or contract ID typed by the context's tag.",
+          "name": "recipient",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        },
+        {
+          "doc": "Output settler that fills this output.",
+          "name": "settler",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        },
+        {
+          "doc": "Token to deliver; on Stellar the raw contract ID (XLM is its SAC).",
+          "name": "token",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        }
+      ]
+    }
+  }
+]
