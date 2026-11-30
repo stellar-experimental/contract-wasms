@@ -1,0 +1,621 @@
+[
+  {
+    "function_v0": {
+      "doc": "Transfer everything vested and not yet claimed to the owner.",
+      "name": "claim",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "owner",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "id",
+          "type_": "u64"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "i128",
+            "error_type": "error"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Lock `amount` of `token` from `owner`, paying `amount / days` per day\\nfrom `start`. `wait_hours` = 0 for instant doubles, else 1..=23.",
+      "name": "create",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "owner",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "token",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "name",
+          "type_": "string"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "start",
+          "type_": "u64"
+        },
+        {
+          "doc": "",
+          "name": "days",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "wait_hours",
+          "type_": "u32"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "u64",
+            "error_type": "error"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "status",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "id",
+          "type_": "u64"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": {
+              "udt": {
+                "name": "VestStatus"
+              }
+            },
+            "error_type": "error"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "Vest",
+      "fields": [
+        {
+          "doc": "",
+          "name": "created_at",
+          "type_": "u64"
+        },
+        {
+          "doc": "",
+          "name": "daily",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "days",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "doubles",
+          "type_": "u32"
+        },
+        {
+          "doc": "`pending` is meaningful only when `has_pending` is true.",
+          "name": "has_pending",
+          "type_": "bool"
+        },
+        {
+          "doc": "",
+          "name": "id",
+          "type_": "u64"
+        },
+        {
+          "doc": "",
+          "name": "mark",
+          "type_": "u32"
+        },
+        {
+          "doc": "Day index of the last skip/double and which one it was.",
+          "name": "mark_day",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "name",
+          "type_": "string"
+        },
+        {
+          "doc": "",
+          "name": "owner",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "pending",
+          "type_": {
+            "udt": {
+              "name": "DoubleRequest"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "skips",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "start",
+          "type_": "u64"
+        },
+        {
+          "doc": "",
+          "name": "token",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "total",
+          "type_": "i128"
+        },
+        {
+          "doc": "0 = doubles are immediate. Immutable after creation.",
+          "name": "wait_secs",
+          "type_": "u64"
+        },
+        {
+          "doc": "",
+          "name": "week",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "week_doubles",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "withdrawn",
+          "type_": "i128"
+        },
+        {
+          "doc": "The most recent zeroed day; may be tomorrow.",
+          "name": "zero_day",
+          "type_": {
+            "option": {
+              "value_type": "u32"
+            }
+          }
+        },
+        {
+          "doc": "Zeroed days (from \"double from tomorrow\") that are already in the past.",
+          "name": "zeros_done",
+          "type_": "u32"
+        }
+      ]
+    }
+  },
+  {
+    "udt_error_enum_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "Error",
+      "cases": [
+        {
+          "doc": "",
+          "name": "InvalidAmount",
+          "value": 1
+        },
+        {
+          "doc": "",
+          "name": "InvalidDays",
+          "value": 2
+        },
+        {
+          "doc": "",
+          "name": "InvalidStart",
+          "value": 3
+        },
+        {
+          "doc": "",
+          "name": "InvalidWait",
+          "value": 4
+        },
+        {
+          "doc": "",
+          "name": "VestNotFound",
+          "value": 5
+        },
+        {
+          "doc": "",
+          "name": "NotOwner",
+          "value": 6
+        },
+        {
+          "doc": "",
+          "name": "NotStarted",
+          "value": 7
+        },
+        {
+          "doc": "Today is already skipped, doubled, zeroed by yesterday's double, or\\nthe vest has no day left to act on.",
+          "name": "NotAvailableToday",
+          "value": 8
+        },
+        {
+          "doc": "Skipping would take back an amount that was already claimed.",
+          "name": "AlreadyClaimedToday",
+          "value": 9
+        },
+        {
+          "doc": "Doubling needs at least one more unpaid day after today.",
+          "name": "NothingLeftToPull",
+          "value": 10
+        },
+        {
+          "doc": "",
+          "name": "WeeklyLimitReached",
+          "value": 11
+        },
+        {
+          "doc": "This vest has a wait: use `request_double` then `claim_double`.",
+          "name": "WaitRequired",
+          "value": 12
+        },
+        {
+          "doc": "This vest has no wait: use `double_today`.",
+          "name": "NoWaitConfigured",
+          "value": 13
+        },
+        {
+          "doc": "",
+          "name": "PendingRequestExists",
+          "value": 14
+        },
+        {
+          "doc": "",
+          "name": "NoPendingRequest",
+          "value": 15
+        },
+        {
+          "doc": "",
+          "name": "WaitNotOver",
+          "value": 16
+        },
+        {
+          "doc": "",
+          "name": "RequestExpired",
+          "value": 17
+        },
+        {
+          "doc": "",
+          "name": "NothingToClaim",
+          "value": 18
+        },
+        {
+          "doc": "",
+          "name": "DailyAmountTooSmall",
+          "value": 19
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "get_vest",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "id",
+          "type_": "u64"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": {
+              "udt": {
+                "name": "Vest"
+              }
+            },
+            "error_type": "error"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "list_owner",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "owner",
+          "type_": "address"
+        }
+      ],
+      "outputs": [
+        {
+          "vec": {
+            "element_type": "u64"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Today pays 0; its share moves to the end (+1 day).",
+      "name": "skip_today",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "owner",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "id",
+          "type_": "u64"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "u64",
+            "error_type": "error"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Finish a requested double after its wait. The double applies to the\\nday it is claimed on. Pays out everything claimable.",
+      "name": "claim_double",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "owner",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "id",
+          "type_": "u64"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "i128",
+            "error_type": "error"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Instant double (vests with no wait). Pays out everything claimable.",
+      "name": "double_today",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "owner",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "id",
+          "type_": "u64"
+        },
+        {
+          "doc": "",
+          "name": "from_tomorrow",
+          "type_": "bool"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "i128",
+            "error_type": "error"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "VestStatus",
+      "fields": [
+        {
+          "doc": "",
+          "name": "can_double",
+          "type_": "bool"
+        },
+        {
+          "doc": "",
+          "name": "can_skip",
+          "type_": "bool"
+        },
+        {
+          "doc": "",
+          "name": "claimable",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "complete",
+          "type_": "bool"
+        },
+        {
+          "doc": "",
+          "name": "day",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "doubled_today",
+          "type_": "bool"
+        },
+        {
+          "doc": "",
+          "name": "doubles_left_this_week",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "has_pending",
+          "type_": "bool"
+        },
+        {
+          "doc": "Timestamp the final day unlocks, if no further skips/doubles happen.",
+          "name": "last_unlock",
+          "type_": "u64"
+        },
+        {
+          "doc": "",
+          "name": "now",
+          "type_": "u64"
+        },
+        {
+          "doc": "",
+          "name": "pending",
+          "type_": {
+            "udt": {
+              "name": "DoubleRequest"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "pending_expired",
+          "type_": "bool"
+        },
+        {
+          "doc": "",
+          "name": "pending_ready",
+          "type_": "bool"
+        },
+        {
+          "doc": "",
+          "name": "skipped_today",
+          "type_": "bool"
+        },
+        {
+          "doc": "",
+          "name": "started",
+          "type_": "bool"
+        },
+        {
+          "doc": "",
+          "name": "vested",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "withdrawn",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "zero_today",
+          "type_": "bool"
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Start a double on a vest with a wait. Counts toward the weekly limit\\nimmediately, even if never claimed. Returns the ready timestamp.",
+      "name": "request_double",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "owner",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "id",
+          "type_": "u64"
+        },
+        {
+          "doc": "",
+          "name": "from_tomorrow",
+          "type_": "bool"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "u64",
+            "error_type": "error"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "DoubleRequest",
+      "fields": [
+        {
+          "doc": "",
+          "name": "expires_at",
+          "type_": "u64"
+        },
+        {
+          "doc": "",
+          "name": "from_tomorrow",
+          "type_": "bool"
+        },
+        {
+          "doc": "",
+          "name": "ready_at",
+          "type_": "u64"
+        },
+        {
+          "doc": "",
+          "name": "requested_at",
+          "type_": "u64"
+        }
+      ]
+    }
+  }
+]
