@@ -1,0 +1,1088 @@
+[
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "VaultBound",
+      "prefix_topics": [
+        "vault_bound"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "vault",
+          "type_": "address",
+          "location": "topic_list"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "ChangeApplied",
+      "prefix_topics": [
+        "change_applied"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "id",
+          "type_": "u32",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "change",
+          "type_": {
+            "udt": {
+              "name": "ComplianceChange"
+            }
+          },
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "SetupFinished",
+      "prefix_topics": [
+        "setup_finished"
+      ],
+      "params": [],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "ChangeProposed",
+      "prefix_topics": [
+        "change_proposed"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "id",
+          "type_": "u32",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "change",
+          "type_": {
+            "udt": {
+              "name": "ComplianceChange"
+            }
+          },
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "eta",
+          "type_": "u64",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "ChangeCancelled",
+      "prefix_topics": [
+        "change_cancelled"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "id",
+          "type_": "u32",
+          "location": "topic_list"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "udt_error_enum_v0": {
+      "doc": "Compliance contract failures, coded 8000 to 8999. Codes are stable once\\nassigned and are never reused; a removed variant leaves its number\\nretired.",
+      "lib": "",
+      "name": "ComplianceContractError",
+      "cases": [
+        {
+          "doc": "No pending change has this id.",
+          "name": "ChangeNotFound",
+          "value": 8001
+        },
+        {
+          "doc": "The change's delay has not elapsed.",
+          "name": "ChangeNotReady",
+          "value": 8002
+        },
+        {
+          "doc": "As many changes as the timelock holds already wait.",
+          "name": "TooManyPendingChanges",
+          "value": 8003
+        },
+        {
+          "doc": "Changes are instant until setup finishes; there is nothing to propose yet.",
+          "name": "SetupOpen",
+          "value": 8004
+        },
+        {
+          "doc": "A direct call cannot make this change after setup: it goes through\\n`propose_change`.",
+          "name": "UseTimelock",
+          "value": 8005
+        },
+        {
+          "doc": "Only possible while setup is open, and only once.",
+          "name": "SetupClosed",
+          "value": 8006
+        },
+        {
+          "doc": "Setup cannot finish before the contract is bound to its vault.",
+          "name": "VaultNotBound",
+          "value": 8007
+        },
+        {
+          "doc": "The vault is winding down, so no change may be proposed or applied,\\nand no admin hand-over is accepted.",
+          "name": "WindDownActive",
+          "value": 8008
+        },
+        {
+          "doc": "The vault is paused, which holds every timelocked change.",
+          "name": "VaultPaused",
+          "value": 8009
+        },
+        {
+          "doc": "The change's delay is shorter than the vault's notice, so an investor\\ncould not complete an exit before it lands.",
+          "name": "DelayBelowNotice",
+          "value": 8010
+        },
+        {
+          "doc": "An admin hand-over offered during setup is still open. Setup finishes\\nonce it is accepted, cancelled or expired, so no nominee from setup can\\naccept after changes start to wait.",
+          "name": "AdminTransferPending",
+          "value": 8011
+        }
+      ]
+    }
+  },
+  {
+    "udt_union_v0": {
+      "doc": "A privileged change that waits for the vault's timelock before it lands.",
+      "lib": "",
+      "name": "ComplianceChange",
+      "cases": [
+        {
+          "tuple_v0": {
+            "doc": "",
+            "name": "AddModule",
+            "type_": [
+              {
+                "udt": {
+                  "name": "ComplianceHook"
+                }
+              },
+              "address"
+            ]
+          }
+        },
+        {
+          "tuple_v0": {
+            "doc": "",
+            "name": "RemoveModule",
+            "type_": [
+              {
+                "udt": {
+                  "name": "ComplianceHook"
+                }
+              },
+              "address"
+            ]
+          }
+        },
+        {
+          "tuple_v0": {
+            "doc": "",
+            "name": "BindToken",
+            "type_": [
+              "address"
+            ]
+          }
+        },
+        {
+          "tuple_v0": {
+            "doc": "",
+            "name": "UnbindToken",
+            "type_": [
+              "address"
+            ]
+          }
+        },
+        {
+          "tuple_v0": {
+            "doc": "",
+            "name": "Admin",
+            "type_": [
+              "address"
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "CompliancePendingChange",
+      "fields": [
+        {
+          "doc": "",
+          "name": "change",
+          "type_": {
+            "udt": {
+              "name": "ComplianceChange"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "eta",
+          "type_": "u64"
+        },
+        {
+          "doc": "",
+          "name": "id",
+          "type_": "u32"
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "The vault whose timelock this contract's changes wait for, once\\n`bind_vault` has named it.",
+      "name": "vault",
+      "inputs": [],
+      "outputs": [
+        {
+          "option": {
+            "value_type": "address"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Runs the `Created` modules after a bound token mints shares. Once a\\nvault is bound, a mint to it ignores a module's refusal or failure.\\n\\n# Arguments\\n\\n* `to` - The account credited, as it stood before the mint.\\n* `amount` - Share base units minted.\\n* `token` - The calling token.\\n\\n# Errors\\n\\n* `ComplianceError::TokenNotBound` - `token` is not bound here.\\n* A module's own error, unless `to` is the bound vault.\\n\\n# Authorization\\n\\n`token` signs, as the calling contract.",
+      "name": "created",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "to",
+          "type_": {
+            "udt": {
+              "name": "AccountSnapshot"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "token",
+          "type_": "address"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Runs the `Destroyed` modules after a bound token burns shares. Once a\\nvault is bound, a module's refusal or failure is ignored: only the\\ntoken's `manager` burns, and the vault holds that role alone.\\n\\n# Arguments\\n\\n* `from` - The account debited, as it stood before the burn.\\n* `amount` - Share base units burned.\\n* `token` - The calling token.\\n\\n# Errors\\n\\n* `ComplianceError::TokenNotBound` - `token` is not bound here.\\n* A module's own error, before a vault is bound.\\n\\n# Authorization\\n\\n`token` signs, as the calling contract.",
+      "name": "destroyed",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "from",
+          "type_": {
+            "udt": {
+              "name": "AccountSnapshot"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "token",
+          "type_": "address"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "The admin.",
+      "name": "get_admin",
+      "inputs": [],
+      "outputs": [
+        {
+          "option": {
+            "value_type": "address"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Links `token` to these rules. Instant during setup; after it, propose a\\n`BindToken` change.\\n\\n# Arguments\\n\\n* `token` - The share token.\\n* `operator` - Not read; the admin signs instead.\\n\\n# Errors\\n\\n* `UseTimelock` - Setup has finished.\\n* `TokenBinderError::TokenAlreadyBound` - `token` is already bound.\\n* `TokenBinderError::MaxTokensReached` - No room for another token.\\n\\n# Events\\n\\n* `TokenBound`\\n\\n# Authorization\\n\\nThe admin signs.",
+      "name": "bind_token",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "token",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "operator",
+          "type_": "address"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Names the vault whose timelock this contract's changes wait for. Once,\\nand only during setup.\\n\\n# Arguments\\n\\n* `vault` - The vault. A contract that does not answer\\n`timelock_clock` fails the call.\\n\\n# Errors\\n\\n* `SetupClosed` - Setup has finished, or a vault is already bound.\\n\\n# Events\\n\\n* `VaultBound`\\n\\n# Authorization\\n\\nThe admin signs.",
+      "name": "bind_vault",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "vault",
+          "type_": "address"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Whether setup is still open, so module and binding changes are\\ninstant.",
+      "name": "setup_open",
+      "inputs": [],
+      "outputs": [
+        "bool"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Runs the `Transferred` modules after a bound token moves shares. Once a\\nvault is bound, a move into it ignores a module's refusal or failure.\\n\\n# Arguments\\n\\n* `from`, `to` - The two ends of the move, as they stood before it.\\n* `amount` - Share base units moved.\\n* `kind` - Who moved the shares, and under what authority.\\n* `token` - The calling token.\\n\\n# Errors\\n\\n* `ComplianceError::TokenNotBound` - `token` is not bound here.\\n* A module's own error, unless `to` is the bound vault.\\n\\n# Authorization\\n\\n`token` signs, as the calling contract.",
+      "name": "transferred",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "from",
+          "type_": {
+            "udt": {
+              "name": "AccountSnapshot"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "to",
+          "type_": {
+            "udt": {
+              "name": "AccountSnapshot"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "kind",
+          "type_": {
+            "udt": {
+              "name": "TransferKind"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "token",
+          "type_": "address"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Lands a change whose delay has run.\\n\\n# Arguments\\n\\n* `id` - The id `propose_change` returned.\\n\\n# Errors\\n\\n* `ChangeNotFound` - No pending change has this id.\\n* `WindDownActive` - The vault is winding down, and the change does\\nnot remove a module.\\n* `VaultPaused` - The vault is paused.\\n* `DelayBelowNotice` - The change's delay is shorter than the vault's\\nnotice now.\\n* `ChangeNotReady` - The delay, plus any time the vault spent paused\\nsince, has not run.\\n* `ComplianceError` or `TokenBinderError` - The module or token change\\nis refused as `add_module_to`, `remove_module_from`, `bind_token` or\\n`unbind_token` would refuse it.\\n\\n# Events\\n\\n* `ChangeApplied`, after the change's own: `ModuleAdded`,\\n`ModuleRemoved`, `TokenBound`, `TokenUnbound` or\\n`AdminTransferInitiated`.\\n\\n# Authorization\\n\\nThe admin signs.",
+      "name": "apply_change",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "id",
+          "type_": "u32"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Ends the window in which module and binding changes are instant. It\\nnever reopens.\\n\\n# Errors\\n\\n* `SetupClosed` - Setup has already finished.\\n* `AdminTransferPending` - An admin hand-over offered during setup is\\nstill open.\\n* `VaultNotBound` - No vault is bound.\\n\\n# Events\\n\\n* `SetupFinished`\\n\\n# Authorization\\n\\nThe admin signs.",
+      "name": "finish_setup",
+      "inputs": [],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Unlinks `token`, after which its moves fail the hooks. Instant during\\nsetup; after it, propose an `UnbindToken` change.\\n\\n# Arguments\\n\\n* `token` - A bound token.\\n* `operator` - Not read; the admin signs instead.\\n\\n# Errors\\n\\n* `UseTimelock` - Setup has finished.\\n* `TokenBinderError::TokenNotFound` - `token` is not bound.\\n\\n# Events\\n\\n* `TokenUnbound`\\n\\n# Authorization\\n\\nThe admin signs.",
+      "name": "unbind_token",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "token",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "operator",
+          "type_": "address"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Creates the contract with its admin.\\n\\n# Arguments\\n\\n* `admin` - Changes the modules and the bound tokens.\\n\\n# Authorization\\n\\nNone: it runs once, at deployment.",
+      "name": "__constructor",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "admin",
+          "type_": "address"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Registers `module` on `hook`. Instant during setup; after it, propose\\nan `AddModule` change.\\n\\n# Arguments\\n\\n* `hook` - The hook the module runs on.\\n* `module` - The module contract.\\n* `operator` - Not read; the admin signs instead.\\n\\n# Errors\\n\\n* `UseTimelock` - Setup has finished.\\n* `ComplianceError::ModuleAlreadyRegistered` - `module` is already on\\n`hook`.\\n* `ComplianceError::ModuleBoundExceeded` - `hook` has no room left.\\n\\n# Events\\n\\n* `ModuleAdded`\\n\\n# Authorization\\n\\nThe admin signs.",
+      "name": "add_module_to",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "hook",
+          "type_": {
+            "udt": {
+              "name": "ComplianceHook"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "module",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "operator",
+          "type_": "address"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Drops a pending change.\\n\\n# Arguments\\n\\n* `id` - The id `propose_change` returned.\\n\\n# Errors\\n\\n* `ChangeNotFound` - No pending change has this id.\\n\\n# Events\\n\\n* `ChangeCancelled`\\n\\n# Authorization\\n\\nThe admin signs.",
+      "name": "cancel_change",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "id",
+          "type_": "u32"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Returns all currently bound token addresses.\\n\\n# Arguments\\n\\n* `e` - The Soroban environment",
+      "name": "linked_tokens",
+      "inputs": [],
+      "outputs": [
+        {
+          "vec": {
+            "element_type": "address"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Queues a change behind the vault's timelock and returns its id.\\n\\n# Arguments\\n\\n* `change` - A module to add or remove, a token to bind or unbind, or\\nan admin hand-over.\\n\\n# Errors\\n\\n* `SetupOpen` - Setup has not finished; change it directly.\\n* `WindDownActive` - The vault is winding down, and the change does\\nnot remove a module.\\n* `TooManyPendingChanges` - The queue is full.\\n\\n# Events\\n\\n* `ChangeProposed`, with its `eta` in seconds; time the vault spends\\npaused from now on moves it later.\\n\\n# Authorization\\n\\nThe admin signs.",
+      "name": "propose_change",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "change",
+          "type_": {
+            "udt": {
+              "name": "ComplianceChange"
+            }
+          }
+        }
+      ],
+      "outputs": [
+        "u32"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Every change still waiting, with the time in seconds it may land on\\nthe vault's clock as it reads now.",
+      "name": "pending_changes",
+      "inputs": [],
+      "outputs": [
+        {
+          "vec": {
+            "element_type": {
+              "udt": {
+                "name": "CompliancePendingChange"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Removes `module` from `hook`. Instant during setup; after it, propose a\\n`RemoveModule` change.\\n\\n# Arguments\\n\\n* `hook` - The hook the module runs on.\\n* `module` - The module contract.\\n* `operator` - Not read; the admin signs instead.\\n\\n# Errors\\n\\n* `UseTimelock` - Setup has finished.\\n* `ComplianceError::ModuleNotRegistered` - `module` is not on `hook`.\\n\\n# Events\\n\\n* `ModuleRemoved`\\n\\n# Authorization\\n\\nThe admin signs.",
+      "name": "remove_module_from",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "hook",
+          "type_": {
+            "udt": {
+              "name": "ComplianceHook"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "module",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "operator",
+          "type_": "address"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Offers the admin role to `new_admin`, who takes it with\\n`accept_admin_transfer`. An offer is instant only during setup; after\\nit, propose an `Admin` change. Cancelling an offer stays instant.\\n\\n# Arguments\\n\\n* `new_admin` - The nominee, or the pending nominee when cancelling.\\n* `live_until_ledger` - The last ledger number the nominee can accept\\nin; `0` cancels the pending offer.\\n\\n# Errors\\n\\n* `UseTimelock` - An offer after setup.\\n* `RoleTransferError::InvalidLiveUntilLedger` - The ledger has passed or\\nis beyond the longest entry lifetime.\\n* `RoleTransferError::NoPendingTransfer` - Nothing to cancel.\\n* `RoleTransferError::InvalidPendingAccount` - The cancel names another\\nnominee.\\n\\n# Events\\n\\n* `AdminTransferInitiated`\\n\\n# Authorization\\n\\nThe admin signs.",
+      "name": "transfer_admin_role",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "new_admin",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "live_until_ledger",
+          "type_": "u32"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Gets all modules registered for a specific hook type.\\n\\n# Arguments\\n\\n* `e` - Access to the Soroban environment.\\n* `hook` - The hook type to query.\\n\\n# Returns\\n\\nA vector of module addresses registered for the specified hook.",
+      "name": "get_modules_for_hook",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "hook",
+          "type_": {
+            "udt": {
+              "name": "ComplianceHook"
+            }
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "vec": {
+            "element_type": "address"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Checks if a module is registered for a specific hook type.\\n\\n# Arguments\\n\\n* `e` - Access to the Soroban environment.\\n* `hook` - The hook type to check.\\n* `module` - The address of the module to check.\\n\\n# Returns\\n\\n`true` if the module is registered for the hook, `false` otherwise.",
+      "name": "is_module_registered",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "hook",
+          "type_": {
+            "udt": {
+              "name": "ComplianceHook"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "module",
+          "type_": "address"
+        }
+      ],
+      "outputs": [
+        "bool"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Makes the nominee of a pending hand-over the admin. Refused while the\\nvault winds down: no admin power changes hands then.\\n\\n# Errors\\n\\n* `WindDownActive` - The vault is winding down.\\n* `RoleTransferError::NoPendingTransfer` - No offer is pending.\\n* `RoleTransferError::TransferExpired` - The offer's last ledger has\\npassed.\\n\\n# Events\\n\\n* `AdminTransferCompleted`\\n\\n# Authorization\\n\\nThe nominee signs.",
+      "name": "accept_admin_transfer",
+      "inputs": [],
+      "outputs": []
+    }
+  },
+  {
+    "udt_error_enum_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "RoleTransferError",
+      "cases": [
+        {
+          "doc": "",
+          "name": "NoPendingTransfer",
+          "value": 2200
+        },
+        {
+          "doc": "",
+          "name": "InvalidLiveUntilLedger",
+          "value": 2201
+        },
+        {
+          "doc": "",
+          "name": "InvalidPendingAccount",
+          "value": 2202
+        },
+        {
+          "doc": "",
+          "name": "TransferExpired",
+          "value": 2203
+        }
+      ]
+    }
+  },
+  {
+    "udt_error_enum_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "AccessControlError",
+      "cases": [
+        {
+          "doc": "",
+          "name": "Unauthorized",
+          "value": 2000
+        },
+        {
+          "doc": "",
+          "name": "AdminNotSet",
+          "value": 2001
+        },
+        {
+          "doc": "",
+          "name": "IndexOutOfBounds",
+          "value": 2002
+        },
+        {
+          "doc": "",
+          "name": "AdminRoleNotFound",
+          "value": 2003
+        },
+        {
+          "doc": "",
+          "name": "RoleCountIsNotZero",
+          "value": 2004
+        },
+        {
+          "doc": "",
+          "name": "RoleNotFound",
+          "value": 2005
+        },
+        {
+          "doc": "",
+          "name": "AdminAlreadySet",
+          "value": 2006
+        },
+        {
+          "doc": "",
+          "name": "RoleNotHeld",
+          "value": 2007
+        },
+        {
+          "doc": "",
+          "name": "RoleIsEmpty",
+          "value": 2008
+        },
+        {
+          "doc": "",
+          "name": "TransferInProgress",
+          "value": 2009
+        },
+        {
+          "doc": "",
+          "name": "MaxRolesExceeded",
+          "value": 2010
+        }
+      ]
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "Event emitted when an admin transfer is completed.",
+      "lib": "",
+      "name": "AdminTransferCompleted",
+      "prefix_topics": [
+        "admin_transfer_completed"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "new_admin",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "previous_admin",
+          "type_": "address",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "Event emitted when an admin transfer is initiated.",
+      "lib": "",
+      "name": "AdminTransferInitiated",
+      "prefix_topics": [
+        "admin_transfer_initiated"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "current_admin",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "new_admin",
+          "type_": "address",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "live_until_ledger",
+          "type_": "u32",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "Event emitted when a module is added to compliance.",
+      "lib": "",
+      "name": "ModuleAdded",
+      "prefix_topics": [
+        "module_added"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "hook",
+          "type_": {
+            "udt": {
+              "name": "ComplianceHook"
+            }
+          },
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "module",
+          "type_": "address",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "udt_union_v0": {
+      "doc": "Describes who initiated a transfer and under what authority, so each\\ncompliance module can decide whether its policy applies.\\n\\nPrivileged operations (`forced_transfer`, `recover_balance`) deliberately\\nbypass investor-facing policy: a sanctions rule should not block a\\ncourt-ordered seizure or an account recovery the admin is consciously\\nexecuting. At the same time, bookkeeping modules must still observe the\\nmovement or their records drift from reality. Passing the kind into the\\nhook makes that decision explicit and per-module: a policy module exempts\\nthe privileged kinds from its checks, while an accounting module updates\\nits books for every kind.\\n\\nThe two privileged kinds differ in what happens to the tokens. A\\n[`TransferKind::Forced`] transfer is a seizure: the tokens leave the\\nholder, so wallet-bound module state (e.g. a lock schedule) is consumed\\nalong with them. A [`TransferKind::Recovery`] transfer is a wallet\\nmigration: the same investor continues on a new wallet, so wallet-bound\\nstate should move to th",
+      "lib": "",
+      "name": "TransferKind",
+      "cases": [
+        {
+          "void_v0": {
+            "doc": "The holder moves its own tokens.",
+            "name": "Standard"
+          }
+        },
+        {
+          "tuple_v0": {
+            "doc": "A delegate moves the holder's tokens via `transfer_from`; carries the\\ndelegate (spender) address.",
+            "name": "Delegated",
+            "type_": [
+              "address"
+            ]
+          }
+        },
+        {
+          "void_v0": {
+            "doc": "A privileged operation seizes the tokens (`forced_transfer`): the\\ntokens leave the holder for another party. Policy modules should\\ngenerally exempt this kind; bookkeeping must still be applied, and\\nwallet-bound restrictions are consumed with the departing tokens.",
+            "name": "Forced"
+          }
+        },
+        {
+          "void_v0": {
+            "doc": "A privileged operation migrates a lost wallet's balance to the same\\ninvestor's new wallet (`recover_balance`). Policy modules should\\ngenerally exempt this kind; bookkeeping must still be applied, and\\nwallet-bound state (e.g. lock schedules) should move to the\\ndestination wallet.",
+            "name": "Recovery"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "Event emitted when a module is removed from compliance.",
+      "lib": "",
+      "name": "ModuleRemoved",
+      "prefix_topics": [
+        "module_removed"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "hook",
+          "type_": {
+            "udt": {
+              "name": "ComplianceHook"
+            }
+          },
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "module",
+          "type_": "address",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "udt_union_v0": {
+      "doc": "Hook types for modular compliance system.\\n\\nOne hook exists per token operation, invoked after the operation's state\\nchanges are applied but within the same transaction. A module enforces its\\npolicy by panicking from the hook, which reverts the entire operation\\natomically, and records whatever bookkeeping it needs otherwise.",
+      "lib": "",
+      "name": "ComplianceHook",
+      "cases": [
+        {
+          "void_v0": {
+            "doc": "Called when tokens are transferred from one wallet to another.\\nModules registered for this hook can reject the transfer (by\\npanicking) and update their state based on transfer events.",
+            "name": "Transferred"
+          }
+        },
+        {
+          "void_v0": {
+            "doc": "Called when tokens are created/minted to a wallet. Modules registered\\nfor this hook can reject the mint (by panicking) and update their\\nstate based on minting events.",
+            "name": "Created"
+          }
+        },
+        {
+          "void_v0": {
+            "doc": "Called when tokens are destroyed/burned from a wallet. Modules\\nregistered for this hook can reject the burn (by panicking) and update\\ntheir state based on burning events.",
+            "name": "Destroyed"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "A point-in-time view of one account, captured as of *before* the operation\\nthat triggered the hook.\\n\\nSoroban forbids reentrancy, and the token contract is still on the call\\nstack while a hook runs, so a module cannot call back into the token to\\nread a balance. The snapshot carries that state into the hook instead, so a\\nmodule can reason about a wallet's holdings without a balance mirror of its\\nown.\\n\\n`balance` and `frozen` are measured at the same instant, before the\\noperation is applied. `balance - frozen` is the wallet's free (movable)\\namount. The hooks run after the operation's state changes, so the snapshot\\nis what gives a module a stable pre-operation view to validate against.",
+      "lib": "",
+      "name": "AccountSnapshot",
+      "fields": [
+        {
+          "doc": "The wallet address this snapshot describes.",
+          "name": "address",
+          "type_": "address"
+        },
+        {
+          "doc": "The wallet's total token balance, before the operation.",
+          "name": "balance",
+          "type_": "i128"
+        },
+        {
+          "doc": "The partially-frozen portion of `balance`, before the operation.",
+          "name": "frozen",
+          "type_": "i128"
+        }
+      ]
+    }
+  },
+  {
+    "udt_error_enum_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "ComplianceError",
+      "cases": [
+        {
+          "doc": "Indicates a module is already registered for this hook.",
+          "name": "ModuleAlreadyRegistered",
+          "value": 360
+        },
+        {
+          "doc": "Indicates a module is not registered for this hook.",
+          "name": "ModuleNotRegistered",
+          "value": 361
+        },
+        {
+          "doc": "Indicates a module bound is exceeded.",
+          "name": "ModuleBoundExceeded",
+          "value": 362
+        },
+        {
+          "doc": "Indicates a token is not bound to this compliance contract.",
+          "name": "TokenNotBound",
+          "value": 363
+        }
+      ]
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "Event emitted when a token is bound to the contract.",
+      "lib": "",
+      "name": "TokenBound",
+      "prefix_topics": [
+        "token_bound"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "token",
+          "type_": "address",
+          "location": "topic_list"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "Event emitted when a token is unbound from the contract.",
+      "lib": "",
+      "name": "TokenUnbound",
+      "prefix_topics": [
+        "token_unbound"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "token",
+          "type_": "address",
+          "location": "topic_list"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "udt_error_enum_v0": {
+      "doc": "Error codes for the Token Binder system.",
+      "lib": "",
+      "name": "TokenBinderError",
+      "cases": [
+        {
+          "doc": "The specified token was not found in the bound tokens list.",
+          "name": "TokenNotFound",
+          "value": 330
+        },
+        {
+          "doc": "Attempted to bind a token that is already bound.",
+          "name": "TokenAlreadyBound",
+          "value": 331
+        },
+        {
+          "doc": "Total token capacity (MAX_TOKENS) has been reached.",
+          "name": "MaxTokensReached",
+          "value": 332
+        },
+        {
+          "doc": "The batch contains duplicates.",
+          "name": "BindBatchDuplicates",
+          "value": 334
+        }
+      ]
+    }
+  }
+]
