@@ -1,0 +1,511 @@
+[
+  {
+    "udt_struct_v0": {
+      "doc": "A Blend pool and the USDC collateral to withdraw from the owner's position there.",
+      "lib": "",
+      "name": "Draw",
+      "fields": [
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "pool",
+          "type_": "address"
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "Plan",
+      "fields": [
+        {
+          "doc": "Fixed-amount swaps before liquidating; may be empty.",
+          "name": "buys",
+          "type_": {
+            "vec": {
+              "element_type": {
+                "udt": {
+                  "name": "Swap"
+                }
+              }
+            }
+          }
+        },
+        {
+          "doc": "XOXNO controller.",
+          "name": "controller",
+          "type_": "address"
+        },
+        {
+          "doc": ">= 1; Blend WithdrawCollateral from the owner's position into this contract.",
+          "name": "draws",
+          "type_": {
+            "vec": {
+              "element_type": {
+                "udt": {
+                  "name": "Draw"
+                }
+              }
+            }
+          }
+        },
+        {
+          "doc": "args[0] MUST be this contract's address (checked).",
+          "name": "liq_args",
+          "type_": {
+            "vec": {
+              "element_type": "val"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "liq_auth",
+          "type_": {
+            "vec": {
+              "element_type": {
+                "udt": {
+                  "name": "AuthCall"
+                }
+              }
+            }
+          }
+        },
+        {
+          "doc": "\"liquidate\".",
+          "name": "liq_fn",
+          "type_": "symbol"
+        },
+        {
+          "doc": ">= 0 (checked); resupply = sum(draws) + min_profit.",
+          "name": "min_profit",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "router",
+          "type_": "address"
+        },
+        {
+          "doc": "asset -> USDC, whole balance.",
+          "name": "sells",
+          "type_": {
+            "vec": {
+              "element_type": {
+                "udt": {
+                  "name": "Swap"
+                }
+              }
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "usdc",
+          "type_": "address"
+        }
+      ]
+    }
+  },
+  {
+    "udt_union_v0": {
+      "doc": "A router v15 swap step. Each variant is a flat tuple of registry ids; the LAST field is\\nalways the step's `amount_in` (on a route's first hop it must equal the route's `amount_in`).",
+      "lib": "",
+      "name": "Step",
+      "cases": [
+        {
+          "tuple_v0": {
+            "doc": "(pool_id, token_in_id, in_idx, out_idx, amount_in)",
+            "name": "Aquarius",
+            "type_": [
+              {
+                "tuple": {
+                  "value_types": [
+                    "u32",
+                    "u32",
+                    "u32",
+                    "u32",
+                    "i128"
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "tuple_v0": {
+            "doc": "(pool_id, token_in_id, token_out_id, amount_in)",
+            "name": "Comet",
+            "type_": [
+              {
+                "tuple": {
+                  "value_types": [
+                    "u32",
+                    "u32",
+                    "u32",
+                    "i128"
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "tuple_v0": {
+            "doc": "(pool_id, token_in_id, zero_for_one, checkpoint, checkpoint_min, slot, amount_in)",
+            "name": "Sushi",
+            "type_": [
+              {
+                "tuple": {
+                  "value_types": [
+                    "u32",
+                    "u32",
+                    "bool",
+                    "u32",
+                    "u32",
+                    "u128",
+                    "i128"
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "tuple_v0": {
+            "doc": "(pool_id, token_in_id, amount_in)",
+            "name": "Phoenix",
+            "type_": [
+              {
+                "tuple": {
+                  "value_types": [
+                    "u32",
+                    "u32",
+                    "i128"
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "tuple_v0": {
+            "doc": "(pool_id, token_in_id, zero_for_one, amount_in)",
+            "name": "Soroswap",
+            "type_": [
+              {
+                "tuple": {
+                  "value_types": [
+                    "u32",
+                    "u32",
+                    "bool",
+                    "i128"
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "tuple_v0": {
+            "doc": "(pool_id, token_in_id, i, j, amount_in)",
+            "name": "Curve",
+            "type_": [
+              {
+                "tuple": {
+                  "value_types": [
+                    "u32",
+                    "u32",
+                    "u32",
+                    "u32",
+                    "i128"
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "One `router.swap_split` leg.",
+      "lib": "",
+      "name": "Swap",
+      "fields": [
+        {
+          "doc": "Buys: the fixed input (> 0). Sells: ignored, the contract sells its WHOLE balance of\\n`asset_in`.",
+          "name": "amount",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "asset_in",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "asset_out",
+          "type_": "address"
+        },
+        {
+          "doc": "The planned split. The contract rescales each route's `amount_in` (and its first step's\\namount) to the real routable input.",
+          "name": "routes",
+          "type_": {
+            "vec": {
+              "element_type": {
+                "udt": {
+                  "name": "Route"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "udt_error_enum_v0": {
+      "doc": "Errors. Codes start at 8001 so they cannot be confused with token (1-15), Blend,\\nXOXNO (< 600) or router (7000+) codes.",
+      "lib": "",
+      "name": "Error",
+      "cases": [
+        {
+          "doc": "`plan.draws` is empty.",
+          "name": "NoDraws",
+          "value": 8001
+        },
+        {
+          "doc": "A draw amount or a buy amount is <= 0, or a swap's routable input (after the router\\nfee) is <= 0.",
+          "name": "InvalidAmount",
+          "value": 8002
+        },
+        {
+          "doc": "`plan.min_profit` < 0.",
+          "name": "NegativeMinProfit",
+          "value": 8003
+        },
+        {
+          "doc": "`plan.liq_args[0]` is missing or is not this contract's address.",
+          "name": "BadLiquidator",
+          "value": 8004
+        },
+        {
+          "doc": "After the sells, this contract holds less USDC than `sum(draws) + min_profit`.",
+          "name": "InsufficientProceeds",
+          "value": 8005
+        },
+        {
+          "doc": "Checked arithmetic overflowed.",
+          "name": "Overflow",
+          "value": 8006
+        },
+        {
+          "doc": "A swap has no routes.",
+          "name": "EmptyRoutes",
+          "value": 8007
+        },
+        {
+          "doc": "A planned route has `amount_in` <= 0 or an empty path.",
+          "name": "InvalidRoute",
+          "value": 8008
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "One leg of a router split: `amount_in` of the input asset through `path`.",
+      "lib": "",
+      "name": "Route",
+      "fields": [
+        {
+          "doc": "",
+          "name": "amount_in",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "path",
+          "type_": {
+            "vec": {
+              "element_type": {
+                "udt": {
+                  "name": "Step"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "Outcome",
+      "fields": [
+        {
+          "doc": "sum(draws).",
+          "name": "drawn",
+          "type_": "i128"
+        },
+        {
+          "doc": "USDC sent to the owner's wallet after the resupply.",
+          "name": "remainder",
+          "type_": "i128"
+        },
+        {
+          "doc": "sum(draws) + min_profit, supplied back to the owner's Blend positions.",
+          "name": "resupplied",
+          "type_": "i128"
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "A nested call pre-authorized for this contract (e.g. `USDC.transfer(this, xoxno_pool, offer)`).",
+      "lib": "",
+      "name": "AuthCall",
+      "fields": [
+        {
+          "doc": "",
+          "name": "args",
+          "type_": {
+            "vec": {
+              "element_type": "val"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "contract",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "func",
+          "type_": "symbol"
+        }
+      ]
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "Emitted once per successful `run`: topics `[\"run\"]`, data = the Outcome map.",
+      "lib": "",
+      "name": "RunEvent",
+      "prefix_topics": [
+        "run"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "drawn",
+          "type_": "i128",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "resupplied",
+          "type_": "i128",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "remainder",
+          "type_": "i128",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Runs one liquidation end to end (see the crate docs). Reverts as a whole on any failure.",
+      "name": "run",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "plan",
+          "type_": {
+            "udt": {
+              "name": "Plan"
+            }
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": {
+              "udt": {
+                "name": "Outcome"
+              }
+            },
+            "error_type": {
+              "udt": {
+                "name": "Error"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "owner",
+      "inputs": [],
+      "outputs": [
+        "address"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Owner only: moves this contract's whole balance of `token` to `to`; returns the amount.",
+      "name": "sweep",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "token",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "to",
+          "type_": "address"
+        }
+      ],
+      "outputs": [
+        "i128"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "__constructor",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "owner",
+          "type_": "address"
+        }
+      ],
+      "outputs": []
+    }
+  }
+]
