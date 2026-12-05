@@ -1,0 +1,964 @@
+[
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "VaultBound",
+      "prefix_topics": [
+        "vault_bound"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "vault",
+          "type_": "address",
+          "location": "topic_list"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "udt_error_enum_v0": {
+      "doc": "Identity verifier failures, coded 10000 to 10199. Codes are stable once\\nassigned and are never reused; a removed variant leaves its number\\nretired.",
+      "lib": "",
+      "name": "VerifierError",
+      "cases": [
+        {
+          "doc": "A direct call cannot make this change after setup: it goes through\\n`propose_change`.",
+          "name": "UseTimelock",
+          "value": 10000
+        },
+        {
+          "doc": "The bound vault is always a protocol address.",
+          "name": "VaultIsProtocol",
+          "value": 10001
+        },
+        {
+          "doc": "A contract the answer depends on failed: the registry, the topics\\ncontract, an identity or an issuer. Or nobody could answer: no\\ntopic is required, or a required topic has no trusted issuer. Not\\na refusal.",
+          "name": "Unavailable",
+          "value": 10002
+        },
+        {
+          "doc": "The `operator` named is not the admin.",
+          "name": "OperatorNotAdmin",
+          "value": 10003
+        },
+        {
+          "doc": "No pending change has this id.",
+          "name": "ChangeNotFound",
+          "value": 10004
+        },
+        {
+          "doc": "The change's delay has not elapsed.",
+          "name": "ChangeNotReady",
+          "value": 10005
+        },
+        {
+          "doc": "As many changes as the timelock holds already wait.",
+          "name": "TooManyPendingChanges",
+          "value": 10006
+        },
+        {
+          "doc": "Changes are instant until setup finishes; there is nothing to propose yet.",
+          "name": "SetupOpen",
+          "value": 10007
+        },
+        {
+          "doc": "Only possible while setup is open, and only once.",
+          "name": "SetupClosed",
+          "value": 10008
+        },
+        {
+          "doc": "Setup cannot finish before the contract is bound to its vault.",
+          "name": "VaultNotBound",
+          "value": 10009
+        },
+        {
+          "doc": "The vault is winding down, so only removing a protocol address may\\nbe proposed or applied, and no admin hand-over is accepted.",
+          "name": "WindDownActive",
+          "value": 10010
+        },
+        {
+          "doc": "The vault is paused, which holds every timelocked change.",
+          "name": "VaultPaused",
+          "value": 10011
+        },
+        {
+          "doc": "The change's delay is shorter than the vault's notice, so an investor\\ncould not complete an exit before it lands.",
+          "name": "DelayBelowNotice",
+          "value": 10012
+        },
+        {
+          "doc": "An admin hand-over offered during setup is still open. Setup finishes\\nonce it is accepted, cancelled or expired.",
+          "name": "AdminTransferPending",
+          "value": 10013
+        }
+      ]
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "ChangeApplied",
+      "prefix_topics": [
+        "change_applied"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "id",
+          "type_": "u32",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "change",
+          "type_": {
+            "udt": {
+              "name": "VerifierChange"
+            }
+          },
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "SetupFinished",
+      "prefix_topics": [
+        "setup_finished"
+      ],
+      "params": [],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "ChangeProposed",
+      "prefix_topics": [
+        "change_proposed"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "id",
+          "type_": "u32",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "change",
+          "type_": {
+            "udt": {
+              "name": "VerifierChange"
+            }
+          },
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "eta",
+          "type_": "u64",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "ChangeCancelled",
+      "prefix_topics": [
+        "change_cancelled"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "id",
+          "type_": "u32",
+          "location": "topic_list"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "ProtocolAddressAdded",
+      "prefix_topics": [
+        "protocol_address_added"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "account",
+          "type_": "address",
+          "location": "topic_list"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "ProtocolAddressRemoved",
+      "prefix_topics": [
+        "protocol_address_removed"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "account",
+          "type_": "address",
+          "location": "topic_list"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "udt_union_v0": {
+      "doc": "A privileged change that waits for the vault's timelock before it lands.",
+      "lib": "",
+      "name": "VerifierChange",
+      "cases": [
+        {
+          "tuple_v0": {
+            "doc": "",
+            "name": "AddProtocolAddress",
+            "type_": [
+              "address"
+            ]
+          }
+        },
+        {
+          "tuple_v0": {
+            "doc": "",
+            "name": "RemoveProtocolAddress",
+            "type_": [
+              "address"
+            ]
+          }
+        },
+        {
+          "tuple_v0": {
+            "doc": "",
+            "name": "Registry",
+            "type_": [
+              "address"
+            ]
+          }
+        },
+        {
+          "tuple_v0": {
+            "doc": "",
+            "name": "Topics",
+            "type_": [
+              "address"
+            ]
+          }
+        },
+        {
+          "tuple_v0": {
+            "doc": "",
+            "name": "Admin",
+            "type_": [
+              "address"
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "VerifierPendingChange",
+      "fields": [
+        {
+          "doc": "",
+          "name": "change",
+          "type_": {
+            "udt": {
+              "name": "VerifierChange"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "eta",
+          "type_": "u64"
+        },
+        {
+          "doc": "",
+          "name": "id",
+          "type_": "u32"
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "The vault whose timelock this contract's changes wait for, once\\n`bind_vault` has named it.",
+      "name": "vault",
+      "inputs": [],
+      "outputs": [
+        {
+          "option": {
+            "value_type": "address"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "The admin.",
+      "name": "get_admin",
+      "inputs": [],
+      "outputs": [
+        {
+          "option": {
+            "value_type": "address"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Whether the identity setup is ready for `vault` under `governance`.\\nFalse when any read fails.\\n\\n# Arguments\\n\\n* `vault` - The vault. This verifier, the registry and the topics\\ncontract must be bound to it with setup finished, and it must be a\\nprotocol address.\\n* `governance` - The admin all three contracts must have.\\n\\nThe topics contract must also be complete, and the registry must ask\\nthis verifier about claims.",
+      "name": "ready_for",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "vault",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "governance",
+          "type_": "address"
+        }
+      ],
+      "outputs": [
+        "bool"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Names the vault whose timelock this contract's changes wait for, and\\nmakes it a protocol address for good. Once, and only during setup.\\n\\n# Arguments\\n\\n* `vault` - The vault. A contract that does not answer\\n`timelock_clock` fails the call.\\n\\n# Errors\\n\\n* `SetupClosed` - Setup has finished, or a vault is already bound.\\n\\n# Events\\n\\n* `VaultBound`, then `ProtocolAddressAdded` unless the vault was one\\nalready.\\n\\n# Authorization\\n\\nThe admin signs.",
+      "name": "bind_vault",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "vault",
+          "type_": "address"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Whether setup is still open, so changes are instant.",
+      "name": "setup_open",
+      "inputs": [],
+      "outputs": [
+        "bool"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Lands a change whose delay has run.\\n\\n# Arguments\\n\\n* `id` - The id `propose_change` returned.\\n\\n# Errors\\n\\n* `ChangeNotFound` - No pending change has this id.\\n* `WindDownActive` - The vault is winding down, and the change does\\nnot remove a protocol address.\\n* `VaultPaused` - The vault is paused.\\n* `DelayBelowNotice` - The change's delay is shorter than the vault's\\nnotice now.\\n* `ChangeNotReady` - The delay, plus any time the vault spent paused\\nsince, has not run.\\n\\n# Events\\n\\n* `ChangeApplied`, after the change's own event: `ProtocolAddressAdded`,\\n`ProtocolAddressRemoved`, `IdentityRegistryStorageSet`,\\n`ClaimTopicsAndIssuersSet` or `AdminTransferInitiated`.\\n\\n# Authorization\\n\\nThe admin signs.",
+      "name": "apply_change",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "id",
+          "type_": "u32"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Panics unless `identity` holds a valid claim from a trusted issuer for\\nevery required topic. It never calls the registry, which asks it while\\nlinking a wallet.\\n\\n# Arguments\\n\\n* `identity` - The identity contract.\\n\\n# Errors\\n\\n* `RWAError::IdentityVerificationFailed` - A required topic has\\ntrusted issuers, and each answered no.\\n* `Unavailable` - No topic refused, and no topic is required, a\\nrequired topic has no trusted issuer, or a contract the answer\\ndepends on failed.",
+      "name": "check_claims",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "identity",
+          "type_": "address"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Ends the window in which changes are instant. It never reopens.\\n\\n# Errors\\n\\n* `SetupClosed` - Setup has already finished.\\n* `AdminTransferPending` - An admin hand-over offered during setup is\\nstill open.\\n* `VaultNotBound` - No vault is bound.\\n\\n# Events\\n\\n* `SetupFinished`\\n\\n# Authorization\\n\\nThe admin signs.",
+      "name": "finish_setup",
+      "inputs": [],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Creates the verifier with its admin and the contracts it reads.\\n\\n# Arguments\\n\\n* `admin` - Names protocol addresses and changes the contracts read.\\n* `registry` - The identity registry that links wallets to identities.\\n* `topics` - The claim topics and trusted issuers contract.\\n\\n# Events\\n\\n* `IdentityRegistryStorageSet`, then `ClaimTopicsAndIssuersSet`\\n\\n# Authorization\\n\\nNone: it runs once, at deployment.",
+      "name": "__constructor",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "admin",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "registry",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "topics",
+          "type_": "address"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Drops a pending change.\\n\\n# Arguments\\n\\n* `id` - The id `propose_change` returned.\\n\\n# Errors\\n\\n* `ChangeNotFound` - No pending change has this id.\\n\\n# Events\\n\\n* `ChangeCancelled`\\n\\n# Authorization\\n\\nThe admin signs.",
+      "name": "cancel_change",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "id",
+          "type_": "u32"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Queues a change behind the vault's timelock and returns its id.\\n\\n# Arguments\\n\\n* `change` - A protocol address to add or remove, a new registry or\\ntopics contract, or an admin hand-over.\\n\\n# Errors\\n\\n* `SetupOpen` - Setup has not finished; change it directly.\\n* `VaultIsProtocol` - The change removes the bound vault.\\n* `WindDownActive` - The vault is winding down, and the change does\\nnot remove a protocol address.\\n* `TooManyPendingChanges` - The queue is full.\\n\\n# Events\\n\\n* `ChangeProposed`, with its `eta` in seconds; time the vault spends\\npaused from now on moves it later.\\n\\n# Authorization\\n\\nThe admin signs.",
+      "name": "propose_change",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "change",
+          "type_": {
+            "udt": {
+              "name": "VerifierChange"
+            }
+          }
+        }
+      ],
+      "outputs": [
+        "u32"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Every change still waiting, with the time in seconds it may land on\\nthe vault's clock as it reads now.",
+      "name": "pending_changes",
+      "inputs": [],
+      "outputs": [
+        {
+          "vec": {
+            "element_type": {
+              "udt": {
+                "name": "VerifierPendingChange"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Always `None`: recovery is not offered, so the share token's\\n`recover_balance` fails. A lost wallet's shares move by\\n`legal_transfer`.\\n\\n# Arguments\\n\\n* `old_account` - Not read.",
+      "name": "recovery_target",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "old_account",
+          "type_": "address"
+        }
+      ],
+      "outputs": [
+        {
+          "option": {
+            "value_type": "address"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Succeeds when `account` is a protocol address, or its identity holds a\\nvalid claim from a trusted issuer for every required topic. The share\\ntoken calls it on every mint and transfer.\\n\\n# Arguments\\n\\n* `account` - The account.\\n\\n# Errors\\n\\n* `IRSError::IdentityNotFound` - The registry links no identity to\\n`account`.\\n* `RWAError::IdentityVerificationFailed` - A required topic has\\ntrusted issuers, and each answered no.\\n* `Unavailable` - No topic refused, and no topic is required, a\\nrequired topic has no trusted issuer, or the registry, the topics\\ncontract, the identity or an issuer failed.",
+      "name": "verify_identity",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "account",
+          "type_": "address"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "The identity registry that links wallets to identities.",
+      "name": "identity_registry",
+      "inputs": [],
+      "outputs": [
+        "address"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Whether `account` is verified without an identity: the bound vault, or\\nan address governance named.",
+      "name": "is_protocol_address",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "account",
+          "type_": "address"
+        }
+      ],
+      "outputs": [
+        "bool"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Offers the admin role to `new_admin`, who takes it with\\n`accept_admin_transfer`. An offer is instant only during setup; after\\nit, propose an `Admin` change. Cancelling an offer stays instant.\\n\\n# Arguments\\n\\n* `new_admin` - The nominee, or the pending nominee when cancelling.\\n* `live_until_ledger` - The last ledger number the nominee can accept\\nin; `0` cancels the pending offer.\\n\\n# Errors\\n\\n* `UseTimelock` - An offer after setup.\\n* `RoleTransferError::InvalidLiveUntilLedger` - The ledger has passed or\\nis beyond the longest entry lifetime.\\n* `RoleTransferError::NoPendingTransfer` - Nothing to cancel.\\n* `RoleTransferError::InvalidPendingAccount` - The cancel names another\\nnominee.\\n\\n# Events\\n\\n* `AdminTransferInitiated`\\n\\n# Authorization\\n\\nThe admin signs.",
+      "name": "transfer_admin_role",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "new_admin",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "live_until_ledger",
+          "type_": "u32"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Names an address that is verified without an identity. Instant during\\nsetup; after it, propose an `AddProtocolAddress` change.\\n\\n# Arguments\\n\\n* `account` - The address.\\n\\n# Errors\\n\\n* `UseTimelock` - Setup has finished.\\n\\n# Events\\n\\n* `ProtocolAddressAdded`, unless it was one already.\\n\\n# Authorization\\n\\nThe admin signs.",
+      "name": "add_protocol_address",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "account",
+          "type_": "address"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Makes the nominee of a pending hand-over the admin. Refused while the\\nvault winds down: no admin power changes hands then.\\n\\n# Errors\\n\\n* `WindDownActive` - The vault is winding down.\\n* `RoleTransferError::NoPendingTransfer` - No offer is pending.\\n* `RoleTransferError::TransferExpired` - The offer's last ledger has\\npassed.\\n\\n# Events\\n\\n* `AdminTransferCompleted`\\n\\n# Authorization\\n\\nThe nominee signs.",
+      "name": "accept_admin_transfer",
+      "inputs": [],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Stops verifying an address without an identity. Instant during setup;\\nafter it, propose a `RemoveProtocolAddress` change.\\n\\n# Arguments\\n\\n* `account` - The address.\\n\\n# Errors\\n\\n* `UseTimelock` - Setup has finished.\\n* `VaultIsProtocol` - `account` is the bound vault.\\n\\n# Events\\n\\n* `ProtocolAddressRemoved`, unless it was not one.\\n\\n# Authorization\\n\\nThe admin signs.",
+      "name": "remove_protocol_address",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "account",
+          "type_": "address"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Returns the Claim Topics and Issuers contract linked to the token.\\n\\n# Errors\\n\\n* [`crate::rwa::RWAError::ClaimTopicsAndIssuersNotSet`] - When the claim\\ntopics and issuers contract is not set.",
+      "name": "claim_topics_and_issuers",
+      "inputs": [],
+      "outputs": [
+        "address"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Names the claim topics and issuers contract. Instant during setup;\\nafter it, propose a `Topics` change.\\n\\n# Arguments\\n\\n* `claim_topics_and_issuers` - The topics contract.\\n* `operator` - The admin.\\n\\n# Errors\\n\\n* `UseTimelock` - Setup has finished.\\n* `OperatorNotAdmin` - `operator` is not the admin.\\n\\n# Events\\n\\n* `ClaimTopicsAndIssuersSet`\\n\\n# Authorization\\n\\n`operator` signs.",
+      "name": "set_claim_topics_and_issuers",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "claim_topics_and_issuers",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "operator",
+          "type_": "address"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "udt_error_enum_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "RoleTransferError",
+      "cases": [
+        {
+          "doc": "",
+          "name": "NoPendingTransfer",
+          "value": 2200
+        },
+        {
+          "doc": "",
+          "name": "InvalidLiveUntilLedger",
+          "value": 2201
+        },
+        {
+          "doc": "",
+          "name": "InvalidPendingAccount",
+          "value": 2202
+        },
+        {
+          "doc": "",
+          "name": "TransferExpired",
+          "value": 2203
+        }
+      ]
+    }
+  },
+  {
+    "udt_error_enum_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "AccessControlError",
+      "cases": [
+        {
+          "doc": "",
+          "name": "Unauthorized",
+          "value": 2000
+        },
+        {
+          "doc": "",
+          "name": "AdminNotSet",
+          "value": 2001
+        },
+        {
+          "doc": "",
+          "name": "IndexOutOfBounds",
+          "value": 2002
+        },
+        {
+          "doc": "",
+          "name": "AdminRoleNotFound",
+          "value": 2003
+        },
+        {
+          "doc": "",
+          "name": "RoleCountIsNotZero",
+          "value": 2004
+        },
+        {
+          "doc": "",
+          "name": "RoleNotFound",
+          "value": 2005
+        },
+        {
+          "doc": "",
+          "name": "AdminAlreadySet",
+          "value": 2006
+        },
+        {
+          "doc": "",
+          "name": "RoleNotHeld",
+          "value": 2007
+        },
+        {
+          "doc": "",
+          "name": "RoleIsEmpty",
+          "value": 2008
+        },
+        {
+          "doc": "",
+          "name": "TransferInProgress",
+          "value": 2009
+        },
+        {
+          "doc": "",
+          "name": "MaxRolesExceeded",
+          "value": 2010
+        }
+      ]
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "Event emitted when an admin transfer is completed.",
+      "lib": "",
+      "name": "AdminTransferCompleted",
+      "prefix_topics": [
+        "admin_transfer_completed"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "new_admin",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "previous_admin",
+          "type_": "address",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "Event emitted when an admin transfer is initiated.",
+      "lib": "",
+      "name": "AdminTransferInitiated",
+      "prefix_topics": [
+        "admin_transfer_initiated"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "current_admin",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "new_admin",
+          "type_": "address",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "live_until_ledger",
+          "type_": "u32",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "udt_error_enum_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "RWAError",
+      "cases": [
+        {
+          "doc": "Indicates an error related to insufficient balance for the operation.",
+          "name": "InsufficientBalance",
+          "value": 300
+        },
+        {
+          "doc": "Indicates an error when an input must be >= 0.",
+          "name": "LessThanZero",
+          "value": 301
+        },
+        {
+          "doc": "Indicates the address is frozen and cannot perform operations.",
+          "name": "AddressFrozen",
+          "value": 302
+        },
+        {
+          "doc": "Indicates insufficient free tokens (due to partial freezing).",
+          "name": "InsufficientFreeTokens",
+          "value": 303
+        },
+        {
+          "doc": "Indicates an identity cannot be verified.",
+          "name": "IdentityVerificationFailed",
+          "value": 304
+        },
+        {
+          "doc": "Indicates the compliance contract is not set.",
+          "name": "ComplianceNotSet",
+          "value": 307
+        },
+        {
+          "doc": "Indicates the onchain ID is not set.",
+          "name": "OnchainIdNotSet",
+          "value": 308
+        },
+        {
+          "doc": "Indicates the version is not set.",
+          "name": "VersionNotSet",
+          "value": 309
+        },
+        {
+          "doc": "Indicates the claim topics and issuers contract is not set.",
+          "name": "ClaimTopicsAndIssuersNotSet",
+          "value": 310
+        },
+        {
+          "doc": "Indicates the identity registry storage contract is not set.",
+          "name": "IdentityRegistryStorageNotSet",
+          "value": 311
+        },
+        {
+          "doc": "Indicates the identity verifier contract is not set.",
+          "name": "IdentityVerifierNotSet",
+          "value": 312
+        },
+        {
+          "doc": "Indicates the old account and new account have different identities.",
+          "name": "IdentityMismatch",
+          "value": 313
+        },
+        {
+          "doc": "Indicates the parallel arrays of a batch call have different lengths.",
+          "name": "BatchSizeMismatch",
+          "value": 314
+        }
+      ]
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "Event emitted when claim topics and issuers contract is set.",
+      "lib": "",
+      "name": "ClaimTopicsAndIssuersSet",
+      "prefix_topics": [
+        "claim_topics_and_issuers_set"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "claim_topics_and_issuers",
+          "type_": "address",
+          "location": "topic_list"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "Event emitted when identity registry storage contract is set.",
+      "lib": "",
+      "name": "IdentityRegistryStorageSet",
+      "prefix_topics": [
+        "identity_registry_storage_set"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "identity_registry_storage",
+          "type_": "address",
+          "location": "topic_list"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "udt_error_enum_v0": {
+      "doc": "Error codes for the Identity Registry Storage system.",
+      "lib": "",
+      "name": "IRSError",
+      "cases": [
+        {
+          "doc": "An identity already exists for the given account.",
+          "name": "IdentityOverwrite",
+          "value": 320
+        },
+        {
+          "doc": "No identity found for the given account.",
+          "name": "IdentityNotFound",
+          "value": 321
+        },
+        {
+          "doc": "Country data not found at the specified index.",
+          "name": "CountryDataNotFound",
+          "value": 322
+        },
+        {
+          "doc": "Identity can't be with empty country data list.",
+          "name": "EmptyCountryList",
+          "value": 323
+        },
+        {
+          "doc": "The maximum number of country entries has been reached.",
+          "name": "MaxCountryEntriesReached",
+          "value": 324
+        },
+        {
+          "doc": "Account has been recovered and cannot be used.",
+          "name": "AccountRecovered",
+          "value": 325
+        },
+        {
+          "doc": "Metadata has too many entries (exceeds MAX_METADATA_ENTRIES).",
+          "name": "MetadataTooManyEntries",
+          "value": 326
+        },
+        {
+          "doc": "Metadata string value is too long (exceeds MAX_METADATA_STRING_LEN).",
+          "name": "MetadataStringTooLong",
+          "value": 327
+        },
+        {
+          "doc": "The account still holds a balance in a linked token, or it got its\\nidentity from a recovery and the old account still holds one.",
+          "name": "AccountHasBalance",
+          "value": 328
+        },
+        {
+          "doc": "The parallel arrays of a batch call have different lengths.",
+          "name": "BatchSizeMismatch",
+          "value": 329
+        }
+      ]
+    }
+  }
+]

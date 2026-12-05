@@ -1,0 +1,2204 @@
+[
+  {
+    "udt_union_v0": {
+      "doc": "A privileged change that waits for the vault's timelock before it lands.",
+      "lib": "",
+      "name": "TokenChange",
+      "cases": [
+        {
+          "tuple_v0": {
+            "doc": "",
+            "name": "Upgrade",
+            "type_": [
+              {
+                "bytes_n": {
+                  "n": 32
+                }
+              }
+            ]
+          }
+        },
+        {
+          "tuple_v0": {
+            "doc": "",
+            "name": "GrantRole",
+            "type_": [
+              "symbol",
+              "address"
+            ]
+          }
+        },
+        {
+          "tuple_v0": {
+            "doc": "",
+            "name": "RevokeRole",
+            "type_": [
+              "symbol",
+              "address"
+            ]
+          }
+        },
+        {
+          "tuple_v0": {
+            "doc": "",
+            "name": "Admin",
+            "type_": [
+              "address"
+            ]
+          }
+        },
+        {
+          "tuple_v0": {
+            "doc": "",
+            "name": "Compliance",
+            "type_": [
+              "address"
+            ]
+          }
+        },
+        {
+          "tuple_v0": {
+            "doc": "",
+            "name": "IdentityVerifier",
+            "type_": [
+              "address"
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "TokenPendingChange",
+      "fields": [
+        {
+          "doc": "",
+          "name": "change",
+          "type_": {
+            "udt": {
+              "name": "TokenChange"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "eta",
+          "type_": "u64"
+        },
+        {
+          "doc": "",
+          "name": "id",
+          "type_": "u32"
+        }
+      ]
+    }
+  },
+  {
+    "udt_error_enum_v0": {
+      "doc": "Share token failures, coded 7000 to 7999. Codes are stable once assigned\\nand are never reused; a removed variant leaves its number retired.",
+      "lib": "",
+      "name": "ShareTokenError",
+      "cases": [
+        {
+          "doc": "The call needs the admin. `pause`, `unpause`, `set_compliance` and\\n`set_identity_verifier` refuse any other caller. `renounce_admin` is\\nalways refused, because the token must always have an admin: hand it\\nover instead by proposing and applying an `Admin` change\\n(`transfer_admin_role` during setup), then the nominee calls\\n`accept_admin_transfer`.",
+          "name": "AdminRequired",
+          "value": 7000
+        },
+        {
+          "doc": "No pending change has this id.",
+          "name": "ChangeNotFound",
+          "value": 7001
+        },
+        {
+          "doc": "The change's delay has not elapsed.",
+          "name": "ChangeNotReady",
+          "value": 7002
+        },
+        {
+          "doc": "As many changes as the timelock holds already wait.",
+          "name": "TooManyPendingChanges",
+          "value": 7003
+        },
+        {
+          "doc": "Changes are instant until setup finishes; there is nothing to propose yet.",
+          "name": "SetupOpen",
+          "value": 7004
+        },
+        {
+          "doc": "A direct call cannot make this change. After setup it goes through\\n`propose_change`; setting a role admin is never allowed.",
+          "name": "UseTimelock",
+          "value": 7005
+        },
+        {
+          "doc": "Only possible while setup is open, and only once.",
+          "name": "SetupClosed",
+          "value": 7006
+        },
+        {
+          "doc": "Setup cannot finish before the token is bound to its vault.",
+          "name": "VaultNotBound",
+          "value": 7007
+        },
+        {
+          "doc": "The vault is winding down, and the change is not a grant of\\n`compliance`. No admin hand-over is accepted then either.",
+          "name": "WindDownActive",
+          "value": 7008
+        },
+        {
+          "doc": "The vault is paused, which holds every timelocked change.",
+          "name": "VaultPaused",
+          "value": 7009
+        },
+        {
+          "doc": "The change's delay is shorter than the vault's notice, so an investor\\ncould not complete an exit before it lands.",
+          "name": "DelayBelowNotice",
+          "value": 7010
+        },
+        {
+          "doc": "An upgrade already waits. Cancel it before proposing another.",
+          "name": "UpgradeAlreadyPending",
+          "value": 7011
+        },
+        {
+          "doc": "The vault's own address cannot be frozen, and no transfer, legal\\ntransfer or recovery moves shares into it or out of it: its balance\\nis other investors' escrow.",
+          "name": "VaultAddress",
+          "value": 7012
+        },
+        {
+          "doc": "A legal transfer or a recovery needs the compliance authority and the\\nadmin as two different accounts, so no single key moves value.",
+          "name": "CoSignRequired",
+          "value": 7013
+        },
+        {
+          "doc": "A legal transfer names the order behind it: a reference of 1 to 128\\nbytes.",
+          "name": "InvalidReference",
+          "value": 7015
+        },
+        {
+          "doc": "An admin hand-over offered during setup is still open. Setup finishes\\nonce it is accepted, cancelled or expired, so no nominee from setup can\\naccept after changes start to wait.",
+          "name": "AdminTransferPending",
+          "value": 7016
+        },
+        {
+          "doc": "The proposed compliance contract's `linked_tokens` leaves out this\\ntoken, so every mint, transfer and burn would fail. Or it answers\\n`vault()` and `setup_open()` but does not name this token's vault\\nwith its setup closed, so its rules could change without the\\nvault's delay. One that leaves either view unanswered is an\\nexternal module and passes, on trust.",
+          "name": "ComplianceNotBound",
+          "value": 7017
+        },
+        {
+          "doc": "The proposed identity verifier refuses the vault's address or does\\nnot answer `verify_identity`. The vault needs that check to convert\\na delisted holder's deposit, and a verifier that cannot answer makes\\nevery holder look delisted.",
+          "name": "VerifierRefusesVault",
+          "value": 7018
+        },
+        {
+          "doc": "Renouncing `compliance` is refused while it has at most one holder.\\nLifting a freeze needs the role, so it cannot be given up; grant a\\nsuccessor first. The admin can still revoke it.",
+          "name": "LastComplianceHolder",
+          "value": 7019
+        }
+      ]
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "VaultBound",
+      "prefix_topics": [
+        "vault_bound"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "vault",
+          "type_": "address",
+          "location": "topic_list"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "ChangeApplied",
+      "prefix_topics": [
+        "change_applied"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "id",
+          "type_": "u32",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "change",
+          "type_": {
+            "udt": {
+              "name": "TokenChange"
+            }
+          },
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "LegalTransfer",
+      "prefix_topics": [
+        "legal_transfer"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "from",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "to",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "reference",
+          "type_": "string",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "SetupFinished",
+      "prefix_topics": [
+        "setup_finished"
+      ],
+      "params": [],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "ChangeProposed",
+      "prefix_topics": [
+        "change_proposed"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "id",
+          "type_": "u32",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "change",
+          "type_": {
+            "udt": {
+              "name": "TokenChange"
+            }
+          },
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "eta",
+          "type_": "u64",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "ChangeCancelled",
+      "prefix_topics": [
+        "change_cancelled"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "id",
+          "type_": "u32",
+          "location": "topic_list"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Burns shares, frozen ones included, without their holder's\\nsignature: the vault burns the escrow it holds, and a holder's shares\\nsurrendered in a wind-down. The pause does not apply.\\n\\n# Arguments\\n\\n* `user_address` - The account debited.\\n* `amount` - Share base units.\\n* `operator` - A `manager`: the vault.\\n\\n# Errors\\n\\n* `AccessControlError::Unauthorized` - `operator` is not a `manager`.\\n* `RWAError::InsufficientBalance` - `amount` exceeds the balance.\\n* `FungibleTokenError::LessThanZero` - `amount` is negative.\\n* A compliance module's own error - The compliance rules refuse it.\\n* `ComplianceError::TokenNotBound` - Compliance does not list the token.\\n\\n# Events\\n\\n* `Burn`; `TokensUnfrozen` first when frozen shares burn.\\n\\n# Authorization\\n\\n`operator` signs.",
+      "name": "burn",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "user_address",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "operator",
+          "type_": "address"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Mints shares: the vault paying a priced deposit. The pause does not\\napply.\\n\\n# Arguments\\n\\n* `to` - The account credited.\\n* `amount` - Share base units.\\n* `operator` - A `manager`: the vault.\\n\\n# Errors\\n\\n* `AccessControlError::Unauthorized` - `operator` is not a `manager`.\\n* `RWAError::AddressFrozen` - `to` is frozen.\\n* `RWAError::IdentityVerificationFailed` - `to` is not allowlisted.\\n* `FungibleTokenError::LessThanZero` - `amount` is negative.\\n* `FungibleTokenError::MathOverflow` - The supply would overflow.\\n* A compliance module's own error - The compliance rules refuse it.\\n* `ComplianceError::TokenNotBound` - Compliance does not list the token.\\n\\n# Events\\n\\n* `Mint`\\n\\n# Authorization\\n\\n`operator` signs.",
+      "name": "mint",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "to",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "operator",
+          "type_": "address"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Returns the name for this token.\\n\\n# Arguments\\n\\n* `e` - Access to Soroban environment.",
+      "name": "name",
+      "inputs": [],
+      "outputs": [
+        "string"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Stops `transfer`, `transfer_from` and `batch_transfer`. Mints, burns,\\nthe vault's escrow moves and legal transfers go on.\\n\\n# Arguments\\n\\n* `caller` - The admin.\\n\\n# Errors\\n\\n* `AdminRequired` - `caller` is not the admin.\\n* `PausableError::EnforcedPause` - The token is already paused.\\n\\n# Events\\n\\n* `Paused`\\n\\n# Authorization\\n\\n`caller` signs.",
+      "name": "pause",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "caller",
+          "type_": "address"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "The vault whose timelock this token's changes wait for, once\\n`bind_vault` has named it.",
+      "name": "vault",
+      "inputs": [],
+      "outputs": [
+        {
+          "option": {
+            "value_type": "address"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Returns true if the contract is paused, and false otherwise.\\n\\n# Arguments\\n\\n* `e` - Access to Soroban environment.",
+      "name": "paused",
+      "inputs": [],
+      "outputs": [
+        "bool"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Returns the symbol for this token.\\n\\n# Arguments\\n\\n* `e` - Access to Soroban environment.",
+      "name": "symbol",
+      "inputs": [],
+      "outputs": [
+        "string"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Sets how many of `owner`'s shares `spender` may move, replacing any\\nearlier allowance.\\n\\n# Arguments\\n\\n* `owner` - The holder.\\n* `spender` - The account allowed to spend.\\n* `amount` - Share base units.\\n* `live_until_ledger` - The last ledger number the allowance lasts.\\n\\n# Errors\\n\\n* `FungibleTokenError::LessThanZero` - `amount` is negative.\\n* `FungibleTokenError::InvalidLiveUntilLedger` - The ledger is beyond\\nthe longest entry lifetime, or has passed while `amount` is positive.\\n\\n# Events\\n\\n* `Approve`\\n\\n# Authorization\\n\\n`owner` signs.",
+      "name": "approve",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "owner",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "spender",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "live_until_ledger",
+          "type_": "u32"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "The shares `account` holds, in share base units. Reading it extends\\nthe token's instance.\\n\\n# Arguments\\n\\n* `account` - The holder.",
+      "name": "balance",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "account",
+          "type_": "address"
+        }
+      ],
+      "outputs": [
+        "i128"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Lets `transfer`, `transfer_from` and `batch_transfer` run again.\\n\\n# Arguments\\n\\n* `caller` - The admin.\\n\\n# Errors\\n\\n* `AdminRequired` - `caller` is not the admin.\\n* `PausableError::ExpectedPause` - The token is not paused.\\n\\n# Events\\n\\n* `Unpaused`\\n\\n# Authorization\\n\\n`caller` signs.",
+      "name": "unpause",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "caller",
+          "type_": "address"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Returns the version of the token (T-REX version).\\n\\n# Errors\\n\\n* [`RWAError::VersionNotSet`] - When the token version is not set.",
+      "name": "version",
+      "inputs": [],
+      "outputs": [
+        "string"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Returns the number of decimals used to represent amounts of this token.\\n\\n# Arguments\\n\\n* `e` - Access to Soroban environment.",
+      "name": "decimals",
+      "inputs": [],
+      "outputs": [
+        "u32"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Returns `Some(index)` if the account has the specified role,\\nwhere `index` is the position of the account for that role,\\nand can be used to query [`AccessControl::get_role_member()`].\\nReturns `None` if the account does not have the specified role.\\n\\n# Arguments\\n\\n* `e` - Access to Soroban environment.\\n* `account` - The account to check.\\n* `role` - The role to check for.",
+      "name": "has_role",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "account",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "role",
+          "type_": "symbol"
+        }
+      ],
+      "outputs": [
+        {
+          "option": {
+            "value_type": "u32"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Moves shares between two accounts. Refused while the token is paused,\\nwhen either end is frozen or fails the identity check, and when the\\ncompliance rules refuse the move.\\n\\n# Arguments\\n\\n* `from` - The sender.\\n* `to` - The receiver. A muxed address credits its base address and\\npublishes `MuxedTransfer` with the id, which the sender chooses and\\nnothing verifies.\\n* `amount` - Share base units.\\n\\n# Errors\\n\\n* `VaultAddress` - `to` is the vault.\\n* `PausableError::EnforcedPause` - The token is paused.\\n* `RWAError::AddressFrozen` - `from` or `to` is frozen.\\n* `RWAError::InsufficientFreeTokens` - `amount` exceeds `from`'s\\nunfrozen shares.\\n* `RWAError::IdentityVerificationFailed` - `from` or `to` is not\\nallowlisted.\\n* A compliance module's own error - The compliance rules refuse it.\\n* `FungibleTokenError::LessThanZero` - `amount` is negative.\\n* `ComplianceError::TokenNotBound` - Compliance does not list the token.\\n\\n# Events\\n\\n* `Transfer`, or `MuxedTransfer` for a muxed `to`\\n\\n# Authorization\\n\\n`from` signs.",
+      "name": "transfer",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "from",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "to",
+          "type_": "muxed_address"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Returns the amount of tokens a `spender` is allowed to spend on behalf\\nof an `owner`.\\n\\n# Arguments\\n\\n* `e` - Access to Soroban environment.\\n* `owner` - The address holding the tokens.\\n* `spender` - The address authorized to spend the tokens.",
+      "name": "allowance",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "owner",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "spender",
+          "type_": "address"
+        }
+      ],
+      "outputs": [
+        "i128"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Returns the admin account.\\n\\n# Arguments\\n\\n* `e` - Access to Soroban environment.",
+      "name": "get_admin",
+      "inputs": [],
+      "outputs": [
+        {
+          "option": {
+            "value_type": "address"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Returns the freezing status of a wallet.\\n\\n# Arguments\\n\\n* `e` - Access to the Soroban environment.\\n* `user_address` - The address of the wallet to check.",
+      "name": "is_frozen",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "user_address",
+          "type_": "address"
+        }
+      ],
+      "outputs": [
+        "bool"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "`burn` for several accounts at once.\\n\\n# Arguments\\n\\n* `user_addresses` - The accounts debited.\\n* `amounts` - Share base units for each account, in the same order.\\n* `operator` - A `manager`: the vault.\\n\\n# Errors\\n\\n* `RWAError::BatchSizeMismatch` - The lists differ in length.\\n* The errors of `burn`, for any account.\\n\\n# Events\\n\\n* The events of `burn`, for each account.\\n\\n# Authorization\\n\\n`operator` signs.",
+      "name": "batch_burn",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "user_addresses",
+          "type_": {
+            "vec": {
+              "element_type": "address"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "amounts",
+          "type_": {
+            "vec": {
+              "element_type": "i128"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "operator",
+          "type_": "address"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "`mint` for several accounts at once.\\n\\n# Arguments\\n\\n* `to_list` - The accounts credited.\\n* `amounts` - Share base units for each account, in the same order.\\n* `operator` - A `manager`: the vault.\\n\\n# Errors\\n\\n* `RWAError::BatchSizeMismatch` - The lists differ in length.\\n* The errors of `mint`, for any account.\\n\\n# Events\\n\\n* `Mint` for each account.\\n\\n# Authorization\\n\\n`operator` signs.",
+      "name": "batch_mint",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "to_list",
+          "type_": {
+            "vec": {
+              "element_type": "address"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "amounts",
+          "type_": {
+            "vec": {
+              "element_type": "i128"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "operator",
+          "type_": "address"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Names the vault whose timelock this token's changes wait for. Once, and\\nonly during setup.\\n\\n# Arguments\\n\\n* `vault` - The vault. A contract that does not answer\\n`timelock_clock` fails the call.\\n\\n# Errors\\n\\n* `SetupClosed` - Setup has finished, or a vault is already bound.\\n\\n# Events\\n\\n* `VaultBound`\\n\\n# Authorization\\n\\nThe admin signs.",
+      "name": "bind_vault",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "vault",
+          "type_": "address"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Returns the Compliance contract linked to the token.\\n\\n# Errors\\n\\n* [`RWAError::ComplianceNotSet`] - When the compliance contract is not\\nset.",
+      "name": "compliance",
+      "inputs": [],
+      "outputs": [
+        "address"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Grants `role` to `account` at once. Only during setup; after it, propose\\na `GrantRole` change.\\n\\n# Arguments\\n\\n* `account` - The account that gets the role.\\n* `role` - `manager` (the vault) or `compliance`.\\n* `caller` - The admin.\\n\\n# Errors\\n\\n* `UseTimelock` - Setup has finished.\\n* `AccessControlError::Unauthorized` - `caller` is not the admin.\\n\\n# Events\\n\\n* `RoleGranted`, unless `account` already holds `role`.\\n\\n# Authorization\\n\\n`caller` signs.",
+      "name": "grant_role",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "account",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "role",
+          "type_": "symbol"
+        },
+        {
+          "doc": "",
+          "name": "caller",
+          "type_": "address"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Returns the address of the onchain ID of the token.\\n\\n# Errors\\n\\n* [`RWAError::OnchainIdNotSet`] - When the onchain ID is not set.",
+      "name": "onchain_id",
+      "inputs": [],
+      "outputs": [
+        "address"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Whether setup is still open, so admin changes are instant.",
+      "name": "setup_open",
+      "inputs": [],
+      "outputs": [
+        "bool"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Takes `role` from `account`. Instant for `compliance`. Revoking\\n`manager` waits like a grant after setup, because the vault needs it\\nto pay claims: propose a `RevokeRole` change. Revoking the last\\n`compliance` holder stays instant; a successor's grant waits one\\ndelay, during a wind-down too.\\n\\n# Arguments\\n\\n* `account` - The account that loses the role.\\n* `role` - `manager` or `compliance`.\\n* `caller` - The admin.\\n\\n# Errors\\n\\n* `UseTimelock` - `manager`, after setup.\\n* `AccessControlError::Unauthorized` - `caller` is not the admin.\\n* `AccessControlError::RoleNotHeld` - `account` does not hold `role`.\\n\\n# Events\\n\\n* `RoleRevoked`\\n\\n# Authorization\\n\\n`caller` signs.",
+      "name": "revoke_role",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "account",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "role",
+          "type_": "symbol"
+        },
+        {
+          "doc": "",
+          "name": "caller",
+          "type_": "address"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Lands a change whose delay has run.\\n\\n# Arguments\\n\\n* `id` - The id `propose_change` returned.\\n\\n# Errors\\n\\n* `ChangeNotFound` - No pending change has this id.\\n* `WindDownActive` - The vault is winding down, and the change is not\\na grant of `compliance`.\\n* `VaultPaused` - The vault is paused.\\n* `DelayBelowNotice` - The change's delay is shorter than the vault's\\nnotice now.\\n* `ChangeNotReady` - The delay, plus any time the vault spent paused\\nsince, has not run.\\n* `ComplianceNotBound`, `VerifierRefusesVault` - The new contract no\\nlonger passes the check `propose_change` made.\\n* `AccessControlError::RoleNotHeld` - A `RevokeRole` names an account\\nwithout the role.\\n* An `Upgrade` whose Wasm is not on the network fails the call.\\n\\n# Events\\n\\n* `ChangeApplied`, after the change's own: `RoleGranted`,\\n`RoleRevoked`, `AdminTransferInitiated`, `ComplianceSet` or\\n`IdentityVerifierSet`.\\n\\n# Authorization\\n\\nThe admin signs.",
+      "name": "apply_change",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "id",
+          "type_": "u32"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Ends the window in which admin changes are instant. It never reopens.\\n\\n# Errors\\n\\n* `SetupClosed` - Setup has already finished.\\n* `AdminTransferPending` - An admin hand-over offered during setup is\\nstill open.\\n* `VaultNotBound` - No vault is bound.\\n\\n# Events\\n\\n* `SetupFinished`\\n\\n# Authorization\\n\\nThe admin signs.",
+      "name": "finish_setup",
+      "inputs": [],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "All shares in circulation, in share base units. Reading it extends\\nthe token's instance.",
+      "name": "total_supply",
+      "inputs": [],
+      "outputs": [
+        "i128"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Creates the token with 7 decimals, its admin, its compliance authority\\nand the two contracts that check each `transfer` and mint.\\n\\n# Arguments\\n\\n* `name`, `symbol` - The token's metadata.\\n* `admin` - Pauses and changes the token.\\n* `compliance_authority` - Gets the `compliance` role: freezes, and\\nwith the admin, legal transfers and recoveries.\\n* `compliance` - The compliance contract.\\n* `identity_verifier` - The identity verifier.\\n\\n# Events\\n\\n* `RoleGranted`, `ComplianceSet` and `IdentityVerifierSet`.\\n\\n# Authorization\\n\\nNone: it runs once, at deployment.",
+      "name": "__constructor",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "name",
+          "type_": "string"
+        },
+        {
+          "doc": "",
+          "name": "symbol",
+          "type_": "string"
+        },
+        {
+          "doc": "",
+          "name": "admin",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "compliance_authority",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "compliance",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "identity_verifier",
+          "type_": "address"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Drops a pending change.\\n\\n# Arguments\\n\\n* `id` - The id `propose_change` returned.\\n\\n# Errors\\n\\n* `ChangeNotFound` - No pending change has this id.\\n\\n# Events\\n\\n* `ChangeCancelled`\\n\\n# Authorization\\n\\nThe admin signs.",
+      "name": "cancel_change",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "id",
+          "type_": "u32"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Gives up `role`. The last `compliance` holder cannot: without one, no\\nfreeze can be lifted until a grant waits out the timelock.\\n\\n# Arguments\\n\\n* `role` - The role to give up.\\n* `caller` - The holder.\\n\\n# Errors\\n\\n* `LastComplianceHolder` - `role` is `compliance` and has at most one\\nholder.\\n* `AccessControlError::RoleNotHeld` - `caller` does not hold `role`.\\n\\n# Events\\n\\n* `RoleRevoked`\\n\\n# Authorization\\n\\n`caller` signs.",
+      "name": "renounce_role",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "role",
+          "type_": "symbol"
+        },
+        {
+          "doc": "",
+          "name": "caller",
+          "type_": "address"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Moves shares against `spender`'s allowance, with the checks of\\n`transfer`.\\n\\n# Arguments\\n\\n* `spender` - Spends its allowance.\\n* `from` - The sender.\\n* `to` - The receiver.\\n* `amount` - Share base units.\\n\\n# Errors\\n\\n* `VaultAddress` - `to` is the vault.\\n* `RWAError::AddressFrozen` - `spender`, `from` or `to` is frozen.\\n* The errors of `transfer`.\\n* `FungibleTokenError::InsufficientAllowance` - `amount` exceeds the\\nallowance.\\n\\n# Events\\n\\n* `Transfer`\\n\\n# Authorization\\n\\n`spender` signs.",
+      "name": "transfer_from",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "spender",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "from",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "to",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Moves shares from `from` to several accounts, each with the checks of\\n`transfer`.\\n\\n# Arguments\\n\\n* `from` - The sender.\\n* `recipients` - The receivers.\\n* `amounts` - Share base units for each receiver, in the same order.\\n\\n# Errors\\n\\n* `VaultAddress` - A receiver is the vault.\\n* `RWAError::BatchSizeMismatch` - The lists differ in length.\\n* The errors of `transfer`, for any receiver.\\n\\n# Events\\n\\n* `Transfer` for each receiver.\\n\\n# Authorization\\n\\n`from` signs.",
+      "name": "batch_transfer",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "from",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "recipients",
+          "type_": {
+            "vec": {
+              "element_type": "address"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "amounts",
+          "type_": {
+            "vec": {
+              "element_type": "i128"
+            }
+          }
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Returns the admin role for a specific role.\\nIf no admin role is explicitly set, returns `None`.\\n\\n# Arguments\\n\\n* `e` - Access to Soroban environment.\\n* `role` - The role to query the admin role for.",
+      "name": "get_role_admin",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "role",
+          "type_": "symbol"
+        }
+      ],
+      "outputs": [
+        {
+          "option": {
+            "value_type": "symbol"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Moves shares under a legal order, at once, past the pause and freezes.\\n\\n# Arguments\\n\\n* `from` - The account debited.\\n* `to` - The account credited.\\n* `amount` - Share base units.\\n* `reference` - The order's reference, 1 to 128 bytes.\\n* `caller` - A `compliance` holder.\\n\\n# Errors\\n\\n* `AccessControlError::Unauthorized` - `caller` lacks `compliance`.\\n* `CoSignRequired` - `caller` is the admin.\\n* `InvalidReference` - `reference` is empty or too long.\\n* `VaultAddress` - `from` or `to` is the vault.\\n* `RWAError::IdentityVerificationFailed` - `to` is not allowlisted.\\n* `RWAError::InsufficientBalance` - `amount` exceeds the balance.\\n* `FungibleTokenError::LessThanZero` - `amount` is negative.\\n* A compliance module's own error - A module refuses this `Forced` move.\\n* `ComplianceError::TokenNotBound` - Compliance does not list the token.\\n\\n# Events\\n\\n* `Transfer`, then `LegalTransfer`; `TokensUnfrozen` first when frozen\\nshares move.\\n\\n# Authorization\\n\\n`caller` and the admin sign, as two different accounts.",
+      "name": "legal_transfer",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "from",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "to",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "reference",
+          "type_": "string"
+        },
+        {
+          "doc": "",
+          "name": "caller",
+          "type_": "address"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Queues a change behind the vault's timelock and returns its id.\\n\\n# Arguments\\n\\n* `change` - An upgrade, a role grant or revoke, an admin hand-over,\\nor a new compliance contract or identity verifier.\\n\\n# Errors\\n\\n* `ComplianceNotBound` - The new compliance contract does not list\\nthis token, or answers `VaultBinding` but does not name this token's\\nvault with its setup closed.\\n* `VerifierRefusesVault` - The new verifier does not accept the vault.\\n* `UpgradeAlreadyPending` - An upgrade already waits.\\n* `SetupOpen` - Setup has not finished; change it directly.\\n* `WindDownActive` - The vault is winding down, and the change is not\\na grant of `compliance`.\\n* `TooManyPendingChanges` - The queue is full.\\n\\n# Events\\n\\n* `ChangeProposed`, with its `eta` in seconds; time the vault spends\\npaused from now on moves it later.\\n\\n# Authorization\\n\\nThe admin signs.",
+      "name": "propose_change",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "change",
+          "type_": {
+            "udt": {
+              "name": "TokenChange"
+            }
+          }
+        }
+      ],
+      "outputs": [
+        "u32"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Refused. A token without an admin could never be unpaused, never rotate\\nthe manager role and never replace the vault that holds it. The way out\\nis a hand-over: propose and apply an `Admin` change (`transfer_admin_role`\\nduring setup), then the nominee calls `accept_admin_transfer`.\\n\\n# Errors\\n\\n* `AdminRequired` - Always.",
+      "name": "renounce_admin",
+      "inputs": [],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "The storage layout version, `1` until an upgrade migrates it.",
+      "name": "schema_version",
+      "inputs": [],
+      "outputs": [
+        "u32"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Points the token at another compliance contract. Instant during setup;\\nafter it, propose a `Compliance` change.\\n\\n# Arguments\\n\\n* `compliance` - The compliance contract.\\n* `operator` - The admin.\\n\\n# Errors\\n\\n* `AdminRequired` - `operator` is not the admin.\\n* `UseTimelock` - Setup has finished.\\n\\n# Events\\n\\n* `ComplianceSet`\\n\\n# Authorization\\n\\n`operator` signs.",
+      "name": "set_compliance",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "compliance",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "operator",
+          "type_": "address"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Refused. A role admin could grant that role with no delay.\\n\\n# Arguments\\n\\n* `role`, `admin_role` - Not read.\\n\\n# Errors\\n\\n* `UseTimelock` - Always.",
+      "name": "set_role_admin",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "role",
+          "type_": "symbol"
+        },
+        {
+          "doc": "",
+          "name": "admin_role",
+          "type_": "symbol"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Moves shares without the sender's signature: the vault escrows\\nredemptions and returns escrow through it. The pause and freezes do not\\napply; the receiver must pass the identity check, and compliance\\nmodules see the move as `TransferKind::Forced` and can refuse it.\\nCompliance moves shares with `legal_transfer` instead.\\n\\n# Arguments\\n\\n* `from` - The sender.\\n* `to` - The receiver.\\n* `amount` - Share base units.\\n* `operator` - A `manager`: the vault.\\n\\n# Errors\\n\\n* `AccessControlError::Unauthorized` - `operator` is not a `manager`.\\n* `RWAError::IdentityVerificationFailed` - `to` is not allowlisted.\\n* `RWAError::InsufficientBalance` - `amount` exceeds `from`'s balance.\\n* `FungibleTokenError::LessThanZero` - `amount` is negative.\\n* A compliance module's own error - The compliance rules refuse it.\\n* `ComplianceError::TokenNotBound` - Compliance does not list the token.\\n\\n# Events\\n\\n* `Transfer`; `TokensUnfrozen` first when frozen shares move.\\n\\n# Authorization\\n\\n`operator` signs.",
+      "name": "forced_transfer",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "from",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "to",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "operator",
+          "type_": "address"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Returns the account at the specified index for a given role.\\n\\nA function to get all members of a role is not provided because that\\nwould be unbounded. To enumerate all members of a role, use\\n[`AccessControl::get_role_member_count()`] to get the total number of\\nmembers and then use [`AccessControl::get_role_member()`] to retrieve\\neach member one by one.\\n\\n# Arguments\\n\\n* `e` - Access to Soroban environment.\\n* `role` - The role to query.\\n* `index` - The index of the account to retrieve.\\n\\n# Errors\\n\\n* [`AccessControlError::IndexOutOfBounds`] - If the index is out of\\nbounds for the role's member list.",
+      "name": "get_role_member",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "role",
+          "type_": "symbol"
+        },
+        {
+          "doc": "",
+          "name": "index",
+          "type_": "u32"
+        }
+      ],
+      "outputs": [
+        "address"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Every change still waiting, with the time in seconds it may land on\\nthe vault's clock as it reads now.",
+      "name": "pending_changes",
+      "inputs": [],
+      "outputs": [
+        {
+          "vec": {
+            "element_type": {
+              "udt": {
+                "name": "TokenPendingChange"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Moves a lost account's whole balance, and any freeze on it, to the\\nrecovery account the identity verifier names. Returns false when there\\nwas nothing to move; an address freeze carries over even then.\\n\\n# Arguments\\n\\n* `old_account` - The lost account.\\n* `new_account` - Its recovery account.\\n* `operator` - A `compliance` holder.\\n\\n# Errors\\n\\n* `AccessControlError::Unauthorized` - `operator` lacks `compliance`.\\n* `CoSignRequired` - `operator` is the admin.\\n* `VaultAddress` - Either account is the vault.\\n* `RWAError::IdentityVerificationFailed` - `new_account` is not\\nallowlisted.\\n* `RWAError::IdentityMismatch` - The verifier names another recovery\\naccount, or none.\\n* A compliance module's own error - The compliance rules refuse it.\\n* `ComplianceError::TokenNotBound` - Compliance does not list the token.\\n\\n# Events\\n\\n* `Transfer` and `RecoverySuccess`, with the freeze events when a\\nfreeze carries over.\\n\\n# Authorization\\n\\n`operator` and the admin sign, as two different accounts.",
+      "name": "recover_balance",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "old_account",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "new_account",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "operator",
+          "type_": "address"
+        }
+      ],
+      "outputs": [
+        "bool"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Returns the amount of tokens that are partially frozen on a wallet.\\n\\n# Arguments\\n\\n* `e` - Access to the Soroban environment.\\n* `user_address` - The address of the wallet to check.",
+      "name": "get_frozen_tokens",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "user_address",
+          "type_": "address"
+        }
+      ],
+      "outputs": [
+        "i128"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Returns the Identity Verifier contract linked to the token.\\n\\n# Errors\\n\\n* [`RWAError::IdentityVerifierNotSet`] - When the identity verifier\\ncontract is not set.",
+      "name": "identity_verifier",
+      "inputs": [],
+      "outputs": [
+        "address"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Returns a vector containing all existing roles.\\nDefaults to empty vector if no roles exist.\\n\\n# Arguments\\n\\n* `e` - Access to Soroban environment.\\n\\n# Notes\\n\\nThis function returns all roles that currently have at least one member.\\nThe maximum number of roles is limited by [`MAX_ROLES`].",
+      "name": "get_existing_roles",
+      "inputs": [],
+      "outputs": [
+        {
+          "vec": {
+            "element_type": "symbol"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Freezes or unfreezes an account: a frozen account can neither send nor\\nreceive a `transfer` nor spend an allowance, and the vault holds what\\nit owes the account. Never freezes the vault's address once the token\\nis bound to it.\\n\\n# Arguments\\n\\n* `user_address` - The account.\\n* `freeze` - True freezes, false unfreezes.\\n* `operator` - A `compliance` holder.\\n\\n# Errors\\n\\n* `AccessControlError::Unauthorized` - `operator` lacks `compliance`.\\n* `VaultAddress` - Freezing the vault's address.\\n\\n# Events\\n\\n* `AddressFrozen`\\n\\n# Authorization\\n\\n`operator` signs.",
+      "name": "set_address_frozen",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "user_address",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "freeze",
+          "type_": "bool"
+        },
+        {
+          "doc": "",
+          "name": "operator",
+          "type_": "address"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Offers the admin role to `new_admin`, who takes it with\\n`accept_admin_transfer`. An offer is instant only during setup; after\\nit, propose an `Admin` change. Cancelling an offer stays instant.\\n\\n# Arguments\\n\\n* `new_admin` - The nominee, or the pending nominee when cancelling.\\n* `live_until_ledger` - The last ledger number the nominee can accept\\nin; `0` cancels the pending offer.\\n\\n# Errors\\n\\n* `UseTimelock` - An offer after setup.\\n* `RoleTransferError::InvalidLiveUntilLedger` - The ledger has passed or\\nis beyond the longest entry lifetime.\\n* `RoleTransferError::NoPendingTransfer` - Nothing to cancel.\\n* `RoleTransferError::InvalidPendingAccount` - The cancel names another\\nnominee.\\n\\n# Events\\n\\n* `AdminTransferInitiated`\\n\\n# Authorization\\n\\nThe admin signs.",
+      "name": "transfer_admin_role",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "new_admin",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "live_until_ledger",
+          "type_": "u32"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Makes the nominee of a pending hand-over the admin. Refused while the\\nvault winds down: no admin power changes hands then.\\n\\n# Errors\\n\\n* `WindDownActive` - The vault is winding down.\\n* `RoleTransferError::NoPendingTransfer` - No offer is pending.\\n* `RoleTransferError::TransferExpired` - The offer's last ledger has\\npassed.\\n\\n# Events\\n\\n* `AdminTransferCompleted`\\n\\n# Authorization\\n\\nThe nominee signs.",
+      "name": "accept_admin_transfer",
+      "inputs": [],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "`forced_transfer` for several pairs of accounts at once.\\n\\n# Arguments\\n\\n* `from_list` - The senders.\\n* `to_list` - The receivers, in the same order.\\n* `amounts` - Share base units for each pair, in the same order.\\n* `operator` - A `manager`: the vault.\\n\\n# Errors\\n\\n* `RWAError::BatchSizeMismatch` - The lists differ in length.\\n* The errors of `forced_transfer`, for any pair.\\n\\n# Events\\n\\n* The events of `forced_transfer`, for each pair.\\n\\n# Authorization\\n\\n`operator` signs.",
+      "name": "batch_forced_transfer",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "from_list",
+          "type_": {
+            "vec": {
+              "element_type": "address"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "to_list",
+          "type_": {
+            "vec": {
+              "element_type": "address"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "amounts",
+          "type_": {
+            "vec": {
+              "element_type": "i128"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "operator",
+          "type_": "address"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Freezes part of an account's shares, which then cannot be transferred.\\nNever on the vault's address once the token is bound to it.\\n\\n# Arguments\\n\\n* `user_address` - The account.\\n* `amount` - Share base units added to the frozen amount.\\n* `operator` - A `compliance` holder.\\n\\n# Errors\\n\\n* `AccessControlError::Unauthorized` - `operator` lacks `compliance`.\\n* `VaultAddress` - `user_address` is the vault.\\n* `RWAError::LessThanZero` - `amount` is negative.\\n* `RWAError::InsufficientBalance` - The frozen amount would exceed the\\nbalance.\\n\\n# Events\\n\\n* `TokensFrozen`\\n\\n# Authorization\\n\\n`operator` signs.",
+      "name": "freeze_partial_tokens",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "user_address",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "operator",
+          "type_": "address"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Returns the total number of accounts that have the specified role.\\nIf the role does not exist, returns 0.\\n\\n# Arguments\\n\\n* `e` - Access to Soroban environment.\\n* `role` - The role to get the count for.",
+      "name": "get_role_member_count",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "role",
+          "type_": "symbol"
+        }
+      ],
+      "outputs": [
+        "u32"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Points the token at another identity verifier. Instant during setup;\\nafter it, propose an `IdentityVerifier` change.\\n\\n# Arguments\\n\\n* `identity_verifier` - The identity verifier.\\n* `operator` - The admin.\\n\\n# Errors\\n\\n* `AdminRequired` - `operator` is not the admin.\\n* `UseTimelock` - Setup has finished.\\n\\n# Events\\n\\n* `IdentityVerifierSet`\\n\\n# Authorization\\n\\n`operator` signs.",
+      "name": "set_identity_verifier",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "identity_verifier",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "operator",
+          "type_": "address"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Unfreezes part of an account's frozen shares.\\n\\n# Arguments\\n\\n* `user_address` - The account.\\n* `amount` - Share base units taken off the frozen amount.\\n* `operator` - A `compliance` holder.\\n\\n# Errors\\n\\n* `AccessControlError::Unauthorized` - `operator` lacks `compliance`.\\n* `RWAError::LessThanZero` - `amount` is negative.\\n* `RWAError::InsufficientFreeTokens` - `amount` exceeds the frozen\\nshares.\\n\\n# Events\\n\\n* `TokensUnfrozen`\\n\\n# Authorization\\n\\n`operator` signs.",
+      "name": "unfreeze_partial_tokens",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "user_address",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "operator",
+          "type_": "address"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "`set_address_frozen` for several accounts at once.\\n\\n# Arguments\\n\\n* `user_addresses` - The accounts.\\n* `freeze_list` - For each account, in the same order: true freezes,\\nfalse unfreezes.\\n* `operator` - A `compliance` holder.\\n\\n# Errors\\n\\n* `RWAError::BatchSizeMismatch` - The lists differ in length.\\n* The errors of `set_address_frozen`, for any account.\\n\\n# Events\\n\\n* `AddressFrozen` for each account.\\n\\n# Authorization\\n\\n`operator` signs.",
+      "name": "batch_set_address_frozen",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "user_addresses",
+          "type_": {
+            "vec": {
+              "element_type": "address"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "freeze_list",
+          "type_": {
+            "vec": {
+              "element_type": "bool"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "operator",
+          "type_": "address"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "`freeze_partial_tokens` for several accounts at once.\\n\\n# Arguments\\n\\n* `user_addresses` - The accounts.\\n* `amounts` - Share base units for each account, in the same order.\\n* `operator` - A `compliance` holder.\\n\\n# Errors\\n\\n* `RWAError::BatchSizeMismatch` - The lists differ in length.\\n* The errors of `freeze_partial_tokens`, for any account.\\n\\n# Events\\n\\n* `TokensFrozen` for each account.\\n\\n# Authorization\\n\\n`operator` signs.",
+      "name": "batch_freeze_partial_tokens",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "user_addresses",
+          "type_": {
+            "vec": {
+              "element_type": "address"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "amounts",
+          "type_": {
+            "vec": {
+              "element_type": "i128"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "operator",
+          "type_": "address"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "`unfreeze_partial_tokens` for several accounts at once.\\n\\n# Arguments\\n\\n* `user_addresses` - The accounts.\\n* `amounts` - Share base units for each account, in the same order.\\n* `operator` - A `compliance` holder.\\n\\n# Errors\\n\\n* `RWAError::BatchSizeMismatch` - The lists differ in length.\\n* The errors of `unfreeze_partial_tokens`, for any account.\\n\\n# Events\\n\\n* `TokensUnfrozen` for each account.\\n\\n# Authorization\\n\\n`operator` signs.",
+      "name": "batch_unfreeze_partial_tokens",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "user_addresses",
+          "type_": {
+            "vec": {
+              "element_type": "address"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "amounts",
+          "type_": {
+            "vec": {
+              "element_type": "i128"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "operator",
+          "type_": "address"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "udt_error_enum_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "RoleTransferError",
+      "cases": [
+        {
+          "doc": "",
+          "name": "NoPendingTransfer",
+          "value": 2200
+        },
+        {
+          "doc": "",
+          "name": "InvalidLiveUntilLedger",
+          "value": 2201
+        },
+        {
+          "doc": "",
+          "name": "InvalidPendingAccount",
+          "value": 2202
+        },
+        {
+          "doc": "",
+          "name": "TransferExpired",
+          "value": 2203
+        }
+      ]
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "Event emitted when a role is granted.",
+      "lib": "",
+      "name": "RoleGranted",
+      "prefix_topics": [
+        "role_granted"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "role",
+          "type_": "symbol",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "account",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "caller",
+          "type_": "address",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "Event emitted when a role is revoked.",
+      "lib": "",
+      "name": "RoleRevoked",
+      "prefix_topics": [
+        "role_revoked"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "role",
+          "type_": "symbol",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "account",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "caller",
+          "type_": "address",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "udt_error_enum_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "AccessControlError",
+      "cases": [
+        {
+          "doc": "",
+          "name": "Unauthorized",
+          "value": 2000
+        },
+        {
+          "doc": "",
+          "name": "AdminNotSet",
+          "value": 2001
+        },
+        {
+          "doc": "",
+          "name": "IndexOutOfBounds",
+          "value": 2002
+        },
+        {
+          "doc": "",
+          "name": "AdminRoleNotFound",
+          "value": 2003
+        },
+        {
+          "doc": "",
+          "name": "RoleCountIsNotZero",
+          "value": 2004
+        },
+        {
+          "doc": "",
+          "name": "RoleNotFound",
+          "value": 2005
+        },
+        {
+          "doc": "",
+          "name": "AdminAlreadySet",
+          "value": 2006
+        },
+        {
+          "doc": "",
+          "name": "RoleNotHeld",
+          "value": 2007
+        },
+        {
+          "doc": "",
+          "name": "RoleIsEmpty",
+          "value": 2008
+        },
+        {
+          "doc": "",
+          "name": "TransferInProgress",
+          "value": 2009
+        },
+        {
+          "doc": "",
+          "name": "MaxRolesExceeded",
+          "value": 2010
+        }
+      ]
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "Event emitted when an admin transfer is completed.",
+      "lib": "",
+      "name": "AdminTransferCompleted",
+      "prefix_topics": [
+        "admin_transfer_completed"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "new_admin",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "previous_admin",
+          "type_": "address",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "Event emitted when an admin transfer is initiated.",
+      "lib": "",
+      "name": "AdminTransferInitiated",
+      "prefix_topics": [
+        "admin_transfer_initiated"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "current_admin",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "new_admin",
+          "type_": "address",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "live_until_ledger",
+          "type_": "u32",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "Event emitted when the contract is paused.",
+      "lib": "",
+      "name": "Paused",
+      "prefix_topics": [
+        "paused"
+      ],
+      "params": [],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "Event emitted when the contract is unpaused.",
+      "lib": "",
+      "name": "Unpaused",
+      "prefix_topics": [
+        "unpaused"
+      ],
+      "params": [],
+      "data_format": "map"
+    }
+  },
+  {
+    "udt_error_enum_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "PausableError",
+      "cases": [
+        {
+          "doc": "The operation failed because the contract is paused.",
+          "name": "EnforcedPause",
+          "value": 1000
+        },
+        {
+          "doc": "The operation failed because the contract is not paused.",
+          "name": "ExpectedPause",
+          "value": 1001
+        }
+      ]
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "Event emitted when tokens are burned.",
+      "lib": "",
+      "name": "Burn",
+      "prefix_topics": [
+        "burn"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "from",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "Event emitted when tokens are minted.",
+      "lib": "",
+      "name": "Mint",
+      "prefix_topics": [
+        "mint"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "to",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "udt_error_enum_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "RWAError",
+      "cases": [
+        {
+          "doc": "Indicates an error related to insufficient balance for the operation.",
+          "name": "InsufficientBalance",
+          "value": 300
+        },
+        {
+          "doc": "Indicates an error when an input must be >= 0.",
+          "name": "LessThanZero",
+          "value": 301
+        },
+        {
+          "doc": "Indicates the address is frozen and cannot perform operations.",
+          "name": "AddressFrozen",
+          "value": 302
+        },
+        {
+          "doc": "Indicates insufficient free tokens (due to partial freezing).",
+          "name": "InsufficientFreeTokens",
+          "value": 303
+        },
+        {
+          "doc": "Indicates an identity cannot be verified.",
+          "name": "IdentityVerificationFailed",
+          "value": 304
+        },
+        {
+          "doc": "Indicates the compliance contract is not set.",
+          "name": "ComplianceNotSet",
+          "value": 307
+        },
+        {
+          "doc": "Indicates the onchain ID is not set.",
+          "name": "OnchainIdNotSet",
+          "value": 308
+        },
+        {
+          "doc": "Indicates the version is not set.",
+          "name": "VersionNotSet",
+          "value": 309
+        },
+        {
+          "doc": "Indicates the claim topics and issuers contract is not set.",
+          "name": "ClaimTopicsAndIssuersNotSet",
+          "value": 310
+        },
+        {
+          "doc": "Indicates the identity registry storage contract is not set.",
+          "name": "IdentityRegistryStorageNotSet",
+          "value": 311
+        },
+        {
+          "doc": "Indicates the identity verifier contract is not set.",
+          "name": "IdentityVerifierNotSet",
+          "value": 312
+        },
+        {
+          "doc": "Indicates the old account and new account have different identities.",
+          "name": "IdentityMismatch",
+          "value": 313
+        },
+        {
+          "doc": "Indicates the parallel arrays of a batch call have different lengths.",
+          "name": "BatchSizeMismatch",
+          "value": 314
+        }
+      ]
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "Event emitted when tokens are frozen.",
+      "lib": "",
+      "name": "TokensFrozen",
+      "prefix_topics": [
+        "tokens_frozen"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "user_address",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "Event emitted when an address is frozen or unfrozen.",
+      "lib": "",
+      "name": "AddressFrozen",
+      "prefix_topics": [
+        "address_frozen"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "user_address",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "is_frozen",
+          "type_": "bool",
+          "location": "topic_list"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "Event emitted when compliance contract is set.",
+      "lib": "",
+      "name": "ComplianceSet",
+      "prefix_topics": [
+        "compliance_set"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "compliance",
+          "type_": "address",
+          "location": "topic_list"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "Event emitted when tokens are unfrozen.",
+      "lib": "",
+      "name": "TokensUnfrozen",
+      "prefix_topics": [
+        "tokens_unfrozen"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "user_address",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "Event emitted when a recovery is successful.",
+      "lib": "",
+      "name": "RecoverySuccess",
+      "prefix_topics": [
+        "recovery_success"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "old_account",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "new_account",
+          "type_": "address",
+          "location": "topic_list"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "Event emitted when identity verifier contract is set.",
+      "lib": "",
+      "name": "IdentityVerifierSet",
+      "prefix_topics": [
+        "identity_verifier_set"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "identity_verifier",
+          "type_": "address",
+          "location": "topic_list"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "Event emitted when an allowance is approved.",
+      "lib": "",
+      "name": "Approve",
+      "prefix_topics": [
+        "approve"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "owner",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "spender",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "live_until_ledger",
+          "type_": "u32",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "Event emitted when tokens are transferred between addresses without a\\nmuxed destination.\\n\\nPer SEP-41, the event data is a bare `i128` when no muxed address is\\ninvolved. The `data_format = \"single-value\"` attribute ensures the\\n`amount` field is serialized as a bare value rather than a map.",
+      "lib": "",
+      "name": "Transfer",
+      "prefix_topics": [
+        "transfer"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "from",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "to",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128",
+          "location": "data"
+        }
+      ],
+      "data_format": "single_value"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "Event emitted when tokens are transferred to a muxed address.\\n\\nPer SEP-41, when the destination is a [`MuxedAddress`] the event data\\ncarries both the amount and the muxed identifier so that off-chain\\nconsumers can attribute the transfer to the correct sub-account.\\n\\nUses `topics = [\"transfer\"]` so that both [`Transfer`] and\\n[`MuxedTransfer`] share the same `\"transfer\"` event symbol, as required\\nby SEP-41.",
+      "lib": "",
+      "name": "MuxedTransfer",
+      "prefix_topics": [
+        "transfer"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "from",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "to",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "to_muxed_id",
+          "type_": {
+            "option": {
+              "value_type": "u64"
+            }
+          },
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "udt_error_enum_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "FungibleTokenError",
+      "cases": [
+        {
+          "doc": "Indicates an error related to the current balance of account from which\\ntokens are expected to be transferred.",
+          "name": "InsufficientBalance",
+          "value": 100
+        },
+        {
+          "doc": "Indicates a failure with the allowance mechanism when a given spender\\ndoesn't have enough allowance.",
+          "name": "InsufficientAllowance",
+          "value": 101
+        },
+        {
+          "doc": "Indicates an invalid value for `live_until_ledger` when setting an\\nallowance.",
+          "name": "InvalidLiveUntilLedger",
+          "value": 102
+        },
+        {
+          "doc": "Indicates an error when an input that must be >= 0",
+          "name": "LessThanZero",
+          "value": 103
+        },
+        {
+          "doc": "Indicates an overflow or underflow in an arithmetic operation",
+          "name": "MathOverflow",
+          "value": 104
+        },
+        {
+          "doc": "Indicates access to uninitialized metadata",
+          "name": "UnsetMetadata",
+          "value": 105
+        },
+        {
+          "doc": "Indicates that the operation would have caused `total_supply` to exceed\\nthe `cap`.",
+          "name": "ExceededCap",
+          "value": 106
+        },
+        {
+          "doc": "Indicates the supplied `cap` is not a valid cap value.",
+          "name": "InvalidCap",
+          "value": 107
+        },
+        {
+          "doc": "Indicates the Cap was not set.",
+          "name": "CapNotSet",
+          "value": 108
+        },
+        {
+          "doc": "Indicates the SAC address was not set.",
+          "name": "SACNotSet",
+          "value": 109
+        },
+        {
+          "doc": "Indicates a SAC address different than expected.",
+          "name": "SACAddressMismatch",
+          "value": 110
+        },
+        {
+          "doc": "Indicates a missing function parameter in the SAC contract context.",
+          "name": "SACMissingFnParam",
+          "value": 111
+        },
+        {
+          "doc": "Indicates an invalid function parameter in the SAC contract context.",
+          "name": "SACInvalidFnParam",
+          "value": 112
+        },
+        {
+          "doc": "The user is not allowed to perform this operation",
+          "name": "UserNotAllowed",
+          "value": 113
+        },
+        {
+          "doc": "The user is blocked and cannot perform this operation",
+          "name": "UserBlocked",
+          "value": 114
+        }
+      ]
+    }
+  }
+]

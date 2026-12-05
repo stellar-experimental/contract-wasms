@@ -1,0 +1,3041 @@
+[
+  {
+    "udt_union_v0": {
+      "doc": "A privileged change that waits for the timelock before it lands.",
+      "lib": "",
+      "name": "VaultChange",
+      "cases": [
+        {
+          "tuple_v0": {
+            "doc": "",
+            "name": "Upgrade",
+            "type_": [
+              {
+                "bytes_n": {
+                  "n": 32
+                }
+              }
+            ]
+          }
+        },
+        {
+          "tuple_v0": {
+            "doc": "",
+            "name": "UpgradeDelay",
+            "type_": [
+              "u64"
+            ]
+          }
+        },
+        {
+          "tuple_v0": {
+            "doc": "",
+            "name": "Custodian",
+            "type_": [
+              "address"
+            ]
+          }
+        },
+        {
+          "tuple_v0": {
+            "doc": "",
+            "name": "Notice",
+            "type_": [
+              "u64"
+            ]
+          }
+        },
+        {
+          "tuple_v0": {
+            "doc": "",
+            "name": "WindDownDelay",
+            "type_": [
+              "u64"
+            ]
+          }
+        },
+        {
+          "tuple_v0": {
+            "doc": "",
+            "name": "GrantRole",
+            "type_": [
+              "symbol",
+              "address"
+            ]
+          }
+        },
+        {
+          "tuple_v0": {
+            "doc": "",
+            "name": "RevokeRole",
+            "type_": [
+              "symbol",
+              "address"
+            ]
+          }
+        },
+        {
+          "tuple_v0": {
+            "doc": "",
+            "name": "Admin",
+            "type_": [
+              "address"
+            ]
+          }
+        },
+        {
+          "tuple_v0": {
+            "doc": "",
+            "name": "Oracle",
+            "type_": [
+              "address"
+            ]
+          }
+        },
+        {
+          "tuple_v0": {
+            "doc": "",
+            "name": "MinEpochDuration",
+            "type_": [
+              "u64"
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "VaultPendingChange",
+      "fields": [
+        {
+          "doc": "",
+          "name": "change",
+          "type_": {
+            "udt": {
+              "name": "VaultChange"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "eta",
+          "type_": "u64"
+        },
+        {
+          "doc": "",
+          "name": "id",
+          "type_": "u32"
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "What pricing promised an epoch's requests and what has been paid against\\nit. Every claim floors, so the two drift apart by a few units. Once the\\nlast deposit settles, the share remainder leaves `pending_mint_shares`;\\nonce the last redemption settles, the cash remainder leaves `committed` and\\nstays in the reserve as fund money. Each side's flag records its release.",
+      "lib": "",
+      "name": "EpochSettlement",
+      "fields": [
+        {
+          "doc": "",
+          "name": "assets_promised",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "assets_settled",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "cash_reconciled",
+          "type_": "bool"
+        },
+        {
+          "doc": "",
+          "name": "deposits_open",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "redeems_open",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "shares_promised",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "shares_reconciled",
+          "type_": "bool"
+        },
+        {
+          "doc": "",
+          "name": "shares_settled",
+          "type_": "i128"
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Pays assets into the vault, lowering `net_deployed` by them, and\\nreturns `net_deployed` after it. The custodian's capital comes back\\nthis way. Anyone may fund, during a pause or a wind-down too.\\n\\n# Arguments\\n\\n* `caller` - The account paying.\\n* `assets` - Asset base units.\\n\\n# Errors\\n\\n* `InvalidAmount` - `assets` is zero or negative.\\n* `AmountTooLarge` - `net_deployed` would fall below `i128::MIN`.\\n* The asset's own error when `caller` cannot pay.\\n\\n# Events\\n\\n* `Funded`\\n\\n# Authorization\\n\\n`caller` signs.",
+      "name": "fund",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "caller",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "assets",
+          "type_": "i128"
+        }
+      ],
+      "outputs": [
+        "i128"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "The deposit asset's token contract.",
+      "name": "asset",
+      "inputs": [],
+      "outputs": [
+        "address"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Pauses the vault: no deposit request, no pricing, and no timelocked\\nchange on the kit lands; pending changes wait longer by the time\\npaused. Claims, cancellations and redemption requests stay open.\\n\\n# Arguments\\n\\n* `caller` - A `guardian` holder.\\n\\n# Errors\\n\\n* `AccessControlError::Unauthorized` - `caller` lacks `guardian`.\\n* `PausableError::EnforcedPause` - The vault is already paused.\\n\\n# Events\\n\\n* `Paused`\\n\\n# Authorization\\n\\n`caller` signs.",
+      "name": "pause",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "caller",
+          "type_": "address"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Whether setup is open, the wiring `finish_setup` checks except the share\\nsupply and the vault's own books, and the feed: whether it can price\\nnow, and whether its reports outlive the notice.",
+      "name": "health",
+      "inputs": [],
+      "outputs": [
+        {
+          "udt": {
+            "name": "Health"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Seconds a closed epoch waits before it can be priced.",
+      "name": "notice",
+      "inputs": [],
+      "outputs": [
+        "u64"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "The feed epochs are priced from.",
+      "name": "oracle",
+      "inputs": [],
+      "outputs": [
+        "address"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Returns true if the contract is paused, and false otherwise.\\n\\n# Arguments\\n\\n* `e` - Access to Soroban environment.",
+      "name": "paused",
+      "inputs": [],
+      "outputs": [
+        "bool"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "The first holder of `manager`, which closes epochs.",
+      "name": "manager",
+      "inputs": [],
+      "outputs": [
+        {
+          "option": {
+            "value_type": "address"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Lifts the vault's pause.\\n\\n# Arguments\\n\\n* `caller` - The admin.\\n\\n# Errors\\n\\n* `AdminRequired` - `caller` is not the admin.\\n* `PausableError::ExpectedPause` - The vault is not paused.\\n\\n# Events\\n\\n* `Unpaused`\\n\\n# Authorization\\n\\n`caller` signs.",
+      "name": "unpause",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "caller",
+          "type_": "address"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "The first holder of `guardian`, which pauses the vault.",
+      "name": "guardian",
+      "inputs": [],
+      "outputs": [
+        {
+          "option": {
+            "value_type": "address"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Returns `Some(index)` if the account has the specified role,\\nwhere `index` is the position of the account for that role,\\nand can be used to query [`AccessControl::get_role_member()`].\\nReturns `None` if the account does not have the specified role.\\n\\n# Arguments\\n\\n* `e` - Access to Soroban environment.\\n* `account` - The account to check.\\n* `role` - The role to check for.",
+      "name": "has_role",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "account",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "role",
+          "type_": "symbol"
+        }
+      ],
+      "outputs": [
+        {
+          "option": {
+            "value_type": "u32"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "The first holder of `treasury`, which deploys capital to the\\ncustodian.",
+      "name": "treasury",
+      "inputs": [],
+      "outputs": [
+        {
+          "option": {
+            "value_type": "address"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Asset base units owed to priced redemptions not yet claimed.",
+      "name": "committed",
+      "inputs": [],
+      "outputs": [
+        "i128"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Where `deploy_to_custodian` sends capital, once set.",
+      "name": "custodian",
+      "inputs": [],
+      "outputs": [
+        {
+          "option": {
+            "value_type": "address"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Returns the admin account.\\n\\n# Arguments\\n\\n* `e` - Access to Soroban environment.",
+      "name": "get_admin",
+      "inputs": [],
+      "outputs": [
+        {
+          "option": {
+            "value_type": "address"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "An epoch: its status, deposits in asset base units, redemptions in share\\nbase units, price at 14 decimals, and close and pricing times in\\nseconds.\\n\\n# Arguments\\n\\n* `epoch_id` - The epoch.",
+      "name": "get_epoch",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "epoch_id",
+          "type_": "u64"
+        }
+      ],
+      "outputs": [
+        {
+          "option": {
+            "value_type": {
+              "udt": {
+                "name": "EpochInfo"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Asset base units owed to priced redemptions, finalized wind-down rounds\\nand cancellable escrow beyond what the vault holds. While it is\\npositive, nothing can be deployed to the custodian.",
+      "name": "uncovered",
+      "inputs": [],
+      "outputs": [
+        "i128"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "The wind-down once proposed: whether it is proposed or active, the time\\nin seconds it may start, and the rounds finalised.",
+      "name": "wind_down",
+      "inputs": [],
+      "outputs": [
+        {
+          "option": {
+            "value_type": {
+              "udt": {
+                "name": "WindDownInfo"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "The admin: governance.",
+      "name": "governance",
+      "inputs": [],
+      "outputs": [
+        {
+          "option": {
+            "value_type": "address"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Grants `role` to `account` at once. Only during setup; after it, propose\\na `GrantRole` change.\\n\\n# Arguments\\n\\n* `account` - The account that gets the role.\\n* `role` - `manager`, `treasury` or `guardian`.\\n* `caller` - The admin.\\n\\n# Errors\\n\\n* `UseTimelock` - Setup has finished.\\n* `AccessControlError::Unauthorized` - `caller` is not the admin.\\n\\n# Events\\n\\n* `RoleGranted`, unless `account` already holds `role`.\\n\\n# Authorization\\n\\n`caller` signs.",
+      "name": "grant_role",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "account",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "role",
+          "type_": "symbol"
+        },
+        {
+          "doc": "",
+          "name": "caller",
+          "type_": "address"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Sets the notice: how long a closed epoch waits before it can be priced.\\nRaising is instant. Lowering shortens the wait of every epoch closed\\nafterwards, so after setup it waits for the timelock.\\n\\n# Arguments\\n\\n* `secs` - Seconds; at most 30 days and at most the upgrade delay.\\n\\n# Errors\\n\\n* `UseTimelock` - Lowering after setup.\\n* `NoticeTooLong` - `secs` is over 30 days.\\n* `NoticeAboveUpgradeDelay` - `secs` exceeds the upgrade delay.\\n\\n# Events\\n\\n* `NoticeSet`\\n\\n# Authorization\\n\\nThe admin signs.",
+      "name": "set_notice",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "secs",
+          "type_": "u64"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Whether setup is still open: admin changes are instant, and the vault\\ntakes no request and seals or prices no epoch.",
+      "name": "setup_open",
+      "inputs": [],
+      "outputs": [
+        "bool"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Seals the open epoch, opens the next, and returns the sealed epoch's\\nid. The manager seals at any time, anyone else once the open epoch has\\nbeen open for the minimum epoch duration. It can be priced once its\\nnotice has run.\\n\\n# Arguments\\n\\n* `caller` - A `manager` holder, or any account once the minimum has\\nrun.\\n\\n# Errors\\n\\n* `AccessControlError::Unauthorized` - `caller` lacks `manager` and no\\nminimum epoch duration is set.\\n* `MinEpochDurationNotElapsed` - `caller` lacks `manager` and the open\\nepoch has not run the minimum.\\n* `WindDownActive` - The vault is winding down.\\n* `SetupOpen` - Setup has not finished.\\n* `AmountTooLarge` - The notice would end past the largest ledger time.\\n\\n# Events\\n\\n* `EpochClosed`\\n\\n# Authorization\\n\\n`caller` signs.",
+      "name": "close_epoch",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "caller",
+          "type_": "address"
+        }
+      ],
+      "outputs": [
+        "u64"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "The cap on deposited capital, in asset base units; `None` means no cap.",
+      "name": "deposit_cap",
+      "inputs": [],
+      "outputs": [
+        {
+          "option": {
+            "value_type": "i128"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Takes `role` from `account`. Instant for every role but `manager`:\\ntaking `treasury` or `guardian` away moves no value. After setup,\\nrevoking `manager` waits like a grant, because without it no epoch\\ncloses and no exit is priced.\\n\\n# Arguments\\n\\n* `account` - The account that loses the role.\\n* `role` - `manager`, `treasury` or `guardian`.\\n* `caller` - The admin.\\n\\n# Errors\\n\\n* `UseTimelock` - `manager`, after setup.\\n* `AccessControlError::Unauthorized` - `caller` is not the admin.\\n* `AccessControlError::RoleNotHeld` - `account` does not hold `role`.\\n\\n# Events\\n\\n* `RoleRevoked`\\n\\n# Authorization\\n\\n`caller` signs.",
+      "name": "revoke_role",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "account",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "role",
+          "type_": "symbol"
+        },
+        {
+          "doc": "",
+          "name": "caller",
+          "type_": "address"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "The share token.",
+      "name": "share_token",
+      "inputs": [],
+      "outputs": [
+        "address"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Lands a change whose delay has run, checking its bounds again.\\n\\n# Arguments\\n\\n* `id` - The id `propose_change` returned.\\n\\n# Errors\\n\\n* `ChangeNotFound` - No pending change has this id.\\n* `WindDownActive` - The vault is winding down.\\n* `PausableError::EnforcedPause` - The vault is paused.\\n* `UpgradeDelayBelowNotice` - The change's delay is shorter than the\\nnotice now.\\n* `ChangeNotReady` - The delay, plus any time paused since, has not run.\\n* The bound errors of `propose_change`, checked again.\\n* `AccessControlError::RoleNotHeld` - A `RevokeRole` names an account\\nwithout the role.\\n* An `Upgrade` whose Wasm is not on the network fails the call.\\n\\n# Events\\n\\n* `ChangeApplied`, after the change's own: `CustodianSet`, `NoticeSet`,\\n`WindDownDelaySet`, `MinEpochDurationSet`, `RoleGranted`,\\n`RoleRevoked` or `AdminTransferInitiated`.\\n\\n# Authorization\\n\\nThe admin signs.",
+      "name": "apply_change",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "id",
+          "type_": "u32"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Pays a priced redemption and returns the asset base units paid. Open\\nwhile paused and to a delisted holder. Outside a wind-down, shares\\npriced at nothing come back instead, or burn when the holder may not\\ntake them back.\\n\\n# Arguments\\n\\n* `holder` - The redeemer.\\n* `epoch_id` - The epoch the redemption joined.\\n\\n# Errors\\n\\n* `EpochNotFound` - No such epoch.\\n* `RequestNotFound` - `holder` has no redemption in the epoch.\\n* `EpochNotFulfilled` - The epoch is not priced yet.\\n* `AlreadyClaimed` - The redemption was claimed.\\n* `Frozen` - `holder` is frozen.\\n* `ClaimNotCovered` - The liquid reserve cannot pay it yet.\\n* `VerifierFailed` - It pays nothing and the verifier fails.\\n* A compliance module's own error - Compliance from outside the kit\\nrefuses the burn.\\n* The asset's own error when `holder` cannot receive it.\\n\\n# Events\\n\\n* `RedeemClaimed`, or `RedeemCancelled` when the shares come back.\\n* `EpochCashReconciled` on the last redemption, then `EpochReconciled`\\nif no deposit is open.\\n\\n# Authorization\\n\\n`holder` signs.",
+      "name": "claim_redeem",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "holder",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "epoch_id",
+          "type_": "u64"
+        }
+      ],
+      "outputs": [
+        "i128"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Ends the window in which admin changes are instant. Needs every wiring\\ncheck `health()` reports, no shares outstanding, the vault's own books\\nempty and no admin hand-over pending. Deposits open once the feed\\nholds a valid report, and setup never reopens.\\n\\n# Errors\\n\\n* `SetupClosed` - Setup has already finished.\\n* `AdminTransferPending` - An admin hand-over offered during setup is\\nstill open.\\n* `SetupIncomplete` - A wiring check fails, shares are outstanding, or\\nthe vault's own books are not empty.\\n\\n# Events\\n\\n* `SetupFinished`\\n\\n# Authorization\\n\\nThe admin signs.",
+      "name": "finish_setup",
+      "inputs": [],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Asset base units the vault holds that nothing is owed against: what is\\nleft after cancellable escrow, priced redemptions and credited\\nwind-down rounds, and never below zero.",
+      "name": "free_reserve",
+      "inputs": [],
+      "outputs": [
+        "i128"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Asset base units sent to the custodian less those funded back;\\nnegative once more came back than went out.",
+      "name": "net_deployed",
+      "inputs": [],
+      "outputs": [
+        "i128"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Creates the vault with its asset, share token, oracle and authorities,\\nand opens epoch 1.\\n\\n# Arguments\\n\\n* `asset` - The deposit asset's token contract.\\n* `share_token` - The share token.\\n* `oracle` - The feed epochs are priced from.\\n* `roles` - `governance` becomes the admin; `manager`, `treasury` and\\n`guardian` get their roles. `compliance` is read only by the\\ndistinctness check; `attester` is not read.\\n\\n# Errors\\n\\n* `RolesNotDistinct` - `treasury` equals `guardian` or `governance`, or\\n`compliance` equals `governance` or `treasury`.\\n\\n# Events\\n\\n* `RoleGranted` for `manager`, `treasury` and `guardian`.\\n\\n# Authorization\\n\\nNone: it runs once, at deployment.",
+      "name": "__constructor",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "asset",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "share_token",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "oracle",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "roles",
+          "type_": {
+            "udt": {
+              "name": "VaultRoles"
+            }
+          }
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Drops a pending change.\\n\\n# Arguments\\n\\n* `id` - The id `propose_change` returned.\\n\\n# Errors\\n\\n* `ChangeNotFound` - No pending change has this id.\\n\\n# Events\\n\\n* `ChangeCancelled`\\n\\n# Authorization\\n\\nThe admin signs.",
+      "name": "cancel_change",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "id",
+          "type_": "u32"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Cancels an unpriced redemption and returns its share base units. Outside\\na wind-down the shares come back, even while the token is paused, unless\\nthe holder is delisted, frozen or refused by the compliance rules; in one\\nthe escrow joins the holder's entitlement, and a frozen holder is held.\\n\\n# Arguments\\n\\n* `holder` - The redeemer.\\n* `epoch_id` - The epoch the redemption joined.\\n\\n# Errors\\n\\n* `EpochNotFound` - No such epoch.\\n* `RequestNotFound` - `holder` has no redemption in the epoch.\\n* `AlreadyPriced` - The epoch is priced; claim instead.\\n* `PriceAvailable` - A valid report accepted after the close gives a\\nshare price above zero, so the price is known, even while the notice\\nruns.\\n* `NotAllowlisted` - `holder` is delisted.\\n* `VerifierFailed` - The verifier fails, outside a wind-down.\\n* `Frozen` - `holder` is frozen.\\n* `HolderNotEligible` - The return fails, as when the compliance rules\\nrefuse it.\\n\\n# Events\\n\\n* `RedeemCancelled`, or `RedemptionSurrendered` in a wind-down.\\n\\n# Authorization\\n\\n`holder` signs.",
+      "name": "cancel_redeem",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "holder",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "epoch_id",
+          "type_": "u64"
+        }
+      ],
+      "outputs": [
+        "i128"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Mints a priced deposit's shares and returns them, in share base units.\\nZero means none: a deposit worth less than one share base unit was\\nrefunded, or a delisted holder's shares joined an exit.\\n\\n# Arguments\\n\\n* `holder` - The depositor.\\n* `epoch_id` - The epoch the deposit joined.\\n\\n# Errors\\n\\n* `EpochNotFound` - No such epoch.\\n* `RequestNotFound` - `holder` has no deposit in the epoch.\\n* `EpochNotFulfilled` - The epoch is not priced yet.\\n* `AlreadyClaimed` - The deposit was claimed.\\n* `Frozen` - `holder` is frozen.\\n* `VerifierFailed` - The verifier fails outside a wind-down, on a\\ndeposit worth shares.\\n* `ClaimNotCovered` - The free reserve cannot cover a refund yet.\\n* A compliance module's own error - The compliance rules refuse the\\nmint.\\n* The asset's own error when `holder` cannot receive a refund.\\n\\n# Events\\n\\n* `DepositClaimed`, `DepositConvertedToExit` or `DepositRefunded`.\\n* `EpochSharesReconciled` on the last deposit, then `EpochReconciled`\\nif no redemption is open.\\n\\n# Authorization\\n\\n`holder` signs.",
+      "name": "claim_deposit",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "holder",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "epoch_id",
+          "type_": "u64"
+        }
+      ],
+      "outputs": [
+        "i128"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "The id of the open epoch, which takes new requests.",
+      "name": "current_epoch",
+      "inputs": [],
+      "outputs": [
+        "u64"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Prices a sealed epoch at the feed's standing report and returns the\\nshare price at 14 decimals: asset base units per share base unit.\\nOpen to anyone once the notice has run and a report accepted after the\\nclose is valid.\\n\\n# Arguments\\n\\n* `epoch_id` - A sealed epoch.\\n\\n# Errors\\n\\n* `PausableError::EnforcedPause` - The vault is paused.\\n* `WindDownActive` - The vault is winding down.\\n* `SetupOpen` - Setup has not finished.\\n* `EpochNotFound` - No such epoch.\\n* `EpochNotPending` - The epoch is open or already priced.\\n* `NoticeNotElapsed` - The notice has not run.\\n* `FeedNotValid` - The feed is paused, stale or fails to answer.\\n* `AttestationBeforeClose` - The report predates the close.\\n* `InvalidSharePrice` - The feed returned zero or less.\\n* `AmountTooLarge` - A total or a conversion would overflow.\\n\\n# Events\\n\\n* `EpochFulfilled`\\n* `EpochSharesReconciled` and `EpochCashReconciled` for each side\\nwith no open request, then `EpochReconciled` if both have none.\\n\\n# Authorization\\n\\nNone: anyone may call.",
+      "name": "fulfill_epoch",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "epoch_id",
+          "type_": "u64"
+        }
+      ],
+      "outputs": [
+        "i128"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Allows an account to renounce a role assigned to itself.\\nUsers can only renounce roles for their own account.\\n\\n# Arguments\\n\\n* `e` - Access to Soroban environment.\\n* `role` - The role to renounce.\\n* `caller` - The address of the caller, must be the account that has the\\nrole.\\n\\n# Errors\\n\\n* [`AccessControlError::RoleNotHeld`] - If the `caller` doesn't have the\\nrole.\\n* [`AccessControlError::RoleIsEmpty`] - If the role has no members.\\n\\n# Events\\n\\n* topics - `[\"role_revoked\", role: Symbol, account: Address]`\\n* data - `[caller: Address]`",
+      "name": "renounce_role",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "role",
+          "type_": "symbol"
+        },
+        {
+          "doc": "",
+          "name": "caller",
+          "type_": "address"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Sets where deployed capital goes. Instant during setup; afterwards the\\ncustodian changes through the timelock. Never the vault itself.\\n\\n# Arguments\\n\\n* `custodian` - The account that receives deployed capital.\\n\\n# Errors\\n\\n* `InvalidCustodian` - `custodian` is the vault.\\n* `UseTimelock` - Setup has finished.\\n\\n# Events\\n\\n* `CustodianSet`\\n\\n# Authorization\\n\\nThe admin signs.",
+      "name": "set_custodian",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "custodian",
+          "type_": "address"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Seconds a proposed change waits: 7 days until an `UpgradeDelay` change\\nsets another.",
+      "name": "upgrade_delay",
+      "inputs": [],
+      "outputs": [
+        "u64"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Cancels an unpriced deposit and returns the asset base units refunded.\\nOpen while the epoch has no readable price: a paused vault or NAV, or\\nan expired report, reopens it. Never blocked by the pause.\\n\\n# Arguments\\n\\n* `holder` - The depositor.\\n* `epoch_id` - The epoch the deposit joined.\\n\\n# Errors\\n\\n* `EpochNotFound` - No such epoch.\\n* `RequestNotFound` - `holder` has no deposit in the epoch.\\n* `AlreadyPriced` - The epoch is priced; claim instead.\\n* `PriceAvailable` - A valid report accepted after the close gives a\\nshare price above zero, so the price is known, even while the notice\\nruns.\\n* `Frozen` - `holder` is frozen.\\n* `EscrowNotCovered` - The vault's balance cannot cover the refund yet.\\n* The asset's own error when `holder` cannot receive it.\\n\\n# Events\\n\\n* `DepositCancelled`\\n\\n# Authorization\\n\\n`holder` signs.",
+      "name": "cancel_deposit",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "holder",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "epoch_id",
+          "type_": "u64"
+        }
+      ],
+      "outputs": [
+        "i128"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Returns the admin role for a specific role.\\nIf no admin role is explicitly set, returns `None`.\\n\\n# Arguments\\n\\n* `e` - Access to Soroban environment.\\n* `role` - The role to query the admin role for.",
+      "name": "get_role_admin",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "role",
+          "type_": "symbol"
+        }
+      ],
+      "outputs": [
+        {
+          "option": {
+            "value_type": "symbol"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Asset base units the vault holds, less the escrow depositors can still\\ncancel. Can turn negative after the asset's issuer takes from the vault.",
+      "name": "liquid_reserve",
+      "inputs": [],
+      "outputs": [
+        "i128"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Queues a change behind the timelock and returns its id. It waits the\\nupgrade delay, plus any time the vault spends paused.\\n\\n# Arguments\\n\\n* `change` - An upgrade, a new upgrade delay, custodian, notice,\\nwind-down delay, oracle or minimum epoch duration, a role grant or\\nrevoke, or an admin hand-over. Durations in seconds.\\n\\n# Errors\\n\\n* `WindDownActive` - The vault is winding down.\\n* `SetupOpen` - Setup has not finished; change it directly.\\n* `UpgradeDelayTooShort`, `UpgradeDelayTooLong`,\\n`UpgradeDelayBelowNotice`, `NoticeTooLong`, `NoticeAboveUpgradeDelay`,\\n`WindDownDelayTooShort`, `WindDownDelayTooLong`, `FeedNotBound`,\\n`InvalidCustodian`, `InvalidAmount` - The change is out of bounds.\\n* `UpgradeProposalExists` - An upgrade or an upgrade delay change, while\\none of the two already waits.\\n* `TooManyPendingChanges` - The queue is full.\\n\\n# Events\\n\\n* `ChangeProposed`, with its `eta` in seconds; time the vault spends\\npaused from now on moves it later.\\n\\n# Authorization\\n\\nThe admin signs.",
+      "name": "propose_change",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "change",
+          "type_": {
+            "udt": {
+              "name": "VaultChange"
+            }
+          }
+        }
+      ],
+      "outputs": [
+        "u32"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Refused. A vault without an admin could never be unpaused, never set a\\ncustodian, never rotate a role and never be upgraded again. The way out\\nis a hand-over: propose and apply an `Admin` change\\n(`transfer_admin_role` during setup), then the nominee calls\\n`accept_admin_transfer`.\\n\\n# Errors\\n\\n* `AdminRequired` - Always.",
+      "name": "renounce_admin",
+      "inputs": [],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Escrows `shares` into the open epoch's redemptions and returns the\\nepoch's id. Open to a delisted holder, to one the identity verifier\\nfails on, and while the vault or the token is paused.\\n\\n# Arguments\\n\\n* `holder` - The redeemer.\\n* `shares` - Share base units.\\n\\n# Errors\\n\\n* `WindDownActive` - The vault is winding down.\\n* `SetupOpen` - Setup has not finished.\\n* `InvalidAmount` - `shares` is zero or negative.\\n* `Frozen` - `holder` is frozen, or `shares` needs frozen shares.\\n* `RequestOutstanding` - `holder` has a redemption in this epoch\\nalready.\\n* `AmountTooLarge` - A total would overflow.\\n* `RWAError::InsufficientBalance` - `shares` exceeds the balance.\\n* A compliance module's own error - Compliance from outside the kit\\nrefuses the escrow move.\\n\\n# Events\\n\\n* `RedeemRequested`, after the token's `Transfer`.\\n\\n# Authorization\\n\\n`holder` signs.",
+      "name": "request_redeem",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "holder",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "shares",
+          "type_": "i128"
+        }
+      ],
+      "outputs": [
+        "u64"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "The storage layout version, `1` until an upgrade migrates it.",
+      "name": "schema_version",
+      "inputs": [],
+      "outputs": [
+        "u32"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Refused. A role admin could grant that role with no delay.\\n\\n# Arguments\\n\\n* `role`, `admin_role` - Not read.\\n\\n# Errors\\n\\n* `UseTimelock` - Always.",
+      "name": "set_role_admin",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "role",
+          "type_": "symbol"
+        },
+        {
+          "doc": "",
+          "name": "admin_role",
+          "type_": "symbol"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "The clock the kit's timelocks run on: the upgrade delay and the notice\\nin seconds, the seconds spent paused, and whether the vault is paused\\nor winding down.",
+      "name": "timelock_clock",
+      "inputs": [],
+      "outputs": [
+        {
+          "udt": {
+            "name": "Clock"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Asset base units the rounds credited that holders have not claimed.",
+      "name": "wind_down_owed",
+      "inputs": [],
+      "outputs": [
+        "i128"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Surrenders the free shares the holder holds and pays their share of\\nevery round finalised since they last claimed. Returns the asset base\\nunits paid. A frozen holder is refused; a partial freeze surrenders\\nonly the free shares.\\n\\n# Arguments\\n\\n* `holder` - The shareholder.\\n\\n# Errors\\n\\n* `DistributionNotStarted` - No round has been finalised.\\n* `Frozen` - `holder` is frozen.\\n* `AmountTooLarge` - A total would overflow.\\n* `AccountingMismatch` - A payout would go below what was already paid.\\n* `NoEntitlement` - Nothing to surrender and nothing owed, or\\n`holder` is the vault.\\n* `ClaimNotCovered` - The liquid reserve cannot pay it yet.\\n* A compliance module's own error - Compliance from outside the kit\\nrefuses the burn.\\n* The asset's own error when `holder` cannot receive it.\\n\\n# Events\\n\\n* `WindDownClaimed`, after the token's `Burn` when shares are\\nsurrendered.\\n\\n# Authorization\\n\\n`holder` signs.",
+      "name": "claim_wind_down",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "holder",
+          "type_": "address"
+        }
+      ],
+      "outputs": [
+        "i128"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Ledger time, in seconds, the open epoch started (when setup finished or\\nthe epoch before it was sealed). `None` before setup finishes.",
+      "name": "epoch_opened_at",
+      "inputs": [],
+      "outputs": [
+        {
+          "option": {
+            "value_type": "u64"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Returns the account at the specified index for a given role.\\n\\nA function to get all members of a role is not provided because that\\nwould be unbounded. To enumerate all members of a role, use\\n[`AccessControl::get_role_member_count()`] to get the total number of\\nmembers and then use [`AccessControl::get_role_member()`] to retrieve\\neach member one by one.\\n\\n# Arguments\\n\\n* `e` - Access to Soroban environment.\\n* `role` - The role to query.\\n* `index` - The index of the account to retrieve.\\n\\n# Errors\\n\\n* [`AccessControlError::IndexOutOfBounds`] - If the index is out of\\nbounds for the role's member list.",
+      "name": "get_role_member",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "role",
+          "type_": "symbol"
+        },
+        {
+          "doc": "",
+          "name": "index",
+          "type_": "u32"
+        }
+      ],
+      "outputs": [
+        "address"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Every change still waiting, with the time in seconds it may land as\\nthe clock reads now.",
+      "name": "pending_changes",
+      "inputs": [],
+      "outputs": [
+        {
+          "vec": {
+            "element_type": {
+              "udt": {
+                "name": "VaultPendingChange"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Escrows `amount` of the asset into the open epoch and returns the\\nepoch's id. The deposit can be priced once the epoch closes and its\\nnotice has run.\\n\\n# Arguments\\n\\n* `holder` - The depositor.\\n* `amount` - Asset base units.\\n\\n# Errors\\n\\n* `PausableError::EnforcedPause` - The vault is paused.\\n* `WindDownActive`, `WindDownAlreadyProposed` - A wind-down is active\\nor proposed.\\n* `SetupOpen` - Setup has not finished.\\n* `InvalidAmount` - `amount` is zero or negative.\\n* `NotAllowlisted` - `holder` fails the identity check.\\n* `VerifierFailed` - The verifier fails.\\n* `Frozen` - `holder` is frozen.\\n* `FeedNotValid` - The feed is stale or the NAV is paused.\\n* `EscrowNotCovered` - The vault holds less than its pending escrow.\\n* `DepositCapExceeded` - The deposit would pass the cap.\\n* `RequestOutstanding` - `holder` has a deposit in this epoch already.\\n* `AmountTooLarge` - A total would overflow.\\n* The asset's own error when `holder` cannot pay.\\n\\n# Events\\n\\n* `DepositRequested`\\n\\n# Authorization\\n\\n`holder` signs.",
+      "name": "request_deposit",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "holder",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128"
+        }
+      ],
+      "outputs": [
+        "u64"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Caps deposited capital: what the vault holds plus what it has deployed,\\nless what priced redemptions are owed. A deposit request that would take\\nit past the cap is refused. Instant, also after setup.\\n\\n# Arguments\\n\\n* `cap` - Asset base units, or `None` for no cap.\\n\\n# Errors\\n\\n* `InvalidAmount` - `cap` is negative.\\n\\n# Events\\n\\n* `DepositCapUpdated`\\n\\n# Authorization\\n\\nThe admin signs.",
+      "name": "set_deposit_cap",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "cap",
+          "type_": {
+            "option": {
+              "value_type": "i128"
+            }
+          }
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Seconds a wind-down proposal waits before it can start.",
+      "name": "wind_down_delay",
+      "inputs": [],
+      "outputs": [
+        "u64"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Share base units the first round's snapshot divides by; zero before it.",
+      "name": "wind_down_supply",
+      "inputs": [],
+      "outputs": [
+        "i128"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Announces a wind-down, which anyone can start once the delay has run.\\nNew deposits stop at once; exits go on.\\n\\n# Errors\\n\\n* `WindDownActive` - The vault is already winding down.\\n* `SetupOpen` - Setup has not finished.\\n* `WindDownAlreadyProposed` - A proposal already stands.\\n\\n# Events\\n\\n* `WindDownProposed`, with `active_at` in seconds.\\n\\n# Authorization\\n\\nThe admin signs.",
+      "name": "propose_wind_down",
+      "inputs": [],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Starts the wind-down: from here on the vault takes no request and\\nprices nothing, and holders exit through wind-down rounds. Open to\\nanyone once the delay has passed, so the operator cannot stall the\\nwind-down it announced.\\n\\n# Errors\\n\\n* `WindDownActive` - The wind-down has already started.\\n* `WindDownNotProposed` - No proposal stands.\\n* `WindDownDelayNotElapsed` - The delay has not run.\\n\\n# Events\\n\\n* `WindDownActivated`\\n\\n# Authorization\\n\\nNone: anyone may call.",
+      "name": "activate_wind_down",
+      "inputs": [],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Asset base units escrowed by deposits in unpriced epochs.",
+      "name": "cancellable_escrow",
+      "inputs": [],
+      "outputs": [
+        "i128"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Returns a vector containing all existing roles.\\nDefaults to empty vector if no roles exist.\\n\\n# Arguments\\n\\n* `e` - Access to Soroban environment.\\n\\n# Notes\\n\\nThis function returns all roles that currently have at least one member.\\nThe maximum number of roles is limited by [`MAX_ROLES`].",
+      "name": "get_existing_roles",
+      "inputs": [],
+      "outputs": [
+        {
+          "vec": {
+            "element_type": "symbol"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "A holder's redemption in an epoch: its shares in share base units, and\\nwhether it was claimed.\\n\\n# Arguments\\n\\n* `epoch_id` - The epoch.\\n* `holder` - The redeemer.",
+      "name": "get_redeem_request",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "epoch_id",
+          "type_": "u64"
+        },
+        {
+          "doc": "",
+          "name": "holder",
+          "type_": "address"
+        }
+      ],
+      "outputs": [
+        {
+          "option": {
+            "value_type": {
+              "udt": {
+                "name": "RedeemRequest"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Seconds the open epoch must stay open before anyone but the manager may\\nseal it. `None` until governance sets one; while `None`, only the\\nmanager seals.",
+      "name": "min_epoch_duration",
+      "inputs": [],
+      "outputs": [
+        {
+          "option": {
+            "value_type": "u64"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Sends free reserve to the custodian and returns `net_deployed` after\\nit. It never sends escrow a depositor can cancel or cash owed to\\npriced exits. The pause does not stop it.\\n\\n# Arguments\\n\\n* `caller` - A `treasury` holder.\\n* `assets` - Asset base units.\\n\\n# Errors\\n\\n* `AccessControlError::Unauthorized` - `caller` lacks `treasury`.\\n* `WindDownActive` - The vault is winding down.\\n* `InvalidAmount` - `assets` is zero or negative.\\n* `CustodianNotSet` - No custodian is set.\\n* `ReserveCommittedToExits` - `assets` exceeds the free reserve.\\n* The asset's own error when the custodian cannot receive it.\\n\\n# Events\\n\\n* `Deployed`\\n\\n# Authorization\\n\\n`caller` signs.",
+      "name": "deploy_to_custodian",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "caller",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "assets",
+          "type_": "i128"
+        }
+      ],
+      "outputs": [
+        "i128"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "A holder's deposit in an epoch: its amount in asset base units, and\\nwhether it was claimed.\\n\\n# Arguments\\n\\n* `epoch_id` - The epoch.\\n* `holder` - The depositor.",
+      "name": "get_deposit_request",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "epoch_id",
+          "type_": "u64"
+        },
+        {
+          "doc": "",
+          "name": "holder",
+          "type_": "address"
+        }
+      ],
+      "outputs": [
+        {
+          "option": {
+            "value_type": {
+              "udt": {
+                "name": "DepositRequest"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Share base units of priced redemptions not yet claimed.",
+      "name": "pending_burn_shares",
+      "inputs": [],
+      "outputs": [
+        "i128"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Share base units priced for deposits and not yet claimed.",
+      "name": "pending_mint_shares",
+      "inputs": [],
+      "outputs": [
+        "i128"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Sets how long a wind-down proposal waits before it can start. Raising\\nis instant. Lowering shortens the warning holders get before a\\nwind-down starts, so after setup it waits for the timelock.\\n\\n# Arguments\\n\\n* `secs` - Seconds, from 7 to 90 days.\\n\\n# Errors\\n\\n* `WindDownDelayTooShort` - `secs` is under 7 days.\\n* `WindDownDelayTooLong` - `secs` is over 90 days.\\n* `UseTimelock` - Lowering after setup.\\n\\n# Events\\n\\n* `WindDownDelaySet`\\n\\n# Authorization\\n\\nThe admin signs.",
+      "name": "set_wind_down_delay",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "secs",
+          "type_": "u64"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Offers the admin role to `new_admin`, who takes it with\\n`accept_admin_transfer`. An offer is instant only during setup; after\\nit, propose an `Admin` change. Cancelling an offer stays instant.\\n\\n# Arguments\\n\\n* `new_admin` - The nominee, or the pending nominee when cancelling.\\n* `live_until_ledger` - The last ledger number the nominee can accept\\nin; `0` cancels the pending offer.\\n\\n# Errors\\n\\n* `UseTimelock` - An offer after setup.\\n* `RoleTransferError::InvalidLiveUntilLedger` - The ledger has passed or\\nis beyond the longest entry lifetime.\\n* `RoleTransferError::NoPendingTransfer` - Nothing to cancel.\\n* `RoleTransferError::InvalidPendingAccount` - The cancel names another\\nnominee.\\n\\n# Events\\n\\n* `AdminTransferInitiated`\\n\\n# Authorization\\n\\nThe admin signs.",
+      "name": "transfer_admin_role",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "new_admin",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "live_until_ledger",
+          "type_": "u32"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "What `claim_wind_down` would pay `holder` now, in asset base units:\\nzero before the first round, for a frozen holder and for the vault;\\nfails where the claim fails, but does not check that the reserve can\\npay it.\\n\\n# Arguments\\n\\n* `holder` - The shareholder.",
+      "name": "wind_down_claimable",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "holder",
+          "type_": "address"
+        }
+      ],
+      "outputs": [
+        "i128"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "What pricing promised the epoch and what has been paid against it:\\nopen request counts, shares in share base units, assets in asset base\\nunits.\\n\\n# Arguments\\n\\n* `epoch_id` - The epoch.",
+      "name": "get_epoch_settlement",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "epoch_id",
+          "type_": "u64"
+        }
+      ],
+      "outputs": [
+        {
+          "option": {
+            "value_type": {
+              "udt": {
+                "name": "EpochSettlement"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Makes the nominee of a pending hand-over the admin. Refused while the\\nvault winds down: no admin power changes hands then.\\n\\n# Errors\\n\\n* `WindDownActive` - The vault is winding down.\\n* `RoleTransferError::NoPendingTransfer` - No offer is pending.\\n* `RoleTransferError::TransferExpired` - The offer's last ledger has\\npassed.\\n\\n# Events\\n\\n* `AdminTransferCompleted`\\n\\n# Authorization\\n\\nThe nominee signs.",
+      "name": "accept_admin_transfer",
+      "inputs": [],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Returns the total number of accounts that have the specified role.\\nIf the role does not exist, returns 0.\\n\\n# Arguments\\n\\n* `e` - Access to Soroban environment.\\n* `role` - The role to get the count for.",
+      "name": "get_role_member_count",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "role",
+          "type_": "symbol"
+        }
+      ],
+      "outputs": [
+        "u32"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Share base units outside the vault, plus those priced for deposits and\\nnot yet minted: the token's supply, less the vault's own balance, plus\\n`pending_mint_shares`.",
+      "name": "total_economic_supply",
+      "inputs": [],
+      "outputs": [
+        "i128"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Asset base units every round has credited so far. A holder has earned\\ntheir entitlement's share of it over `wind_down_supply`.",
+      "name": "wind_down_distributed",
+      "inputs": [],
+      "outputs": [
+        "i128"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Sets how long the open epoch must stay open before anyone may seal it.\\nInstant during setup; afterwards it changes through the timelock.\\n\\n# Arguments\\n\\n* `secs` - Seconds, from 1 to 30 days.\\n\\n# Errors\\n\\n* `InvalidAmount` - `secs` is under 1 day or over 30 days.\\n* `UseTimelock` - Setup has finished.\\n\\n# Events\\n\\n* `MinEpochDurationSet`\\n\\n# Authorization\\n\\nThe admin signs.",
+      "name": "set_min_epoch_duration",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "secs",
+          "type_": "u64"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Distributes the free reserve in proportion to the supply snapshot the\\nfirst round takes, and returns the asset base units the round credits.\\nOpen to anyone once the wind-down is active.\\n\\n# Errors\\n\\n* `WindDownNotActive` - The wind-down has not started.\\n* `NothingToDistribute` - No supply to divide by, or the free reserve\\nis empty.\\n* `AmountTooLarge` - A figure of the round would overflow.\\n\\n# Events\\n\\n* `WindDownRoundFinalized`\\n\\n# Authorization\\n\\nNone: anyone may call.",
+      "name": "finalize_wind_down_round",
+      "inputs": [],
+      "outputs": [
+        "i128"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Withdraws the standing wind-down proposal.\\n\\n# Errors\\n\\n* `WindDownActive` - The wind-down has started.\\n* `WindDownNotProposed` - No proposal stands.\\n\\n# Events\\n\\n* `WindDownProposalCancelled`\\n\\n# Authorization\\n\\nThe admin signs.",
+      "name": "cancel_wind_down_proposal",
+      "inputs": [],
+      "outputs": []
+    }
+  },
+  {
+    "udt_error_enum_v0": {
+      "doc": "Vault failures, coded 6000 to 6999. Codes are stable once assigned and\\nare never reused; a removed variant leaves its number retired.",
+      "lib": "",
+      "name": "VaultError",
+      "cases": [
+        {
+          "doc": "The constructor was given the same address for two authorities that\\nmust be held separately.",
+          "name": "RolesNotDistinct",
+          "value": 6000
+        },
+        {
+          "doc": "The holder has no request in the given epoch.",
+          "name": "RequestNotFound",
+          "value": 6001
+        },
+        {
+          "doc": "An amount or share quantity of zero or less was specified, a\\nnegative deposit cap, or a minimum epoch duration outside 1 to 30\\ndays.",
+          "name": "InvalidAmount",
+          "value": 6007
+        },
+        {
+          "doc": "The holder already has an unclaimed request in this epoch. A\\nsecond request is rejected rather than added to the first, so that at\\nmost one request per holder per epoch holds by construction.",
+          "name": "RequestOutstanding",
+          "value": 6009
+        },
+        {
+          "doc": "A sum, count or conversion would not fit its type: a running total or\\na conversion of assets or shares past `i128`, an epoch's count of\\nopen requests past `u32`, or the end of an epoch's notice past\\n`u64`.",
+          "name": "AmountTooLarge",
+          "value": 6014
+        },
+        {
+          "doc": "No epoch is stored under the given id.",
+          "name": "EpochNotFound",
+          "value": 6029
+        },
+        {
+          "doc": "An entry the constructor writes is missing from instance storage. A\\nconstructed vault always has it.",
+          "name": "NotInitialized",
+          "value": 6030
+        },
+        {
+          "doc": "The oracle returned a share price of zero or less. Unreachable with a\\ncorrectly configured feed; kept because the oracle sits behind a\\nsettable address.",
+          "name": "InvalidSharePrice",
+          "value": 6031
+        },
+        {
+          "doc": "The epoch is not `Open`, so it cannot be closed or take new requests.",
+          "name": "EpochNotOpen",
+          "value": 6032
+        },
+        {
+          "doc": "The epoch is not `Pending`, so it cannot be priced. An\\nepoch must be closed before it can be fulfilled.",
+          "name": "EpochNotPending",
+          "value": 6038
+        },
+        {
+          "doc": "The epoch counter would exceed `u64::MAX`.",
+          "name": "EpochOverflow",
+          "value": 6033
+        },
+        {
+          "doc": "The epoch has not been fulfilled yet, so it has no share price to\\nclaim against.",
+          "name": "EpochNotFulfilled",
+          "value": 6034
+        },
+        {
+          "doc": "The request was already claimed. Claiming is idempotent by rejection,\\nnot by silently minting nothing twice.",
+          "name": "AlreadyClaimed",
+          "value": 6035
+        },
+        {
+          "doc": "The vault does not hold enough to pay this claim yet. The liability\\nstands and the claim succeeds once the reserve covers it.",
+          "name": "ClaimNotCovered",
+          "value": 6037
+        },
+        {
+          "doc": "The amount would deploy assets that are not free: escrow depositors\\ncan still cancel, or cash owed to holders whose exit has been priced\\nbut not yet claimed.",
+          "name": "ReserveCommittedToExits",
+          "value": 6005
+        },
+        {
+          "doc": "No custodian has been set, so capital has nowhere to go.",
+          "name": "CustodianNotSet",
+          "value": 6012
+        },
+        {
+          "doc": "The epoch is priced, so the request can no longer be cancelled. The\\nholder claims instead.",
+          "name": "AlreadyPriced",
+          "value": 6039
+        },
+        {
+          "doc": "The call needs the admin. `unpause` refuses any other caller.\\n`renounce_admin` is always refused, because the vault must always have\\nan admin: governance hands over in two steps rather than stepping down\\ninto nobody.",
+          "name": "AdminRequired",
+          "value": 6040
+        },
+        {
+          "doc": "The epoch is sealed and the feed can price it, so the price it will take\\nis already knowable. Cancelling now would be declining a price after\\nseeing it. Fulfil and claim instead.",
+          "name": "PriceAvailable",
+          "value": 6041
+        },
+        {
+          "doc": "The epoch closed less than its notice ago, so its price is not fixed\\nyet and every request in it is still waiting.",
+          "name": "NoticeNotElapsed",
+          "value": 6042
+        },
+        {
+          "doc": "The standing valuation was accepted before the epoch closed. Pricing\\nagainst it would use a number the close already outran.",
+          "name": "AttestationBeforeClose",
+          "value": 6043
+        },
+        {
+          "doc": "The feed is paused, stale or fails to answer, so no epoch can be\\npriced from it. While it is paused or stale, no deposit is taken.",
+          "name": "FeedNotValid",
+          "value": 6044
+        },
+        {
+          "doc": "The notice exceeds the longest the vault accepts. A notice no investor\\ncould outlive would strand their exit with no way to undo it.",
+          "name": "NoticeTooLong",
+          "value": 6045
+        },
+        {
+          "doc": "The vault is winding down. New requests, epoch closes, pricing,\\ntransfers to the custodian, wind-down proposals, admin hand-overs\\nand timelocked changes are closed for the rest of its life.",
+          "name": "WindDownActive",
+          "value": 6046
+        },
+        {
+          "doc": "No wind-down proposal stands.",
+          "name": "WindDownNotProposed",
+          "value": 6047
+        },
+        {
+          "doc": "A proposal already stands. Re-proposing would let governance push the\\nactivation date back indefinitely. While it stands, the vault takes\\nno new deposit.",
+          "name": "WindDownAlreadyProposed",
+          "value": 6048
+        },
+        {
+          "doc": "The announcement has not run its delay yet.",
+          "name": "WindDownDelayNotElapsed",
+          "value": 6049
+        },
+        {
+          "doc": "The wind-down has not been activated, so there is nothing to distribute.",
+          "name": "WindDownNotActive",
+          "value": 6050
+        },
+        {
+          "doc": "No round has been finalised, so there is no snapshot to claim against.",
+          "name": "DistributionNotStarted",
+          "value": 6051
+        },
+        {
+          "doc": "The round would distribute nothing, or there is no supply to divide by.",
+          "name": "NothingToDistribute",
+          "value": 6052
+        },
+        {
+          "doc": "The delay exceeds the longest the vault accepts. A delay nobody could\\noutlive would mean the vault never closes.",
+          "name": "WindDownDelayTooLong",
+          "value": 6053
+        },
+        {
+          "doc": "Nothing to surrender and nothing owed, or the holder is the vault,\\nwhose shares are other holders' escrow. Claiming is idempotent by\\nrejection, as elsewhere in this contract.",
+          "name": "NoEntitlement",
+          "value": 6054
+        },
+        {
+          "doc": "A code change already waits. Replacing one means cancelling it first, so\\nthe standing eta is never quietly moved.",
+          "name": "UpgradeProposalExists",
+          "value": 6055
+        },
+        {
+          "doc": "No pending change has this id.",
+          "name": "ChangeNotFound",
+          "value": 6056
+        },
+        {
+          "doc": "The change's delay has not elapsed.",
+          "name": "ChangeNotReady",
+          "value": 6057
+        },
+        {
+          "doc": "The delay is below the shortest the vault accepts.",
+          "name": "UpgradeDelayTooShort",
+          "value": 6058
+        },
+        {
+          "doc": "The delay is shorter than the notice, so an investor could not complete\\nan exit before the change applies. Checked when a change is proposed and\\nagain when it applies, since the notice may have risen in between.",
+          "name": "UpgradeDelayBelowNotice",
+          "value": 6059
+        },
+        {
+          "doc": "The delay exceeds the longest the vault accepts.",
+          "name": "UpgradeDelayTooLong",
+          "value": 6060
+        },
+        {
+          "doc": "The notice exceeds the upgrade delay, so an investor could not complete\\nan exit before an upgrade lands.",
+          "name": "NoticeAboveUpgradeDelay",
+          "value": 6061
+        },
+        {
+          "doc": "A deposit request would breach the vault's configured deposit cap.",
+          "name": "DepositCapExceeded",
+          "value": 6062
+        },
+        {
+          "doc": "As many changes as the timelock holds already wait. Apply or cancel one\\nfirst.",
+          "name": "TooManyPendingChanges",
+          "value": 6063
+        },
+        {
+          "doc": "Setup is still open, so the timelock protects nothing yet: the vault\\ntakes no request, seals or prices no epoch, and queues no change.\\nGovernance finishes setup first.",
+          "name": "SetupOpen",
+          "value": 6064
+        },
+        {
+          "doc": "A direct call cannot make this change. After setup it goes through\\n`propose_change`; setting a role admin is never allowed.",
+          "name": "UseTimelock",
+          "value": 6065
+        },
+        {
+          "doc": "Setup has finished, and it never reopens.",
+          "name": "SetupClosed",
+          "value": 6066
+        },
+        {
+          "doc": "A wiring check `health()` reports is false (token, oracle and compliance\\nbound, sole token manager, allowlisted, an identity stack ready for\\nthe vault, compliance governed by governance, not frozen, matching\\ndecimals, distinct addresses, a feed that answers, a custodian) or the\\ntoken has shares outstanding, or the vault's own books are not empty,\\nso setup cannot finish.",
+          "name": "SetupIncomplete",
+          "value": 6067
+        },
+        {
+          "doc": "The holder fails the share token's identity check, so the vault takes no\\ndeposit request from them and returns no escrowed shares to them. Only\\na refusal counts; a verifier that cannot answer is `VerifierFailed`.",
+          "name": "NotAllowlisted",
+          "value": 6068
+        },
+        {
+          "doc": "The wind-down delay is below the shortest the vault accepts.",
+          "name": "WindDownDelayTooShort",
+          "value": 6069
+        },
+        {
+          "doc": "A running total would go below zero, or the deposited capital the cap\\nis checked against would go below `i128::MIN`. Either means the vault's\\nbooks disagree with themselves; it fails loudly instead of clamping.",
+          "name": "AccountingMismatch",
+          "value": 6070
+        },
+        {
+          "doc": "The holder is frozen. What the vault owes them is held, not paid,\\nreturned or moved, until compliance lifts the freeze. A partial freeze\\nrefuses only what would touch frozen shares.",
+          "name": "Frozen",
+          "value": 6071
+        },
+        {
+          "doc": "The proposed feed does not name this vault as its own, its setup is\\nstill open, or it does not answer `state()` and `freshness_duration()`.\\nIts admin could then change its limits with no delay, or no epoch could\\nbe priced from it.",
+          "name": "FeedNotBound",
+          "value": 6072
+        },
+        {
+          "doc": "The holder may not receive shares (delisted, frozen or refused by the\\ncompliance rules), so the escrowed shares stay with the vault and the\\nrequest stays open.",
+          "name": "HolderNotEligible",
+          "value": 6073
+        },
+        {
+          "doc": "An admin hand-over offered during setup is still open. Setup finishes\\nonce it is accepted, cancelled or expired, so no nominee from setup can\\naccept after changes start to wait.",
+          "name": "AdminTransferPending",
+          "value": 6074
+        },
+        {
+          "doc": "The custodian would be the vault itself. Capital deployed to it would\\nnever leave, and the books would count it as both held and deployed.",
+          "name": "InvalidCustodian",
+          "value": 6075
+        },
+        {
+          "doc": "The vault holds less than the escrow depositors can still cancel,\\nbecause the asset's issuer took part of its balance. A cancellation\\nthe balance cannot cover waits, and no new deposit is taken, until the\\nvault is funded.",
+          "name": "EscrowNotCovered",
+          "value": 6076
+        },
+        {
+          "doc": "The caller lacks `manager` and the open epoch has been open less than\\nthe minimum epoch duration, or has no recorded start yet (setup is\\nstill open).",
+          "name": "MinEpochDurationNotElapsed",
+          "value": 6077
+        },
+        {
+          "doc": "The identity verifier failed instead of answering, so the vault cannot\\ntell whether the holder qualifies. Only\\n`RWAError::IdentityVerificationFailed` (304) and\\n`IRSError::IdentityNotFound` (321) count as an answer; any other error\\nis a failure. It lets no one in and forces no one out: a deposit\\nrequest is refused, and a priced deposit's claim for shares, a\\nredemption's cancel or a claim priced at zero assets waits, its\\nrequest open for a retry. A deposit worth no share is still refunded.\\nIn a wind-down a priced deposit and a cancelled redemption join the\\npayout instead.",
+          "name": "VerifierFailed",
+          "value": 6078
+        }
+      ]
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "Funded",
+      "prefix_topics": [
+        "funded"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "caller",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "assets",
+          "type_": "i128",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "net_deployed",
+          "type_": "i128",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "Deployed",
+      "prefix_topics": [
+        "deployed"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "custodian",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "assets",
+          "type_": "i128",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "net_deployed",
+          "type_": "i128",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "NoticeSet",
+      "prefix_topics": [
+        "notice_set"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "secs",
+          "type_": "u64",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "EpochClosed",
+      "prefix_topics": [
+        "epoch_closed"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "epoch",
+          "type_": "u64",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "total_deposited",
+          "type_": "i128",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "total_shares_redeeming",
+          "type_": "i128",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "CustodianSet",
+      "prefix_topics": [
+        "custodian_set"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "custodian",
+          "type_": "address",
+          "location": "topic_list"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "ChangeApplied",
+      "prefix_topics": [
+        "change_applied"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "id",
+          "type_": "u32",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "change",
+          "type_": {
+            "udt": {
+              "name": "VaultChange"
+            }
+          },
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "RedeemClaimed",
+      "prefix_topics": [
+        "redeem_claimed"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "holder",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "epoch",
+          "type_": "u64",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "shares",
+          "type_": "i128",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "assets",
+          "type_": "i128",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "SetupFinished",
+      "prefix_topics": [
+        "setup_finished"
+      ],
+      "params": [],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "ChangeProposed",
+      "prefix_topics": [
+        "change_proposed"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "id",
+          "type_": "u32",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "change",
+          "type_": {
+            "udt": {
+              "name": "VaultChange"
+            }
+          },
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "eta",
+          "type_": "u64",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "DepositClaimed",
+      "prefix_topics": [
+        "deposit_claimed"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "holder",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "epoch",
+          "type_": "u64",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "shares",
+          "type_": "i128",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "EpochFulfilled",
+      "prefix_topics": [
+        "epoch_fulfilled"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "epoch",
+          "type_": "u64",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "share_price",
+          "type_": "i128",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "total_deposited",
+          "type_": "i128",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "ChangeCancelled",
+      "prefix_topics": [
+        "change_cancelled"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "id",
+          "type_": "u32",
+          "location": "topic_list"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "DepositRefunded",
+      "prefix_topics": [
+        "deposit_refunded"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "holder",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "epoch",
+          "type_": "u64",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "Both sides of a priced epoch are reconciled. Published once, after the\\nsecond side's event.",
+      "lib": "",
+      "name": "EpochReconciled",
+      "prefix_topics": [
+        "epoch_reconciled"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "epoch",
+          "type_": "u64",
+          "location": "topic_list"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "RedeemCancelled",
+      "prefix_topics": [
+        "redeem_cancelled"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "holder",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "epoch",
+          "type_": "u64",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "shares",
+          "type_": "i128",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "RedeemRequested",
+      "prefix_topics": [
+        "redeem_requested"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "holder",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "epoch",
+          "type_": "u64",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "shares",
+          "type_": "i128",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "WindDownClaimed",
+      "prefix_topics": [
+        "wind_down_claimed"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "holder",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "surrendered",
+          "type_": "i128",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "assets",
+          "type_": "i128",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "DepositCancelled",
+      "prefix_topics": [
+        "deposit_cancelled"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "holder",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "epoch",
+          "type_": "u64",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "DepositRequested",
+      "prefix_topics": [
+        "deposit_requested"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "holder",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "epoch",
+          "type_": "u64",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "WindDownDelaySet",
+      "prefix_topics": [
+        "wind_down_delay_set"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "secs",
+          "type_": "u64",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "WindDownProposed",
+      "prefix_topics": [
+        "wind_down_proposed"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "active_at",
+          "type_": "u64",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "DepositCapUpdated",
+      "prefix_topics": [
+        "deposit_cap_updated"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "old_cap",
+          "type_": {
+            "option": {
+              "value_type": "i128"
+            }
+          },
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "new_cap",
+          "type_": {
+            "option": {
+              "value_type": "i128"
+            }
+          },
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "WindDownActivated",
+      "prefix_topics": [
+        "wind_down_activated"
+      ],
+      "params": [],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "A priced epoch has no redemption left open: its cash remainder,\\n`cash_dust` in asset base units, left `committed` and stays in the reserve.\\nPublished once per epoch, zero included.",
+      "lib": "",
+      "name": "EpochCashReconciled",
+      "prefix_topics": [
+        "epoch_cash_reconciled"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "epoch",
+          "type_": "u64",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "cash_dust",
+          "type_": "i128",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "MinEpochDurationSet",
+      "prefix_topics": [
+        "min_epoch_duration_set"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "secs",
+          "type_": "u64",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "A priced epoch has no deposit left open: its share remainder,\\n`share_dust` in share base units, left `pending_mint_shares`. Published\\nonce per epoch, zero included.",
+      "lib": "",
+      "name": "EpochSharesReconciled",
+      "prefix_topics": [
+        "epoch_shares_reconciled"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "epoch",
+          "type_": "u64",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "share_dust",
+          "type_": "i128",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "An escrowed redemption burned into the holder's wind-down entitlement.",
+      "lib": "",
+      "name": "RedemptionSurrendered",
+      "prefix_topics": [
+        "redemption_surrendered"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "holder",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "epoch",
+          "type_": "u64",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "shares",
+          "type_": "i128",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "A priced deposit queued to exit in `into_epoch`; zero means the wind-down entitlement.",
+      "lib": "",
+      "name": "DepositConvertedToExit",
+      "prefix_topics": [
+        "deposit_converted_to_exit"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "holder",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "epoch",
+          "type_": "u64",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "into_epoch",
+          "type_": "u64",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "shares",
+          "type_": "i128",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "WindDownRoundFinalized",
+      "prefix_topics": [
+        "wind_down_round_finalized"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "round",
+          "type_": "u32",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "pot",
+          "type_": "i128",
+          "location": "data"
+        },
+        {
+          "doc": "Always equal to `pot`; kept for callers that read it separately.",
+          "name": "credited",
+          "type_": "i128",
+          "location": "data"
+        },
+        {
+          "doc": "Asset base units credited by every round so far.",
+          "name": "distributed",
+          "type_": "i128",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "WindDownProposalCancelled",
+      "prefix_topics": [
+        "wind_down_proposal_cancelled"
+      ],
+      "params": [],
+      "data_format": "map"
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "VaultRoles",
+      "fields": [
+        {
+          "doc": "",
+          "name": "attester",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "compliance",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "governance",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "guardian",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "manager",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "treasury",
+          "type_": "address"
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "EpochInfo",
+      "fields": [
+        {
+          "doc": "Ledger time the epoch closed. Zero while it is open.",
+          "name": "closed_at",
+          "type_": "u64"
+        },
+        {
+          "doc": "Ledger time the epoch can be priced, fixed when it closed from the\\nnotice standing then. Zero while it is open.",
+          "name": "priceable_at",
+          "type_": "u64"
+        },
+        {
+          "doc": "Assets per share at 14 decimals: 1.0 is `PRICE_SCALE`.",
+          "name": "share_price",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "status",
+          "type_": {
+            "udt": {
+              "name": "EpochStatus"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "total_deposited",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "total_shares_redeeming",
+          "type_": "i128"
+        }
+      ]
+    }
+  },
+  {
+    "udt_union_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "EpochStatus",
+      "cases": [
+        {
+          "void_v0": {
+            "doc": "",
+            "name": "Open"
+          }
+        },
+        {
+          "void_v0": {
+            "doc": "",
+            "name": "Pending"
+          }
+        },
+        {
+          "void_v0": {
+            "doc": "",
+            "name": "Fulfilled"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "RedeemRequest",
+      "fields": [
+        {
+          "doc": "",
+          "name": "claimed",
+          "type_": "bool"
+        },
+        {
+          "doc": "",
+          "name": "shares",
+          "type_": "i128"
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "DepositRequest",
+      "fields": [
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "claimed",
+          "type_": "bool"
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "What a deployment checks before it trusts the vault, and what monitoring\\nkeeps checking after. On a healthy vault `setup_open` is false and every\\nother field is true.",
+      "lib": "",
+      "name": "Health",
+      "fields": [
+        {
+          "doc": "The asset, the share token, the oracle and the vault are four\\ndifferent addresses.",
+          "name": "addresses_distinct",
+          "type_": "bool"
+        },
+        {
+          "doc": "",
+          "name": "allowlisted",
+          "type_": "bool"
+        },
+        {
+          "doc": "",
+          "name": "compliance_bound",
+          "type_": "bool"
+        },
+        {
+          "doc": "The token's compliance contract names governance as its admin.",
+          "name": "compliance_governed",
+          "type_": "bool"
+        },
+        {
+          "doc": "A custodian is set, and it is not the vault.",
+          "name": "custodian_set",
+          "type_": "bool"
+        },
+        {
+          "doc": "",
+          "name": "decimals_match",
+          "type_": "bool"
+        },
+        {
+          "doc": "The oracle answers `state` and `freshness_duration`, report or not.",
+          "name": "feed_answers",
+          "type_": "bool"
+        },
+        {
+          "doc": "",
+          "name": "feed_valid",
+          "type_": "bool"
+        },
+        {
+          "doc": "A report outlives the notice, so an epoch's cancellation window does\\nnot reopen on its own while the notice runs.",
+          "name": "freshness_covers_notice",
+          "type_": "bool"
+        },
+        {
+          "doc": "The token's identity verifier answers `ready_for` with this vault and\\nits governance: its stack is complete, bound here with every setup\\nclosed, and administered by governance.",
+          "name": "identity_ready",
+          "type_": "bool"
+        },
+        {
+          "doc": "A minimum epoch duration is set. While unset, only the manager can\\nseal the open epoch.",
+          "name": "min_epoch_duration_set",
+          "type_": "bool"
+        },
+        {
+          "doc": "",
+          "name": "oracle_bound",
+          "type_": "bool"
+        },
+        {
+          "doc": "False once `finish_setup` has run. While true, every admin change is\\ninstant, and the vault takes no request and seals or prices no epoch.",
+          "name": "setup_open",
+          "type_": "bool"
+        },
+        {
+          "doc": "",
+          "name": "sole_token_manager",
+          "type_": "bool"
+        },
+        {
+          "doc": "",
+          "name": "token_bound",
+          "type_": "bool"
+        },
+        {
+          "doc": "",
+          "name": "vault_unfrozen",
+          "type_": "bool"
+        }
+      ]
+    }
+  },
+  {
+    "udt_error_enum_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "RoleTransferError",
+      "cases": [
+        {
+          "doc": "",
+          "name": "NoPendingTransfer",
+          "value": 2200
+        },
+        {
+          "doc": "",
+          "name": "InvalidLiveUntilLedger",
+          "value": 2201
+        },
+        {
+          "doc": "",
+          "name": "InvalidPendingAccount",
+          "value": 2202
+        },
+        {
+          "doc": "",
+          "name": "TransferExpired",
+          "value": 2203
+        }
+      ]
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "Event emitted when a role is granted.",
+      "lib": "",
+      "name": "RoleGranted",
+      "prefix_topics": [
+        "role_granted"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "role",
+          "type_": "symbol",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "account",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "caller",
+          "type_": "address",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "Event emitted when a role is revoked.",
+      "lib": "",
+      "name": "RoleRevoked",
+      "prefix_topics": [
+        "role_revoked"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "role",
+          "type_": "symbol",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "account",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "caller",
+          "type_": "address",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "udt_error_enum_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "AccessControlError",
+      "cases": [
+        {
+          "doc": "",
+          "name": "Unauthorized",
+          "value": 2000
+        },
+        {
+          "doc": "",
+          "name": "AdminNotSet",
+          "value": 2001
+        },
+        {
+          "doc": "",
+          "name": "IndexOutOfBounds",
+          "value": 2002
+        },
+        {
+          "doc": "",
+          "name": "AdminRoleNotFound",
+          "value": 2003
+        },
+        {
+          "doc": "",
+          "name": "RoleCountIsNotZero",
+          "value": 2004
+        },
+        {
+          "doc": "",
+          "name": "RoleNotFound",
+          "value": 2005
+        },
+        {
+          "doc": "",
+          "name": "AdminAlreadySet",
+          "value": 2006
+        },
+        {
+          "doc": "",
+          "name": "RoleNotHeld",
+          "value": 2007
+        },
+        {
+          "doc": "",
+          "name": "RoleIsEmpty",
+          "value": 2008
+        },
+        {
+          "doc": "",
+          "name": "TransferInProgress",
+          "value": 2009
+        },
+        {
+          "doc": "",
+          "name": "MaxRolesExceeded",
+          "value": 2010
+        }
+      ]
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "Event emitted when an admin transfer is completed.",
+      "lib": "",
+      "name": "AdminTransferCompleted",
+      "prefix_topics": [
+        "admin_transfer_completed"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "new_admin",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "previous_admin",
+          "type_": "address",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "Event emitted when an admin transfer is initiated.",
+      "lib": "",
+      "name": "AdminTransferInitiated",
+      "prefix_topics": [
+        "admin_transfer_initiated"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "current_admin",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "new_admin",
+          "type_": "address",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "live_until_ledger",
+          "type_": "u32",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "Event emitted when the contract is paused.",
+      "lib": "",
+      "name": "Paused",
+      "prefix_topics": [
+        "paused"
+      ],
+      "params": [],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "Event emitted when the contract is unpaused.",
+      "lib": "",
+      "name": "Unpaused",
+      "prefix_topics": [
+        "unpaused"
+      ],
+      "params": [],
+      "data_format": "map"
+    }
+  },
+  {
+    "udt_error_enum_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "PausableError",
+      "cases": [
+        {
+          "doc": "The operation failed because the contract is paused.",
+          "name": "EnforcedPause",
+          "value": 1000
+        },
+        {
+          "doc": "The operation failed because the contract is not paused.",
+          "name": "ExpectedPause",
+          "value": 1001
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "WindDownInfo",
+      "fields": [
+        {
+          "doc": "Ledger time the proposal may be activated.",
+          "name": "active_at",
+          "type_": "u64"
+        },
+        {
+          "doc": "Rounds finalised so far. Zero means no snapshot has been taken.",
+          "name": "round",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "status",
+          "type_": {
+            "udt": {
+              "name": "WindDownStatus"
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "udt_union_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "WindDownStatus",
+      "cases": [
+        {
+          "void_v0": {
+            "doc": "",
+            "name": "Proposed"
+          }
+        },
+        {
+          "void_v0": {
+            "doc": "",
+            "name": "Active"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "The state of the contract that owns the clock, as every queue on that clock\\nreads it.",
+      "lib": "",
+      "name": "Clock",
+      "fields": [
+        {
+          "doc": "Seconds a change proposed now waits.",
+          "name": "delay",
+          "type_": "u64"
+        },
+        {
+          "doc": "The source's notice: how long a closed epoch waits before it can be\\npriced. A change never waits less.",
+          "name": "exit_window",
+          "type_": "u64"
+        },
+        {
+          "doc": "",
+          "name": "paused",
+          "type_": "bool"
+        },
+        {
+          "doc": "Seconds the source has spent paused, a running pause included.",
+          "name": "paused_secs",
+          "type_": "u64"
+        },
+        {
+          "doc": "",
+          "name": "winding_down",
+          "type_": "bool"
+        }
+      ]
+    }
+  }
+]

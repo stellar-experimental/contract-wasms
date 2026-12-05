@@ -1,0 +1,1380 @@
+[
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "ConfigSet",
+      "prefix_topics": [
+        "config_set"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "freshness_duration",
+          "type_": "u64",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "cooldown_secs",
+          "type_": "u64",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "max_up_bps",
+          "type_": "u32",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "max_down_bps",
+          "type_": "u32",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "min_answer",
+          "type_": "i128",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "max_answer",
+          "type_": "i128",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "VaultBound",
+      "prefix_topics": [
+        "vault_bound"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "vault",
+          "type_": "address",
+          "location": "topic_list"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "udt_error_enum_v0": {
+      "doc": "Oracle failures, coded 3000 to 3999. Codes are stable once assigned and\\nare never reused; a removed variant leaves its number retired.",
+      "lib": "",
+      "name": "OracleError",
+      "cases": [
+        {
+          "doc": "A config breaks a bound: `freshness_duration` from 1 s to 35 days,\\n`cooldown_secs` from 1 s to `freshness_duration`, `min_answer` from\\n`MIN_ANSWER` to `max_answer`, `max_answer` at most `MAX_ANSWER`,\\nand each move cap from 1 to 10,000 bps.",
+          "name": "InvalidConfig",
+          "value": 3001
+        },
+        {
+          "doc": "`nav_per_share <= 0`, or outside `[min_answer, max_answer]`.",
+          "name": "NavOutOfBand",
+          "value": 3002
+        },
+        {
+          "doc": "Attested before `cooldown_secs` elapsed since the last record or,\\nafter setup, since `clear_latest`.",
+          "name": "CooldownActive",
+          "value": 3003
+        },
+        {
+          "doc": "The move from the last record exceeds `max_up_bps` (a rise) or\\n`max_down_bps` (a fall).",
+          "name": "DeviationExceeded",
+          "value": 3004
+        },
+        {
+          "doc": "`expires_at` not in the future \\xe2\\x80\\x94 the record would be born stale.",
+          "name": "ExpiresInPast",
+          "value": 3005
+        },
+        {
+          "doc": "No report is stored: none has been accepted yet, or `clear_latest`\\nremoved it. `latest`, `nav_per_share` and `attested_at` fail with it.",
+          "name": "NoRecord",
+          "value": 3006
+        },
+        {
+          "doc": "`ensure_consumable` found the feed in a state other than `Valid`.",
+          "name": "NotConsumable",
+          "value": 3007
+        },
+        {
+          "doc": "`clear_latest` was called while the NAV was not paused.",
+          "name": "NavNotPaused",
+          "value": 3008
+        },
+        {
+          "doc": "`renounce_admin` is always refused: the oracle must always have an\\nadmin. Hand it over instead: propose and apply an `Admin` change\\n(`transfer_admin_role` during setup), then the nominee calls\\n`accept_admin_transfer`.",
+          "name": "AdminRequired",
+          "value": 3009
+        },
+        {
+          "doc": "The NAV is paused. Unpause it first; a report never lifts it.",
+          "name": "NavPaused",
+          "value": 3010
+        },
+        {
+          "doc": "No pending change has this id.",
+          "name": "ChangeNotFound",
+          "value": 3011
+        },
+        {
+          "doc": "The change's delay has not elapsed.",
+          "name": "ChangeNotReady",
+          "value": 3012
+        },
+        {
+          "doc": "As many changes as the timelock holds already wait.",
+          "name": "TooManyPendingChanges",
+          "value": 3013
+        },
+        {
+          "doc": "Changes are instant until setup finishes; there is nothing to propose yet.",
+          "name": "SetupOpen",
+          "value": 3014
+        },
+        {
+          "doc": "A direct call cannot make this change. After setup it goes through\\n`propose_change`; setting a role admin is never allowed.",
+          "name": "UseTimelock",
+          "value": 3015
+        },
+        {
+          "doc": "Only possible while setup is open, and only once.",
+          "name": "SetupClosed",
+          "value": 3016
+        },
+        {
+          "doc": "Setup cannot finish before the oracle is bound to its vault.",
+          "name": "VaultNotBound",
+          "value": 3017
+        },
+        {
+          "doc": "The vault is winding down, so no change may be proposed or applied,\\nand no admin hand-over is accepted.",
+          "name": "WindDownActive",
+          "value": 3018
+        },
+        {
+          "doc": "The vault is paused, which holds every timelocked change.",
+          "name": "VaultPaused",
+          "value": 3019
+        },
+        {
+          "doc": "The change's delay is shorter than the vault's notice, so an investor\\ncould not complete an exit before it lands.",
+          "name": "DelayBelowNotice",
+          "value": 3020
+        },
+        {
+          "doc": "An upgrade already waits. Cancel it before proposing another.",
+          "name": "UpgradeAlreadyPending",
+          "value": 3021
+        },
+        {
+          "doc": "The proof hash is all zeros, so it commits to nothing.",
+          "name": "EmptyProofHash",
+          "value": 3023
+        },
+        {
+          "doc": "The proof URI is longer than `MAX_PROOF_URI_LEN` bytes.",
+          "name": "ProofUriTooLong",
+          "value": 3024
+        },
+        {
+          "doc": "An admin hand-over offered during setup is still open. Setup finishes\\nonce it is accepted, cancelled or expired, so no nominee from setup can\\naccept after changes start to wait.",
+          "name": "AdminTransferPending",
+          "value": 3025
+        },
+        {
+          "doc": "The configuration the constructor writes is absent from instance\\nstorage.",
+          "name": "NotInitialized",
+          "value": 3026
+        },
+        {
+          "doc": "The record's stored expiry, the earlier of `expires_at` and the\\nfreshness window, would fall before `cooldown_secs` has run from\\nnow: the next report could not land once this one goes stale.",
+          "name": "ExpiresBeforeCooldown",
+          "value": 3027
+        },
+        {
+          "doc": "Only after setup: after `clear_latest`, the report moves beyond the\\ncaps of the cleared price, or that price could not be read, and the\\ngovernance delay, as it stands now, has not run since the clear.",
+          "name": "ClearDelayActive",
+          "value": 3028
+        }
+      ]
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "NavAttested",
+      "prefix_topics": [
+        "nav_attested"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "attester",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "nav_per_share",
+          "type_": "i128",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "expires_at",
+          "type_": "u64",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "proof_hash",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          },
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "proof_uri",
+          "type_": "string",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "NavPausedSet",
+      "prefix_topics": [
+        "nav_paused_set"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "paused",
+          "type_": "bool",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "ChangeApplied",
+      "prefix_topics": [
+        "change_applied"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "id",
+          "type_": "u32",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "change",
+          "type_": {
+            "udt": {
+              "name": "OracleChange"
+            }
+          },
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "LatestCleared",
+      "prefix_topics": [
+        "latest_cleared"
+      ],
+      "params": [],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "SetupFinished",
+      "prefix_topics": [
+        "setup_finished"
+      ],
+      "params": [],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "ChangeProposed",
+      "prefix_topics": [
+        "change_proposed"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "id",
+          "type_": "u32",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "change",
+          "type_": {
+            "udt": {
+              "name": "OracleChange"
+            }
+          },
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "eta",
+          "type_": "u64",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "ChangeCancelled",
+      "prefix_topics": [
+        "change_cancelled"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "id",
+          "type_": "u32",
+          "location": "topic_list"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "udt_union_v0": {
+      "doc": "A privileged change that waits for the vault's timelock before it lands.",
+      "lib": "",
+      "name": "OracleChange",
+      "cases": [
+        {
+          "tuple_v0": {
+            "doc": "",
+            "name": "Upgrade",
+            "type_": [
+              {
+                "bytes_n": {
+                  "n": 32
+                }
+              }
+            ]
+          }
+        },
+        {
+          "tuple_v0": {
+            "doc": "",
+            "name": "GrantRole",
+            "type_": [
+              "symbol",
+              "address"
+            ]
+          }
+        },
+        {
+          "tuple_v0": {
+            "doc": "",
+            "name": "RevokeRole",
+            "type_": [
+              "symbol",
+              "address"
+            ]
+          }
+        },
+        {
+          "tuple_v0": {
+            "doc": "",
+            "name": "Admin",
+            "type_": [
+              "address"
+            ]
+          }
+        },
+        {
+          "tuple_v0": {
+            "doc": "",
+            "name": "Config",
+            "type_": [
+              {
+                "udt": {
+                  "name": "OracleConfig"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "OraclePendingChange",
+      "fields": [
+        {
+          "doc": "",
+          "name": "change",
+          "type_": {
+            "udt": {
+              "name": "OracleChange"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "eta",
+          "type_": "u64"
+        },
+        {
+          "doc": "",
+          "name": "id",
+          "type_": "u32"
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "`Paused` while the NAV is paused. Otherwise `Valid` when a report is\\nstored, unexpired and in band, and `Stale` when not.",
+      "name": "state",
+      "inputs": [],
+      "outputs": [
+        {
+          "udt": {
+            "name": "OracleState"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "The vault whose timelock this oracle's changes wait for, once\\n`bind_vault` has named it.",
+      "name": "vault",
+      "inputs": [],
+      "outputs": [
+        {
+          "option": {
+            "value_type": "address"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Stores a valuation and its proof, which it never verifies. The stored\\n`expires_at` is the earlier of the input's and the freshness window.\\n\\n# Arguments\\n\\n* `input` - `nav_per_share` at 14 decimals: asset base units per\\nshare base unit. `expires_at` in seconds: the attester's own expiry.\\n* `caller` - An `attester`.\\n\\n# Errors\\n\\n* `AccessControlError::Unauthorized` - `caller` is not an `attester`.\\n* `NavPaused` - The NAV is paused.\\n* `NavOutOfBand` - `nav_per_share` is outside the band.\\n* `ExpiresInPast`, `ExpiresBeforeCooldown` - `expires_at` is not in the\\nfuture, or falls inside the cooldown.\\n* `EmptyProofHash` - `proof_hash` is all zeros.\\n* `ProofUriTooLong` - `proof_uri` is over 256 bytes.\\n* `CooldownActive` - Too soon after the last report or a clear.\\n* `DeviationExceeded` - The move from the last report exceeds its cap.\\n* `ClearDelayActive` - The delay since a clear has not run, and the\\nmove from its price exceeds the cap or that price is unknown.\\n\\n# Events\\n\\n* `NavAttested`\\n\\n# Authorization\\n\\n`caller` signs.",
+      "name": "attest",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "input",
+          "type_": {
+            "udt": {
+              "name": "NavInput"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "caller",
+          "type_": "address"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "The limits a report must meet: `freshness_duration` and\\n`cooldown_secs` in seconds, `max_up_bps` and `max_down_bps` in basis\\npoints, `min_answer` and `max_answer` at 14 decimals.",
+      "name": "config",
+      "inputs": [],
+      "outputs": [
+        {
+          "udt": {
+            "name": "OracleConfig"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "The stored report: `nav_per_share` at 14 decimals, `accepted_at` and\\n`expires_at` in seconds, and the proof the attester gave with it,\\n`proof_hash` and `proof_uri`.\\n\\n# Errors\\n\\n* `NoRecord` - No report is stored.",
+      "name": "latest",
+      "inputs": [],
+      "outputs": [
+        {
+          "udt": {
+            "name": "NavReport"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Returns `Some(index)` if the account has the specified role,\\nwhere `index` is the position of the account for that role,\\nand can be used to query [`AccessControl::get_role_member()`].\\nReturns `None` if the account does not have the specified role.\\n\\n# Arguments\\n\\n* `e` - Access to Soroban environment.\\n* `account` - The account to check.\\n* `role` - The role to check for.",
+      "name": "has_role",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "account",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "role",
+          "type_": "symbol"
+        }
+      ],
+      "outputs": [
+        {
+          "option": {
+            "value_type": "u32"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "True when no report is stored, it has expired, or its value is outside\\nthe configured band. The NAV pause is not counted; `state` reports it.",
+      "name": "is_stale",
+      "inputs": [],
+      "outputs": [
+        "bool"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Returns the admin account.\\n\\n# Arguments\\n\\n* `e` - Access to Soroban environment.",
+      "name": "get_admin",
+      "inputs": [],
+      "outputs": [
+        {
+          "option": {
+            "value_type": "address"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Pauses the NAV: the feed reports `Paused`, no report is accepted and\\nthe vault prices nothing. Only the admin lifts it.\\n\\n# Arguments\\n\\n* `caller` - A `guardian`.\\n\\n# Errors\\n\\n* `AccessControlError::Unauthorized` - `caller` is not a `guardian`.\\n\\n# Events\\n\\n* `NavPausedSet`, with `paused` true.\\n\\n# Authorization\\n\\n`caller` signs.",
+      "name": "pause_nav",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "caller",
+          "type_": "address"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Names the vault whose timelock this oracle's changes wait for. Once,\\nand only during setup.\\n\\n# Arguments\\n\\n* `vault` - The vault. A contract that does not answer\\n`timelock_clock` fails the call.\\n\\n# Errors\\n\\n* `SetupClosed` - Setup has finished, or a vault is already bound.\\n\\n# Events\\n\\n* `VaultBound`\\n\\n# Authorization\\n\\nThe admin signs.",
+      "name": "bind_vault",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "vault",
+          "type_": "address"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Grants `role` to `account` at once. Only during setup; after it, propose\\na `GrantRole` change. Revoking stays instant: taking an attester or a\\nguardian away moves no value.\\n\\n# Arguments\\n\\n* `account` - The account that gets the role.\\n* `role` - `attester` or `guardian`.\\n* `caller` - The admin.\\n\\n# Errors\\n\\n* `UseTimelock` - Setup has finished.\\n* `AccessControlError::Unauthorized` - `caller` is not the admin.\\n\\n# Events\\n\\n* `RoleGranted`, unless `account` already holds `role`.\\n\\n# Authorization\\n\\n`caller` signs.",
+      "name": "grant_role",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "account",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "role",
+          "type_": "symbol"
+        },
+        {
+          "doc": "",
+          "name": "caller",
+          "type_": "address"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Replaces the limits. Instant during setup. Afterwards, instant only\\nwhen the new config changes nothing but a shorter\\n`freshness_duration`; every other change waits. Propose it as\\n`OracleChange::Config`.\\n\\n# Arguments\\n\\n* `config` - The new limits, in the units `config` returns.\\n\\n# Errors\\n\\n* `InvalidConfig` - `config` breaks a bound.\\n* `UseTimelock` - After setup, it changes more than a shorter\\n`freshness_duration`.\\n\\n# Events\\n\\n* `ConfigSet`\\n\\n# Authorization\\n\\nThe admin signs.",
+      "name": "set_config",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "config",
+          "type_": {
+            "udt": {
+              "name": "OracleConfig"
+            }
+          }
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Whether setup is still open, so admin changes are instant.",
+      "name": "setup_open",
+      "inputs": [],
+      "outputs": [
+        "bool"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "The ledger time, in seconds, the oracle took the stored report. Not\\nthe valuation date the reporter had in mind.\\n\\n# Errors\\n\\n* `NoRecord` - No report is stored.",
+      "name": "attested_at",
+      "inputs": [],
+      "outputs": [
+        "u64"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Revokes a role from an account.\\nTo revoke the caller's own role, use\\n[`AccessControl::renounce_role()`] instead.\\n\\n# Arguments\\n\\n* `e` - Access to Soroban environment.\\n* `account` - The account to revoke the role from.\\n* `role` - The role to revoke.\\n* `caller` - The address of the caller, must be the admin or has the\\n`RoleAdmin` for the `role`.\\n\\n# Errors\\n\\n* [`AccessControlError::Unauthorized`] - If the `caller` does not have\\nenough privileges.\\n* [`AccessControlError::RoleNotHeld`] - If the `account` doesn't have\\nthe role.\\n* [`AccessControlError::RoleIsEmpty`] - If the role has no members.\\n\\n# Events\\n\\n* topics - `[\"role_revoked\", role: Symbol, account: Address]`\\n* data - `[caller: Address]`",
+      "name": "revoke_role",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "account",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "role",
+          "type_": "symbol"
+        },
+        {
+          "doc": "",
+          "name": "caller",
+          "type_": "address"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Lands a change whose delay has run.\\n\\n# Arguments\\n\\n* `id` - The id `propose_change` returned.\\n\\n# Errors\\n\\n* `ChangeNotFound` - No pending change has this id.\\n* `WindDownActive` - The vault is winding down.\\n* `VaultPaused` - The vault is paused.\\n* `DelayBelowNotice` - The change's delay is shorter than the vault's\\nnotice now.\\n* `ChangeNotReady` - The delay, plus any time the vault spent paused\\nsince, has not run.\\n* `InvalidConfig` - A `Config` change breaks a bound.\\n* `AccessControlError::RoleNotHeld` - A `RevokeRole` names an account\\nwithout the role.\\n* An `Upgrade` whose Wasm is not on the network fails the call.\\n\\n# Events\\n\\n* `ChangeApplied`, after the change's own: `ConfigSet`, `RoleGranted`,\\n`RoleRevoked` or `AdminTransferInitiated`.\\n\\n# Authorization\\n\\nThe admin signs.",
+      "name": "apply_change",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "id",
+          "type_": "u32"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Removes the stored record. Only while the NAV is paused, so resuming is\\nalways a deliberate second act. It keeps the record's price and the\\ntime; it reads only the price field, so a record of an earlier shape\\nstill clears. After setup the next report waits from the clear:\\n`cooldown_secs` within the caps of that price, and the governance\\ndelay otherwise or when no price was read. With no stored record it\\nchanges nothing.\\n\\n# Errors\\n\\n* `NavNotPaused` - The NAV is not paused.\\n\\n# Events\\n\\n* `LatestCleared`\\n\\n# Authorization\\n\\nThe admin signs.",
+      "name": "clear_latest",
+      "inputs": [],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Ends the window in which admin changes are instant. It never reopens.\\n\\n# Errors\\n\\n* `SetupClosed` - Setup has already finished.\\n* `AdminTransferPending` - An admin hand-over offered during setup is\\nstill open.\\n* `VaultNotBound` - No vault is bound.\\n\\n# Events\\n\\n* `SetupFinished`\\n\\n# Authorization\\n\\nThe admin signs.",
+      "name": "finish_setup",
+      "inputs": [],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Creates the oracle with its admin, its two roles and its limits.\\n\\n# Arguments\\n\\n* `admin` - Reconfigures the oracle and lifts a NAV pause.\\n* `attester` - Gets the `attester` role, which submits reports.\\n* `guardian` - Gets the `guardian` role, which pauses the NAV.\\n* `config` - The limits reports must meet; see `config`.\\n\\n# Errors\\n\\n* `InvalidConfig` - `config` breaks a bound.\\n\\n# Events\\n\\n* `RoleGranted` for `attester` and for `guardian`.\\n\\n# Authorization\\n\\nNone: it runs once, at deployment.",
+      "name": "__constructor",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "admin",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "attester",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "guardian",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "config",
+          "type_": {
+            "udt": {
+              "name": "OracleConfig"
+            }
+          }
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Drops a pending change.\\n\\n# Arguments\\n\\n* `id` - The id `propose_change` returned.\\n\\n# Errors\\n\\n* `ChangeNotFound` - No pending change has this id.\\n\\n# Events\\n\\n* `ChangeCancelled`\\n\\n# Authorization\\n\\nThe admin signs.",
+      "name": "cancel_change",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "id",
+          "type_": "u32"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "The stored report's value at 14 decimals: asset base units per share\\nbase unit.\\n\\n# Errors\\n\\n* `NoRecord` - No report is stored.",
+      "name": "nav_per_share",
+      "inputs": [],
+      "outputs": [
+        "i128"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Allows an account to renounce a role assigned to itself.\\nUsers can only renounce roles for their own account.\\n\\n# Arguments\\n\\n* `e` - Access to Soroban environment.\\n* `role` - The role to renounce.\\n* `caller` - The address of the caller, must be the account that has the\\nrole.\\n\\n# Errors\\n\\n* [`AccessControlError::RoleNotHeld`] - If the `caller` doesn't have the\\nrole.\\n* [`AccessControlError::RoleIsEmpty`] - If the role has no members.\\n\\n# Events\\n\\n* topics - `[\"role_revoked\", role: Symbol, account: Address]`\\n* data - `[caller: Address]`",
+      "name": "renounce_role",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "role",
+          "type_": "symbol"
+        },
+        {
+          "doc": "",
+          "name": "caller",
+          "type_": "address"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Returns the admin role for a specific role.\\nIf no admin role is explicitly set, returns `None`.\\n\\n# Arguments\\n\\n* `e` - Access to Soroban environment.\\n* `role` - The role to query the admin role for.",
+      "name": "get_role_admin",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "role",
+          "type_": "symbol"
+        }
+      ],
+      "outputs": [
+        {
+          "option": {
+            "value_type": "symbol"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Queues a change behind the vault's timelock and returns its id.\\n\\n# Arguments\\n\\n* `change` - An upgrade, a role grant or revoke, an admin hand-over or\\na new config.\\n\\n# Errors\\n\\n* `InvalidConfig` - A `Config` change breaks a bound.\\n* `UpgradeAlreadyPending` - An upgrade already waits.\\n* `SetupOpen` - Setup has not finished; change it directly.\\n* `WindDownActive` - The vault is winding down.\\n* `TooManyPendingChanges` - The queue is full.\\n\\n# Events\\n\\n* `ChangeProposed`, with its `eta` in seconds; time the vault spends\\npaused from now on moves it later.\\n\\n# Authorization\\n\\nThe admin signs.",
+      "name": "propose_change",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "change",
+          "type_": {
+            "udt": {
+              "name": "OracleChange"
+            }
+          }
+        }
+      ],
+      "outputs": [
+        "u32"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Refused. An oracle with no admin can never be reconfigured, never clear a\\nstuck record and never unpause the NAV again. The way out is a hand-over:\\npropose and apply an `Admin` change (`transfer_admin_role` during setup),\\nthen the nominee calls `accept_admin_transfer`.\\n\\n# Errors\\n\\n* `AdminRequired` - Always.",
+      "name": "renounce_admin",
+      "inputs": [],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "The storage layout version, `1` until an upgrade migrates it.",
+      "name": "schema_version",
+      "inputs": [],
+      "outputs": [
+        "u32"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Pauses the NAV, or lifts the pause.\\n\\n# Arguments\\n\\n* `paused` - True pauses, false lifts the pause.\\n\\n# Events\\n\\n* `NavPausedSet`\\n\\n# Authorization\\n\\nThe admin signs.",
+      "name": "set_nav_paused",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "paused",
+          "type_": "bool"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Refused. A role admin could grant that role with no delay.\\n\\n# Arguments\\n\\n* `role`, `admin_role` - Not read.\\n\\n# Errors\\n\\n* `UseTimelock` - Always.",
+      "name": "set_role_admin",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "role",
+          "type_": "symbol"
+        },
+        {
+          "doc": "",
+          "name": "admin_role",
+          "type_": "symbol"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Returns the account at the specified index for a given role.\\n\\nA function to get all members of a role is not provided because that\\nwould be unbounded. To enumerate all members of a role, use\\n[`AccessControl::get_role_member_count()`] to get the total number of\\nmembers and then use [`AccessControl::get_role_member()`] to retrieve\\neach member one by one.\\n\\n# Arguments\\n\\n* `e` - Access to Soroban environment.\\n* `role` - The role to query.\\n* `index` - The index of the account to retrieve.\\n\\n# Errors\\n\\n* [`AccessControlError::IndexOutOfBounds`] - If the index is out of\\nbounds for the role's member list.",
+      "name": "get_role_member",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "role",
+          "type_": "symbol"
+        },
+        {
+          "doc": "",
+          "name": "index",
+          "type_": "u32"
+        }
+      ],
+      "outputs": [
+        "address"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Every change still waiting, with the time in seconds it may land on\\nthe vault's clock as it reads now.",
+      "name": "pending_changes",
+      "inputs": [],
+      "outputs": [
+        {
+          "vec": {
+            "element_type": {
+              "udt": {
+                "name": "OraclePendingChange"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Succeeds only while `state` is `Valid`.\\n\\n# Errors\\n\\n* `NotConsumable` - The NAV is paused, or the report is missing,\\nexpired or out of band.",
+      "name": "ensure_consumable",
+      "inputs": [],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "How long a report stays valid after it is accepted, in seconds.",
+      "name": "freshness_duration",
+      "inputs": [],
+      "outputs": [
+        "u64"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Returns a vector containing all existing roles.\\nDefaults to empty vector if no roles exist.\\n\\n# Arguments\\n\\n* `e` - Access to Soroban environment.\\n\\n# Notes\\n\\nThis function returns all roles that currently have at least one member.\\nThe maximum number of roles is limited by [`MAX_ROLES`].",
+      "name": "get_existing_roles",
+      "inputs": [],
+      "outputs": [
+        {
+          "vec": {
+            "element_type": "symbol"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Offers the admin role to `new_admin`, who takes it with\\n`accept_admin_transfer`. An offer is instant only during setup; after\\nit, propose an `Admin` change. Cancelling an offer stays instant.\\n\\n# Arguments\\n\\n* `new_admin` - The nominee, or the pending nominee when cancelling.\\n* `live_until_ledger` - The last ledger number the nominee can accept\\nin; `0` cancels the pending offer.\\n\\n# Errors\\n\\n* `UseTimelock` - An offer after setup.\\n* `RoleTransferError::InvalidLiveUntilLedger` - The ledger has passed or\\nis beyond the longest entry lifetime.\\n* `RoleTransferError::NoPendingTransfer` - Nothing to cancel.\\n* `RoleTransferError::InvalidPendingAccount` - The cancel names another\\nnominee.\\n\\n# Events\\n\\n* `AdminTransferInitiated`\\n\\n# Authorization\\n\\nThe admin signs.",
+      "name": "transfer_admin_role",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "new_admin",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "live_until_ledger",
+          "type_": "u32"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Makes the nominee of a pending hand-over the admin. Refused while the\\nvault winds down: no admin power changes hands then.\\n\\n# Errors\\n\\n* `WindDownActive` - The vault is winding down.\\n* `RoleTransferError::NoPendingTransfer` - No offer is pending.\\n* `RoleTransferError::TransferExpired` - The offer's last ledger has\\npassed.\\n\\n# Events\\n\\n* `AdminTransferCompleted`\\n\\n# Authorization\\n\\nThe nominee signs.",
+      "name": "accept_admin_transfer",
+      "inputs": [],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Returns the total number of accounts that have the specified role.\\nIf the role does not exist, returns 0.\\n\\n# Arguments\\n\\n* `e` - Access to Soroban environment.\\n* `role` - The role to get the count for.",
+      "name": "get_role_member_count",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "role",
+          "type_": "symbol"
+        }
+      ],
+      "outputs": [
+        "u32"
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "What the attester submits. The proof is anchored, never verified: the hash\\ncommits to the evidence behind the price, and the URI says where to find it.",
+      "lib": "",
+      "name": "NavInput",
+      "fields": [
+        {
+          "doc": "The reporter's own expiry. The contract keeps the earlier of this and\\nits freshness window.",
+          "name": "expires_at",
+          "type_": "u64"
+        },
+        {
+          "doc": "",
+          "name": "nav_per_share",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "proof_hash",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        },
+        {
+          "doc": "Where the evidence can be read. Empty when the hash alone is published.",
+          "name": "proof_uri",
+          "type_": "string"
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "What the contract stores and serves.",
+      "lib": "",
+      "name": "NavReport",
+      "fields": [
+        {
+          "doc": "Ledger time the contract accepted the report.",
+          "name": "accepted_at",
+          "type_": "u64"
+        },
+        {
+          "doc": "The reporter's expiry, capped at `accepted_at` plus `freshness_duration`.",
+          "name": "expires_at",
+          "type_": "u64"
+        },
+        {
+          "doc": "",
+          "name": "nav_per_share",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "proof_hash",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "proof_uri",
+          "type_": "string"
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "OracleConfig",
+      "fields": [
+        {
+          "doc": "",
+          "name": "cooldown_secs",
+          "type_": "u64"
+        },
+        {
+          "doc": "",
+          "name": "freshness_duration",
+          "type_": "u64"
+        },
+        {
+          "doc": "",
+          "name": "max_answer",
+          "type_": "i128"
+        },
+        {
+          "doc": "Downward move allowed per attestation, 1 to 10,000. At 10,000 a loss of\\nany size lands in one attestation and `min_answer` is the only floor.",
+          "name": "max_down_bps",
+          "type_": "u32"
+        },
+        {
+          "doc": "Upward move allowed per attestation. Always set, never zero.",
+          "name": "max_up_bps",
+          "type_": "u32"
+        },
+        {
+          "doc": "The lowest valid price, at 14 decimals; at least `MIN_ANSWER`.",
+          "name": "min_answer",
+          "type_": "i128"
+        }
+      ]
+    }
+  },
+  {
+    "udt_error_enum_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "RoleTransferError",
+      "cases": [
+        {
+          "doc": "",
+          "name": "NoPendingTransfer",
+          "value": 2200
+        },
+        {
+          "doc": "",
+          "name": "InvalidLiveUntilLedger",
+          "value": 2201
+        },
+        {
+          "doc": "",
+          "name": "InvalidPendingAccount",
+          "value": 2202
+        },
+        {
+          "doc": "",
+          "name": "TransferExpired",
+          "value": 2203
+        }
+      ]
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "Event emitted when a role is granted.",
+      "lib": "",
+      "name": "RoleGranted",
+      "prefix_topics": [
+        "role_granted"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "role",
+          "type_": "symbol",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "account",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "caller",
+          "type_": "address",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "Event emitted when a role is revoked.",
+      "lib": "",
+      "name": "RoleRevoked",
+      "prefix_topics": [
+        "role_revoked"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "role",
+          "type_": "symbol",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "account",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "caller",
+          "type_": "address",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "udt_error_enum_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "AccessControlError",
+      "cases": [
+        {
+          "doc": "",
+          "name": "Unauthorized",
+          "value": 2000
+        },
+        {
+          "doc": "",
+          "name": "AdminNotSet",
+          "value": 2001
+        },
+        {
+          "doc": "",
+          "name": "IndexOutOfBounds",
+          "value": 2002
+        },
+        {
+          "doc": "",
+          "name": "AdminRoleNotFound",
+          "value": 2003
+        },
+        {
+          "doc": "",
+          "name": "RoleCountIsNotZero",
+          "value": 2004
+        },
+        {
+          "doc": "",
+          "name": "RoleNotFound",
+          "value": 2005
+        },
+        {
+          "doc": "",
+          "name": "AdminAlreadySet",
+          "value": 2006
+        },
+        {
+          "doc": "",
+          "name": "RoleNotHeld",
+          "value": 2007
+        },
+        {
+          "doc": "",
+          "name": "RoleIsEmpty",
+          "value": 2008
+        },
+        {
+          "doc": "",
+          "name": "TransferInProgress",
+          "value": 2009
+        },
+        {
+          "doc": "",
+          "name": "MaxRolesExceeded",
+          "value": 2010
+        }
+      ]
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "Event emitted when an admin transfer is completed.",
+      "lib": "",
+      "name": "AdminTransferCompleted",
+      "prefix_topics": [
+        "admin_transfer_completed"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "new_admin",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "previous_admin",
+          "type_": "address",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "Event emitted when an admin transfer is initiated.",
+      "lib": "",
+      "name": "AdminTransferInitiated",
+      "prefix_topics": [
+        "admin_transfer_initiated"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "current_admin",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "new_admin",
+          "type_": "address",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "live_until_ledger",
+          "type_": "u32",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "udt_union_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "OracleState",
+      "cases": [
+        {
+          "void_v0": {
+            "doc": "",
+            "name": "Valid"
+          }
+        },
+        {
+          "void_v0": {
+            "doc": "",
+            "name": "Stale"
+          }
+        },
+        {
+          "void_v0": {
+            "doc": "",
+            "name": "Paused"
+          }
+        }
+      ]
+    }
+  }
+]

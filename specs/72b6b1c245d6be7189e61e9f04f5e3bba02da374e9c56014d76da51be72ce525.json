@@ -1,0 +1,484 @@
+[
+  {
+    "udt_error_enum_v0": {
+      "doc": "Feed failures, coded 9000 to 9999. Codes are stable once assigned and\\nare never reused; a removed variant leaves its number retired.",
+      "lib": "",
+      "name": "FeedError",
+      "cases": [
+        {
+          "doc": "The constructor's `vault` does not answer `asset`, `share_token`,\\n`oracle`, `wind_down`, `governance` or `timelock_clock`.",
+          "name": "NotAVault",
+          "value": 9001
+        },
+        {
+          "doc": "No pending change has this id.",
+          "name": "ChangeNotFound",
+          "value": 9002
+        },
+        {
+          "doc": "The change's delay, plus any time the vault spent paused since, has\\nnot run yet.",
+          "name": "ChangeNotReady",
+          "value": 9003
+        },
+        {
+          "doc": "The vault is winding down, so no change may be proposed or applied.",
+          "name": "WindDownActive",
+          "value": 9004
+        },
+        {
+          "doc": "The vault is paused, which holds every timelocked change.",
+          "name": "VaultPaused",
+          "value": 9005
+        },
+        {
+          "doc": "The change's delay is shorter than the vault's notice now.",
+          "name": "DelayBelowNotice",
+          "value": 9006
+        },
+        {
+          "doc": "An upgrade already waits. Cancel it before proposing another.",
+          "name": "UpgradeAlreadyPending",
+          "value": 9007
+        },
+        {
+          "doc": "The vault names no governance, or cannot be read, so no change can\\nbe signed.",
+          "name": "NoGovernance",
+          "value": 9008
+        }
+      ]
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "ChangeApplied",
+      "prefix_topics": [
+        "change_applied"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "id",
+          "type_": "u32",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "change",
+          "type_": {
+            "udt": {
+              "name": "FeedChange"
+            }
+          },
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "ChangeProposed",
+      "prefix_topics": [
+        "change_proposed"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "id",
+          "type_": "u32",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "change",
+          "type_": {
+            "udt": {
+              "name": "FeedChange"
+            }
+          },
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "eta",
+          "type_": "u64",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "ChangeCancelled",
+      "prefix_topics": [
+        "change_cancelled"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "id",
+          "type_": "u32",
+          "location": "topic_list"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "udt_union_v0": {
+      "doc": "A privileged change that waits for the vault's timelock before it lands.\\nThe feed stores no admin, so the only change it ever proposes is its own\\nupgrade.",
+      "lib": "",
+      "name": "FeedChange",
+      "cases": [
+        {
+          "tuple_v0": {
+            "doc": "",
+            "name": "Upgrade",
+            "type_": [
+              {
+                "bytes_n": {
+                  "n": 32
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "FeedPendingChange",
+      "fields": [
+        {
+          "doc": "",
+          "name": "change",
+          "type_": {
+            "udt": {
+              "name": "FeedChange"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "eta",
+          "type_": "u64"
+        },
+        {
+          "doc": "",
+          "name": "id",
+          "type_": "u32"
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "The vault's deposit asset: every price is quoted in it. Fails the\\ncall if the vault cannot answer: SEP-40 gives `base` no way to say\\n\"unknown\", and a feed whose vault cannot name its own asset is\\nbroken.",
+      "name": "base",
+      "inputs": [],
+      "outputs": [
+        {
+          "udt": {
+            "name": "Asset"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "The price of `asset` at `timestamp`, with 14 decimals, if the\\nstanding report covered that second.\\n\\n# Arguments\\n\\n* `asset` - The share token or the vault's base asset.\\n* `timestamp` - Ledger seconds to price at; later than the current\\nledger time gives `None`.\\n\\n`None` when `asset` is neither, the vault is winding down, its oracle\\nis not `Valid`, `timestamp` is before `attested_at`, or any read\\nfails. The oracle stops reporting `Valid` once the report passes its\\nstored expiry, which a shorter `resolution` does not move.",
+      "name": "price",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "asset",
+          "type_": {
+            "udt": {
+              "name": "Asset"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "timestamp",
+          "type_": "u64"
+        }
+      ],
+      "outputs": [
+        {
+          "option": {
+            "value_type": {
+              "udt": {
+                "name": "PriceData"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "The vault this feed follows, bound once at construction.",
+      "name": "vault",
+      "inputs": [],
+      "outputs": [
+        {
+          "option": {
+            "value_type": "address"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "The vault's share token: the only asset this feed prices. Fails the\\ncall if the vault cannot answer, for the same reason as `base`, so\\nthe two never disagree.",
+      "name": "assets",
+      "inputs": [],
+      "outputs": [
+        {
+          "vec": {
+            "element_type": {
+              "udt": {
+                "name": "Asset"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Up to `records` most recent prices of `asset`, with 14 decimals,\\nnewest first. The feed keeps no history, so this is `lastprice` alone,\\nor `None` when `records` is `0`.\\n\\n# Arguments\\n\\n* `asset` - The share token or the vault's base asset.\\n* `records` - Prices requested; only `0` changes the answer.",
+      "name": "prices",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "asset",
+          "type_": {
+            "udt": {
+              "name": "Asset"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "records",
+          "type_": "u32"
+        }
+      ],
+      "outputs": [
+        {
+          "option": {
+            "value_type": {
+              "vec": {
+                "element_type": {
+                  "udt": {
+                    "name": "PriceData"
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Decimal places every price carries: always 14.",
+      "name": "decimals",
+      "inputs": [],
+      "outputs": [
+        "u32"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "The most recent price of `asset`, with 14 decimals, timestamped at\\nthe report's attestation time.\\n\\n# Arguments\\n\\n* `asset` - The share token or the vault's base asset.\\n\\n`None` when `asset` is neither, the vault is winding down, its oracle\\nis not `Valid`, or any read fails. A vault pause or a proposed\\nwind-down does not clear it.",
+      "name": "lastprice",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "asset",
+          "type_": {
+            "udt": {
+              "name": "Asset"
+            }
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "option": {
+            "value_type": {
+              "udt": {
+                "name": "PriceData"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "The vault's current oracle's `freshness_duration`: the longest life,\\nin seconds, of a report accepted under it. `0` when the vault or the\\noracle cannot be read, which a real oracle never reports; `u32::MAX`\\nwhen the window does not fit a `u32`. A caller must check for `0`\\nbefore dividing by this value.",
+      "name": "resolution",
+      "inputs": [],
+      "outputs": [
+        "u32"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Always `false`: setup closes inside the constructor, before the feed\\nanswers any other call.",
+      "name": "setup_open",
+      "inputs": [],
+      "outputs": [
+        "bool"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Lands a change whose delay has run.\\n\\n# Arguments\\n\\n* `id` - The id `propose_change` returned.\\n\\n# Errors\\n\\n* `ChangeNotFound` - No pending change has this id.\\n* `WindDownActive` - The vault is winding down.\\n* `VaultPaused` - The vault is paused.\\n* `DelayBelowNotice` - The change's delay is shorter than the vault's\\nnotice now.\\n* `ChangeNotReady` - The delay, plus any time the vault spent paused\\nsince, has not run.\\n* `NoGovernance` - The vault names no governance, or cannot be read.\\n* An `Upgrade` whose Wasm is not on the network fails the call.\\n\\n# Events\\n\\n* `ChangeApplied`\\n\\n# Authorization\\n\\nThe vault's current governance signs.",
+      "name": "apply_change",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "id",
+          "type_": "u32"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Creates the feed bound to `vault`, reading its views once so an\\naddress that cannot be followed is refused at deployment.\\n\\n# Arguments\\n\\n* `vault` - The vault this feed quotes. Must answer `asset`,\\n`share_token`, `oracle`, `wind_down`, `governance` and\\n`timelock_clock`.\\n\\n# Errors\\n\\n* `NotAVault` - `vault` fails any of those reads.\\n\\n# Authorization\\n\\nNone: it runs once, at deployment.",
+      "name": "__constructor",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "vault",
+          "type_": "address"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Drops a pending change.\\n\\n# Arguments\\n\\n* `id` - The id `propose_change` returned.\\n\\n# Errors\\n\\n* `ChangeNotFound` - No pending change has this id.\\n* `NoGovernance` - The vault names no governance, or cannot be read.\\n\\n# Events\\n\\n* `ChangeCancelled`\\n\\n# Authorization\\n\\nThe vault's current governance signs.",
+      "name": "cancel_change",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "id",
+          "type_": "u32"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Queues a change behind the vault's timelock and returns its id.\\n\\n# Arguments\\n\\n* `change` - An upgrade.\\n\\n# Errors\\n\\n* `WindDownActive` - The vault is winding down.\\n* `UpgradeAlreadyPending` - An upgrade already waits.\\n* `NoGovernance` - The vault names no governance, or cannot be read.\\n\\n# Events\\n\\n* `ChangeProposed`, with its `eta` in seconds; time the vault spends\\npaused from now on moves it later.\\n\\n# Authorization\\n\\nThe vault's current governance signs.",
+      "name": "propose_change",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "change",
+          "type_": {
+            "udt": {
+              "name": "FeedChange"
+            }
+          }
+        }
+      ],
+      "outputs": [
+        "u32"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Every change still waiting, with the time in seconds it may land on\\nthe vault's clock as it reads now.",
+      "name": "pending_changes",
+      "inputs": [],
+      "outputs": [
+        {
+          "vec": {
+            "element_type": {
+              "udt": {
+                "name": "FeedPendingChange"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "udt_union_v0": {
+      "doc": "An asset a feed quotes.",
+      "lib": "",
+      "name": "Asset",
+      "cases": [
+        {
+          "tuple_v0": {
+            "doc": "An asset issued on this network.",
+            "name": "Stellar",
+            "type_": [
+              "address"
+            ]
+          }
+        },
+        {
+          "tuple_v0": {
+            "doc": "An asset identified by symbol, not a Stellar contract.",
+            "name": "Other",
+            "type_": [
+              "symbol"
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "A price and the ledger time it was recorded.",
+      "lib": "",
+      "name": "PriceData",
+      "fields": [
+        {
+          "doc": "The price, scaled by the feed's `decimals`.",
+          "name": "price",
+          "type_": "i128"
+        },
+        {
+          "doc": "Ledger timestamp the price was recorded.",
+          "name": "timestamp",
+          "type_": "u64"
+        }
+      ]
+    }
+  }
+]
