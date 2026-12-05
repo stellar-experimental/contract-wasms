@@ -1,0 +1,710 @@
+[
+  {
+    "udt_union_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "RouterDataKey",
+      "cases": [
+        {
+          "void_v0": {
+            "doc": "",
+            "name": "Admin"
+          }
+        },
+        {
+          "void_v0": {
+            "doc": "",
+            "name": "Usdc"
+          }
+        },
+        {
+          "tuple_v0": {
+            "doc": "Price in USDC base units (7-dec stroops) per 1.0 whole stock token.\\nExample: $150.00/token -> 1_500_000_000 stroops.",
+            "name": "TokenPriceUsdc",
+            "type_": [
+              "address"
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "RouteExecuted",
+      "prefix_topics": [
+        "route_executed"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "token_out",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "recipient",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "amount_in",
+          "type_": "i128",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "amount_out",
+          "type_": "i128",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "RouterUpgraded",
+      "prefix_topics": [
+        "router_upgraded"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "new_wasm_hash",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          },
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "RouterRateUpdated",
+      "prefix_topics": [
+        "router_rate_updated"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "stock_token",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "price_usdc_stroops",
+          "type_": "i128",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "usdc",
+      "inputs": [],
+      "outputs": [
+        "address"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "admin",
+      "inputs": [],
+      "outputs": [
+        "address"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "SEP-49 gated upgrade.",
+      "name": "upgrade",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "new_wasm_hash",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "get_rate",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "stock_token",
+          "type_": "address"
+        }
+      ],
+      "outputs": [
+        {
+          "option": {
+            "value_type": "i128"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Configure on-chain quote price in USDC base units per 1 whole stock token (e.g., 150 * 10^7 for $150).",
+      "name": "set_rate",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "stock_token",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "price_usdc_stroops",
+          "type_": "i128"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "void",
+            "error_type": {
+              "udt": {
+                "name": "ParallaxError"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Admin-only inventory withdrawal for Testnet liquidity rebalancing.",
+      "name": "withdraw",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "token_addr",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "to",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "void",
+            "error_type": {
+              "udt": {
+                "name": "ParallaxError"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Atomic CAP-0058 constructor.",
+      "name": "__constructor",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "admin",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "usdc",
+          "type_": "address"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Implements `SwapRouterTrait::execute_route` invoked by `ParallaxBook::fill`.\\n- Buy path (`token_out != usdc`): `amount_in` is USDC base units -> delivers stock tokens to `recipient`.\\n- Sell path (`token_out == usdc`): `amount_in` is stock token units, `route_data` holds XDR-encoded `stock_token` Address -> delivers USDC to `recipient`.",
+      "name": "execute_route",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "token_out",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "amount_in",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "recipient",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "route_data",
+          "type_": "bytes"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "i128",
+            "error_type": {
+              "udt": {
+                "name": "ParallaxError"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Swap an input asset (such as native XLM SAC) into USDC at the configured `TokenPriceUsdc` rate.\\nAllows users starting with XLM to convert directly into USDC before calling `ParallaxCctpEntry`.",
+      "name": "swap_asset_to_usdc",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "user",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "asset_in",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "amount_in",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "min_usdc_out",
+          "type_": "i128"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "i128",
+            "error_type": {
+              "udt": {
+                "name": "ParallaxError"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "udt_enum_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "Side",
+      "cases": [
+        {
+          "doc": "",
+          "name": "Buy",
+          "value": 0
+        },
+        {
+          "doc": "",
+          "name": "Sell",
+          "value": 1
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "Order",
+      "fields": [
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "deadline",
+          "type_": "u64"
+        },
+        {
+          "doc": "",
+          "name": "id",
+          "type_": "u64"
+        },
+        {
+          "doc": "",
+          "name": "limit",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "owner",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "side",
+          "type_": {
+            "udt": {
+              "name": "Side"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "status",
+          "type_": {
+            "udt": {
+              "name": "OrderStatus"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "ticker_id",
+          "type_": "symbol"
+        },
+        {
+          "doc": "",
+          "name": "wrapper_mask",
+          "type_": "u32"
+        }
+      ]
+    }
+  },
+  {
+    "udt_enum_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "Issuer",
+      "cases": [
+        {
+          "doc": "",
+          "name": "BStocks",
+          "value": 0
+        },
+        {
+          "doc": "",
+          "name": "Ondo",
+          "value": 1
+        },
+        {
+          "doc": "",
+          "name": "XStocks",
+          "value": 2
+        },
+        {
+          "doc": "",
+          "name": "Benji",
+          "value": 3
+        },
+        {
+          "doc": "",
+          "name": "Custom",
+          "value": 4
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "Wrapper",
+      "fields": [
+        {
+          "doc": "",
+          "name": "active",
+          "type_": "bool"
+        },
+        {
+          "doc": "",
+          "name": "instant_only",
+          "type_": "bool"
+        },
+        {
+          "doc": "",
+          "name": "issuer",
+          "type_": {
+            "udt": {
+              "name": "Issuer"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "token",
+          "type_": "address"
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "FillArgs",
+      "fields": [
+        {
+          "doc": "",
+          "name": "order_id",
+          "type_": "u64"
+        },
+        {
+          "doc": "",
+          "name": "route_data",
+          "type_": "bytes"
+        },
+        {
+          "doc": "",
+          "name": "router",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "wrapper_idx",
+          "type_": "u32"
+        }
+      ]
+    }
+  },
+  {
+    "udt_union_v0": {
+      "doc": "SEP-40 Price Oracle asset identifier (compatible with Reflector & standard SEP-40 feeds).",
+      "lib": "",
+      "name": "OracleAsset",
+      "cases": [
+        {
+          "tuple_v0": {
+            "doc": "",
+            "name": "Stellar",
+            "type_": [
+              "address"
+            ]
+          }
+        },
+        {
+          "tuple_v0": {
+            "doc": "",
+            "name": "Other",
+            "type_": [
+              "symbol"
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "udt_enum_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "OrderStatus",
+      "cases": [
+        {
+          "doc": "",
+          "name": "Open",
+          "value": 0
+        },
+        {
+          "doc": "",
+          "name": "Filled",
+          "value": 1
+        },
+        {
+          "doc": "",
+          "name": "Cancelled",
+          "value": 2
+        }
+      ]
+    }
+  },
+  {
+    "udt_error_enum_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "ParallaxError",
+      "cases": [
+        {
+          "doc": "",
+          "name": "Paused",
+          "value": 1
+        },
+        {
+          "doc": "",
+          "name": "InvalidParams",
+          "value": 2
+        },
+        {
+          "doc": "",
+          "name": "NoWrappersForTicker",
+          "value": 3
+        },
+        {
+          "doc": "",
+          "name": "OrderNotFound",
+          "value": 4
+        },
+        {
+          "doc": "",
+          "name": "OrderNotOpen",
+          "value": 5
+        },
+        {
+          "doc": "",
+          "name": "OrderExpired",
+          "value": 6
+        },
+        {
+          "doc": "",
+          "name": "WrapperNotAllowed",
+          "value": 7
+        },
+        {
+          "doc": "",
+          "name": "IssuerNotPermitted",
+          "value": 8
+        },
+        {
+          "doc": "",
+          "name": "RouterNotAllowlisted",
+          "value": 9
+        },
+        {
+          "doc": "",
+          "name": "WrapperPaused",
+          "value": 10
+        },
+        {
+          "doc": "",
+          "name": "ShareFloorNotMet",
+          "value": 11
+        },
+        {
+          "doc": "",
+          "name": "SellFloorNotMet",
+          "value": 12
+        },
+        {
+          "doc": "",
+          "name": "BatchTooLarge",
+          "value": 13
+        },
+        {
+          "doc": "",
+          "name": "UnknownWrapper",
+          "value": 14
+        },
+        {
+          "doc": "",
+          "name": "TickerNotFound",
+          "value": 15
+        },
+        {
+          "doc": "",
+          "name": "IndexOutOfBounds",
+          "value": 16
+        },
+        {
+          "doc": "",
+          "name": "InvalidUnit",
+          "value": 17
+        },
+        {
+          "doc": "",
+          "name": "MathOverflow",
+          "value": 18
+        },
+        {
+          "doc": "",
+          "name": "OraclePriceMissing",
+          "value": 19
+        },
+        {
+          "doc": "",
+          "name": "OraclePriceStale",
+          "value": 20
+        },
+        {
+          "doc": "",
+          "name": "OraclePriceNonPositive",
+          "value": 21
+        },
+        {
+          "doc": "",
+          "name": "UnsupportedDecimals",
+          "value": 22
+        },
+        {
+          "doc": "",
+          "name": "ZeroTransferReceived",
+          "value": 23
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "SEP-40 PriceData returned by `lastprice`.",
+      "lib": "",
+      "name": "OraclePriceData",
+      "fields": [
+        {
+          "doc": "",
+          "name": "price",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "timestamp",
+          "type_": "u64"
+        }
+      ]
+    }
+  }
+]
