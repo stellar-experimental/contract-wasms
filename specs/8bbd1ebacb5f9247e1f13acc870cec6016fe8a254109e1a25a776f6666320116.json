@@ -1,0 +1,2313 @@
+[
+  {
+    "function_v0": {
+      "doc": "Close the contract (ACTIVE or PAUSED -> CLOSED).\\nSpec: Part II Section 5.11\\nAuthorization: ServiceOperator only\\n\\nOnly permitted once the deal is wound down: Class A and Class B must be\\nfully repaid (`payable_outstanding() == 0`) and Class C reduced to its\\n1-EMT residual (`payable_outstanding() <= class_c_residual`). This\\nmirrors the waterfall's own seniority gates (Steps 5/6) so the terminal\\ntransition cannot invert seniority: without the guard a premature close\\nwould flush the contract's entire EMT balance \\xe2\\x80\\x94 including the Class A\\ninterest reserve, which is held inside the contract balance and merely\\ntracked by a counter \\xe2\\x80\\x94 to the junior Class C holders, irreversibly.\\n\\nOn success it releases exactly the Class C residual (1 whole EMT,\\ncapped at the contract's EMT balance) pro-rata to Class C holders as\\nthe final redemption, then flips to the read-only CLOSED state.\\n\\nThe reserve must be empty first: CLOSED is terminal and every EMT-out\\npath rejects it, so a non-zero reserve at close would be frozen forever.\\n",
+      "name": "close",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "caller",
+          "type_": "address"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "void",
+            "error_type": {
+              "udt": {
+                "name": "WaterfallError"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Pause the contract (ACTIVE -> PAUSED).\\nSpec: Part II Section 5.11\\nAuthorization: ServiceOperator only",
+      "name": "pause",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "caller",
+          "type_": "address"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "void",
+            "error_type": {
+              "udt": {
+                "name": "WaterfallError"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Resume from paused state (PAUSED -> ACTIVE).\\nSpec: Part II Section 5.11\\nAuthorization: ServiceOperator only",
+      "name": "resume",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "caller",
+          "type_": "address"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "void",
+            "error_type": {
+              "udt": {
+                "name": "WaterfallError"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Approve the active manifest.\\nSpec: Part II Section 5.5\\n\\n`manifest_commitment` is the digest of the manifest the caller reviewed\\n(see `get_manifest_commitment`). It is a signed argument, so an approval\\nprepared for one submission cannot be replayed onto a replacement that\\nthe caller never saw.",
+      "name": "approve",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "caller",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "manifest_commitment",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": {
+              "udt": {
+                "name": "ApprovalStatus"
+              }
+            },
+            "error_type": {
+              "udt": {
+                "name": "WaterfallError"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Send XLM from the contract's own balance to each destination.\\nSpec: Appendix G, Section G.3\\n\\nThe contract is the sender: it must be pre-funded with XLM (a plain\\nXLM SAC transfer to the contract address). The caller only authorizes\\nthe call; its own XLM is never touched.\\nThe XLM SAC address is read from the stored configuration.\\n\\nAuthorization: ServiceOperator\\nState guard: Active or Paused\\nReturns the number of destinations paid.",
+      "name": "send_xlm",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "caller",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "destinations",
+          "type_": {
+            "vec": {
+              "element_type": "address"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "amount_per_destination",
+          "type_": "i128"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "u32",
+            "error_type": {
+              "udt": {
+                "name": "WaterfallError"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "The deployed `Configuration`.\\n\\n`Initialized` publishes the config once at construction, which is a\\npermanent record but only recoverable by scanning back to it. This is\\nthe queryable counterpart, and it reflects any quorum-applied\\n`ConfigChange` rather than the init-time snapshot.",
+      "name": "get_config",
+      "inputs": [],
+      "outputs": [
+        {
+          "udt": {
+            "name": "Configuration"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Get the contract version.\\nSpec: Part II Section 13.1",
+      "name": "get_version",
+      "inputs": [],
+      "outputs": [
+        "u32"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Top up the reserve account (pull pattern).\\nSpec: Part II Section 5.4.1\\nAuthorization: ServiceOperator + from.require_auth()",
+      "name": "fund_reserve",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "from",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "void",
+            "error_type": {
+              "udt": {
+                "name": "WaterfallError"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Get balance overview.\\nSpec: Part II Section 13.3\\nPhase 3: dropped `servicer_expenses_balance` field; `derived_collection`\\nformula simplified to `total - reserve` with the bucket gone.",
+      "name": "get_balances",
+      "inputs": [],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": {
+              "udt": {
+                "name": "BalanceOverview"
+              }
+            },
+            "error_type": {
+              "udt": {
+                "name": "WaterfallError"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Get the current manifest data (manifest hash, collection amount, interest params).\\nReturns NoActiveManifest if no manifest has been submitted.\\nPhase 3 added `amount_after_expenses` and `servicer_balance` so\\nobservers can see the manifest's full submission shape.",
+      "name": "get_manifest",
+      "inputs": [],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": {
+              "udt": {
+                "name": "ManifestInfo"
+              }
+            },
+            "error_type": {
+              "udt": {
+                "name": "WaterfallError"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Constructor \\xe2\\x80\\x94 deployment and initialization are atomic.\\nSpec: Part II Section 5.2\\n\\nRuns exactly once, inside the deploy transaction, and leaves the\\ncontract ACTIVE. There is no window in which a deployed waterfall sits\\nunconfigured, and no caller other than the deployer can choose `admin`,\\n`permission55`, the token addresses or the outgoing wallets. The host\\nrefuses externally-originated calls to `__`-prefixed functions, so this\\ncannot be re-invoked.\\n\\nSets up all configuration, tranche state, and transitions the contract\\nfrom SETUP to ACTIVE.\\n\\nValidation:\\n- Contract must not already be initialized\\n- Admin must authorize the call\\n- All token addresses must be non-duplicate\\n- Thresholds must be non-negative\\n- Interest rates must be reasonable (< 100_00 bps = 100%)\\n- Objection window must be > 0\\n- Initial tranche principals must be > 0\\n- Initial principal_outstanding must equal initial_principal\\n- Initial interest_outstanding must be 0 (fresh) or, when last_accrual_ts != 0\\n(migration), may be non-zero with int",
+      "name": "__constructor",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "admin",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "config",
+          "type_": {
+            "udt": {
+              "name": "Configuration"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "initial_tranches",
+          "type_": {
+            "udt": {
+              "name": "AllTrancheState"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "class_a_holders",
+          "type_": {
+            "vec": {
+              "element_type": "address"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "class_b_holders",
+          "type_": {
+            "vec": {
+              "element_type": "address"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "class_c_holders",
+          "type_": {
+            "vec": {
+              "element_type": "address"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "holder_payout_overrides",
+          "type_": {
+            "vec": {
+              "element_type": {
+                "tuple": {
+                  "value_types": [
+                    "address",
+                    "address"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "void",
+            "error_type": {
+              "udt": {
+                "name": "WaterfallError"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Execute one batch of the waterfall.\\nSpec: Part II Section 5.7\\n\\nAuthorization: BatchOperator only, on the quorum path and the timeout\\nfallback alike. With `batch_size = 1` each call makes exactly one EMT\\ntransfer; the gate stops anyone else from calling it several times in\\none transaction or bundling it with transfers of their own.\\n\\nBatch 0: validates preconditions, runs 7-step waterfall, stores execution\\nplan, then distributes to the first batch of investors.\\nBatch 1+: distributes to the next batch of investors.\\nFinal batch: marks waterfall complete, increments cycle_id.",
+      "name": "execute_batch",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "caller",
+          "type_": "address"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": {
+              "udt": {
+                "name": "BatchResult"
+              }
+            },
+            "error_type": {
+              "udt": {
+                "name": "WaterfallError"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Sweep tokens to `config.sweep_wallet`.\\nSpec: Part II Section 5.4.2 / design spec \\xc2\\xa74d.\\n\\nPhase 4 collapsed the prior `sweep` (Admin-only unilateral),\\n`propose_sweep` / `approve_sweep` / `cancel_sweep` (dual-approval\\npathway) into this single Service-Operator-only entry-point.\\n\\nNot gated on lifecycle. EMT left after `close()` must stay recoverable,\\nand a closed contract has no earmark left to protect: `close()` refuses\\nwhile the reserve counter is non-zero.\\n\\n`amount`: `None` sweeps everything sweepable; `Some(x)` sweeps exactly\\n`x`. A non-positive `x` is `InvalidAmount`; one above the sweepable\\ntotal is `SweepExceedsAvailable` \\xe2\\x80\\x94 refused rather than capped, so the\\ncaller always gets the amount it asked for or nothing.",
+      "name": "perform_sweep",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "caller",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "token_addr",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": {
+            "option": {
+              "value_type": "i128"
+            }
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "i128",
+            "error_type": {
+              "udt": {
+                "name": "WaterfallError"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Stop the active manifest.\\nSpec: Part II Section 5.5\\n\\n`manifest_commitment` binds the call to the submission the caller\\nintended to stop \\xe2\\x80\\x94 see `approve`.",
+      "name": "stop_manifest",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "caller",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "manifest_commitment",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "void",
+            "error_type": {
+              "udt": {
+                "name": "WaterfallError"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Get the contract's XLM balance (diagnostic).\\nSpec: Appendix G, Section G.3",
+      "name": "get_xlm_balance",
+      "inputs": [],
+      "outputs": [
+        "i128"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Submit a new manifest for the current cycle.\\nSpec: Part II Section 5.3\\n\\nInterest calculation is driven by calendar-month periods computed\\nfrom ledger timestamps \\xe2\\x80\\x94 no explicit days/year parameters needed.",
+      "name": "submit_manifest",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "caller",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "manifest_hash",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "collection_amount",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "amount_after_expenses",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "servicer_balance",
+          "type_": "i128"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "u32",
+            "error_type": {
+              "udt": {
+                "name": "WaterfallError"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Get all tranche states.\\nSpec: Part II Section 13.2",
+      "name": "get_all_tranches",
+      "inputs": [],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": {
+              "udt": {
+                "name": "AllTrancheState"
+              }
+            },
+            "error_type": {
+              "udt": {
+                "name": "WaterfallError"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Get contract info: version, lifecycle state, creation timestamp.\\nSpec: Part II Section 16.1",
+      "name": "get_contract_info",
+      "inputs": [],
+      "outputs": [
+        {
+          "udt": {
+            "name": "ContractInfo"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Get the next cycle ID.\\nSpec: Part II Section 13.1",
+      "name": "get_next_cycle_id",
+      "inputs": [],
+      "outputs": [
+        "u32"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Get the state of a specific tranche.\\nSpec: Part II Section 13.2",
+      "name": "get_tranche_state",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "tranche",
+          "type_": {
+            "udt": {
+              "name": "Tranche"
+            }
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": {
+              "udt": {
+                "name": "TrancheState"
+              }
+            },
+            "error_type": {
+              "udt": {
+                "name": "WaterfallError"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Get the current contract state.\\nSpec: Part II Section 13.1",
+      "name": "get_contract_state",
+      "inputs": [],
+      "outputs": [
+        {
+          "udt": {
+            "name": "LifecycleState"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Get the timestamp of the last completed waterfall execution.\\nReturns 0 if no waterfall has ever completed.",
+      "name": "get_last_execution",
+      "inputs": [],
+      "outputs": [
+        "u64"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Read the effective payout address for a holder.\\nReturns the override if one is set (seeded at `initialize` time or\\nrotated post-init via F-10's `ConfigChange::UpdatePayoutOverrides`),\\notherwise the holder's own address (default-identity fallback).\\nHolder self-service is not exposed \\xe2\\x80\\x94 quorum is the only rotation\\ngate.",
+      "name": "get_payout_address",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "holder",
+          "type_": "address"
+        }
+      ],
+      "outputs": [
+        "address"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Simulate the waterfall (read-only, no state changes).\\nPhase 2 Step 6: uses the same `effective_collection` logic as\\n`execute_batch` for sim-vs-execute parity:\\n- Quorum reached  \\xe2\\x86\\x92 `amount_after_expenses` (net)\\n- Timed out       \\xe2\\x86\\x92 `collection_amount` (gross)\\n- Else (pre-quorum, pre-deadline) \\xe2\\x86\\x92 `amount_after_expenses` (the\\nintended path; simulate is always callable and represents the\\nmost likely outcome).\\nSpec: Part II Section 5.6",
+      "name": "simulate_waterfall",
+      "inputs": [],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": {
+              "udt": {
+                "name": "SimulationResult"
+              }
+            },
+            "error_type": {
+              "udt": {
+                "name": "WaterfallError"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Get approval status for the current cycle.\\nSpec: Part II Section 13.4",
+      "name": "get_approval_status",
+      "inputs": [],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": {
+              "udt": {
+                "name": "ApprovalStatus"
+              }
+            },
+            "error_type": {
+              "udt": {
+                "name": "WaterfallError"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Cancel a pending configuration change.\\n\\nPhase 5 broadened auth to `{ServiceOperator, CoInvestorA, CoInvestorB}`\\n(single signer suffices, matching `manifest::stop`). A dual-role caller\\nvalidly satisfies \"any\" \\xe2\\x80\\x94 `cancel` doesn't dispatch by role, just\\nremoves the pending entry.\\n\\nSpec: Part II Section 5.8 / design spec \\xc2\\xa74e.",
+      "name": "cancel_config_change",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "caller",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "change_id",
+          "type_": "u32"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "void",
+            "error_type": {
+              "udt": {
+                "name": "WaterfallError"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Approve a pending configuration change.\\n\\nPhase 5 reshape: caller must hold `CoInvestorA` OR `CoInvestorB` (not\\nboth \\xe2\\x80\\x94 `AmbiguousRole` rejection mirrors `manifest::approve` from\\nPhase 2 Step 4). The matched role decides which side's approver Vec\\nreceives the caller. When the side just pushed-to reaches 2 AND the\\nother side already has \\xe2\\x89\\xa52 distinct approvers, the change applies and\\nthe pending is cleared atomically. Subsequent approvals beyond the\\nquorum threshold do not re-apply.\\n\\nSpec: Part II Section 5.8 / design spec \\xc2\\xa74e.",
+      "name": "approve_config_change",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "caller",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "change_id",
+          "type_": "u32"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "void",
+            "error_type": {
+              "udt": {
+                "name": "WaterfallError"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Propose a configuration change.\\n\\nValidate and store pending with empty CoA/CoB approver vecs, awaiting\\n`approve_config_change` quorum (2 CoA + 2 CoB). Returns `Ok(change_id)`.\\n\\nNo direct-apply route: every configuration change must clear the\\nCoA+CoB quorum. SO holds the proposal seat only.\\n\\nSpec: Part II Section 5.8 / design spec \\xc2\\xa74e.",
+      "name": "propose_config_change",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "caller",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "change",
+          "type_": {
+            "udt": {
+              "name": "ConfigChange"
+            }
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "u32",
+            "error_type": {
+              "udt": {
+                "name": "WaterfallError"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Withdraw from the reserve.\\nSpec: Part II Section 5.10",
+      "name": "withdraw_from_reserve",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "caller",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "void",
+            "error_type": {
+              "udt": {
+                "name": "WaterfallError"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Digest of the currently active manifest.\\n\\nCallers pass this back to `approve` / `stop_manifest` to bind their\\nauthorization to the submission they reviewed. It changes whenever any\\ncommitted field changes, and \\xe2\\x80\\x94 via the submission id \\xe2\\x80\\x94 whenever a\\nmanifest is replaced, even by a byte-identical one in the same cycle.",
+      "name": "get_manifest_commitment",
+      "inputs": [],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": {
+              "bytes_n": {
+                "n": 32
+              }
+            },
+            "error_type": {
+              "udt": {
+                "name": "WaterfallError"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "One EMT transfer the cycle will make, fixed on batch 0.",
+      "lib": "",
+      "name": "Payout",
+      "fields": [
+        {
+          "doc": "Always > 0 \\xe2\\x80\\x94 zero payouts are never planned.",
+          "name": "amount",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "kind",
+          "type_": {
+            "udt": {
+              "name": "PayoutKind"
+            }
+          }
+        },
+        {
+          "doc": "Resolved destination: the expense wallet, or the holder's payout override.",
+          "name": "recipient",
+          "type_": "address"
+        }
+      ]
+    }
+  },
+  {
+    "udt_union_v0": {
+      "doc": "Identifies a tranche (Class A, B, or C).",
+      "lib": "",
+      "name": "Tranche",
+      "cases": [
+        {
+          "void_v0": {
+            "doc": "",
+            "name": "ClassA"
+          }
+        },
+        {
+          "void_v0": {
+            "doc": "",
+            "name": "ClassB"
+          }
+        },
+        {
+          "void_v0": {
+            "doc": "",
+            "name": "ClassC"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "udt_union_v0": {
+      "doc": "Who a planned payout is for.",
+      "lib": "",
+      "name": "PayoutKind",
+      "cases": [
+        {
+          "void_v0": {
+            "doc": "The cycle's servicer expense payout (waterfall Step 2).",
+            "name": "ServicerExpense"
+          }
+        },
+        {
+          "tuple_v0": {
+            "doc": "An investor's pro-rata share: the holder and its tranche (0 = A, 1 = B, 2 = C).",
+            "name": "Investor",
+            "type_": [
+              "address",
+              "u32"
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "Result returned from execute_batch().\\nSpec: Part II Section 5.7",
+      "lib": "",
+      "name": "BatchResult",
+      "fields": [
+        {
+          "doc": "",
+          "name": "amount_distributed",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "batch_index",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "cycle_id",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "investors_paid",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "is_final_batch",
+          "type_": "bool"
+        },
+        {
+          "doc": "",
+          "name": "total_batches",
+          "type_": "u32"
+        }
+      ]
+    }
+  },
+  {
+    "udt_union_v0": {
+      "doc": "A configuration change that can be proposed.\\nSpec: Part II Section 4.7\\n\\n**F-9 (UpdateOutgoingWallets)**: rotate the three outflow sinks\\n(expense / withdrawal / sweep) via CoA+CoB quorum. Reverses F-4's\\nsymmetric immutability, but only via the quorum gate \\xe2\\x80\\x94 no\\nservice-operator-only setter, no holder self-service. Concrete-tuple\\nshape (no `Option`): the proposer enters current values explicitly\\nfor fields they don't want to change. (The contract exposes no\\npublic `get_config` view, so the CLI cannot auto-fill \\xe2\\x80\\x94 every call\\nis a full triple.) Soroban `#[contracttype]` rejects named\\nstruct-style variants, so the payload is encoded as a positional\\ntriple \\xe2\\x80\\x94 ordering is fixed at `(expense, withdrawal, sweep)`.",
+      "lib": "",
+      "name": "ConfigChange",
+      "cases": [
+        {
+          "tuple_v0": {
+            "doc": "",
+            "name": "UpdateThreshold",
+            "type_": [
+              {
+                "udt": {
+                  "name": "ThresholdType"
+                }
+              },
+              "i128"
+            ]
+          }
+        },
+        {
+          "tuple_v0": {
+            "doc": "",
+            "name": "UpdateInterestRate",
+            "type_": [
+              {
+                "udt": {
+                  "name": "Tranche"
+                }
+              },
+              "u32"
+            ]
+          }
+        },
+        {
+          "tuple_v0": {
+            "doc": "",
+            "name": "AdjustOutstanding",
+            "type_": [
+              {
+                "udt": {
+                  "name": "Tranche"
+                }
+              },
+              "i128"
+            ]
+          }
+        },
+        {
+          "tuple_v0": {
+            "doc": "",
+            "name": "UpdateApprovalTimeout",
+            "type_": [
+              "u64"
+            ]
+          }
+        },
+        {
+          "tuple_v0": {
+            "doc": "",
+            "name": "UpdateBatchSize",
+            "type_": [
+              "u32"
+            ]
+          }
+        },
+        {
+          "tuple_v0": {
+            "doc": "`(expense, withdrawal, sweep)` \\xe2\\x80\\x94 same address slots as `Configuration`.\\nValidated against the same reserved-address gate `initialize()` uses.",
+            "name": "UpdateOutgoingWallets",
+            "type_": [
+              "address",
+              "address",
+              "address"
+            ]
+          }
+        },
+        {
+          "tuple_v0": {
+            "doc": "F-10: set / change / clear per-holder payout overrides via CoA+CoB\\nquorum. Reverses F-7's init-only stance. Holder self-service remains\\ndisabled (no `set_payout_address` setter; quorum is the only gate).\\n\\n**Vec is `(holder, new_destination)` pairs.** A pair where\\n`new_destination == holder` clears the override for that holder\\n(mirrors init-time payout-time fallthrough where `payout == holder`\\nis equivalent to no override). One variant covers set / change / clear\\n\\xe2\\x80\\x94 no separate `Unset` variant. The apply arm removes storage entries\\nfor clear cases so auditors don't see stale `(H, H)` writes.\\n\\nValidation (single pass at propose):\\n* non-empty `Vec` (syntactically degenerate input rejected),\\n* no duplicate holder across the `Vec`,\\n* every holder appears in `HolderRegistry` (across A / B / C),\\n* `Vec.len() <= total holder count` (defensive upper bound).\\n\\nDestinations are **not** subject to the reserved-address gate \\xe2\\x80\\x94\\nmirrors init's deliberate asymmetry at `lib.rs::initialize` (frontend\\nhandles UX; spec: notes.m",
+            "name": "UpdatePayoutOverrides",
+            "type_": [
+              {
+                "vec": {
+                  "element_type": {
+                    "tuple": {
+                      "value_types": [
+                        "address",
+                        "address"
+                      ]
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "Returned by get_contract_info().\\nSpec: Part II Section 16.1",
+      "lib": "",
+      "name": "ContractInfo",
+      "fields": [
+        {
+          "doc": "Ledger timestamp when initialize() was called",
+          "name": "created_at",
+          "type_": "u64"
+        },
+        {
+          "doc": "Current lifecycle state (Setup / Active / Paused / Closed)",
+          "name": "lifecycle_state",
+          "type_": {
+            "udt": {
+              "name": "LifecycleState"
+            }
+          }
+        },
+        {
+          "doc": "Contract version (bumped on each code release)",
+          "name": "version",
+          "type_": "u32"
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "Returned by get_manifest(). Exposes the current manifest parameters.\\n\\nPhase 3 added `amount_after_expenses` and `servicer_balance` so external\\nobservers can see the manifest's full submission. Both are populated at\\nsubmit time (Phase 2 Step 1); `amount_after_expenses` drives the quorum\\npath's effective collection, and `servicer_balance` drives the Step 2\\npayout delta against `config.servicer_expenses_target`.",
+      "lib": "",
+      "name": "ManifestInfo",
+      "fields": [
+        {
+          "doc": "",
+          "name": "amount_after_expenses",
+          "type_": "i128"
+        },
+        {
+          "doc": "Also mirrored on `ApprovalStatus`; repeated here because it is one of\\nthe committed fields, and a reviewer needs all of them to recompute\\n`commitment` for themselves.",
+          "name": "approval_deadline",
+          "type_": "u64"
+        },
+        {
+          "doc": "",
+          "name": "collection_amount",
+          "type_": "i128"
+        },
+        {
+          "doc": "Digest an approver passes to `approve` / `stop_manifest`.\\n\\nReturned alongside the fields it commits to, so a reviewer can derive\\nit locally from what they checked and compare \\xe2\\x80\\x94 rather than taking the\\ncontract's word for which manifest a digest refers to. The seven\\ncommitted fields are exactly: `cycle_id`, `submission_id`,\\n`manifest_hash`, `collection_amount`, `amount_after_expenses`,\\n`servicer_balance`, `approval_deadline`.",
+          "name": "commitment",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "cycle_id",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "is_completed",
+          "type_": "bool"
+        },
+        {
+          "doc": "",
+          "name": "is_stopped",
+          "type_": "bool"
+        },
+        {
+          "doc": "",
+          "name": "manifest_hash",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "servicer_balance",
+          "type_": "i128"
+        },
+        {
+          "doc": "Unique id for this submission \\xe2\\x80\\x94 distinguishes a replacement from the\\nmanifest it replaced, which share a `cycle_id`.",
+          "name": "submission_id",
+          "type_": "u32"
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "Per-tranche financial state.\\nSpec: Part II Section 4.3\\n\\nCalendar-month accrual fields (last_accrual_ts, completed_period_interest,\\nperiod_accrual) implement the contractual requirement that Interest Periods\\nare calendar months (01.MM 00:00 \\xe2\\x86\\x92 01.(MM+1) 00:00).",
+      "lib": "",
+      "name": "TrancheState",
+      "fields": [
+        {
+          "doc": "Interest from fully completed calendar-month periods, not yet paid out.\\nOnly this portion is payable on a Payment Date.",
+          "name": "completed_period_interest",
+          "type_": "i128"
+        },
+        {
+          "doc": "Default Interest: +2 % p.a. on overdue amounts, from Due Date to payment.\\nSeparate from Base Interest (different time axis, different rate).",
+          "name": "default_interest_outstanding",
+          "type_": "i128"
+        },
+        {
+          "doc": "Starting amount (set at initialization, never changes)",
+          "name": "initial_principal",
+          "type_": "i128"
+        },
+        {
+          "doc": "Total accumulated unpaid interest (completed periods + partial current period).\\nNOTE: The compounding base is `principal_outstanding + completed_period_interest`,\\nNOT `principal_outstanding + interest_outstanding` (which includes period_accrual).",
+          "name": "interest_outstanding",
+          "type_": "i128"
+        },
+        {
+          "doc": "Annual interest rate in basis points (100 bps = 1%)",
+          "name": "interest_rate_bps",
+          "type_": "u32"
+        },
+        {
+          "doc": "Timestamp up to which interest has been accrued (exclusive).",
+          "name": "last_accrual_ts",
+          "type_": "u64"
+        },
+        {
+          "doc": "Timestamp up to which Default Interest has been accrued.",
+          "name": "last_default_accrual_ts",
+          "type_": "u64"
+        },
+        {
+          "doc": "Overdue buckets (due_date, amount) for per-period Default Interest accrual.\\nFIFO: when paying, we reduce the oldest bucket first.",
+          "name": "overdue_buckets",
+          "type_": {
+            "vec": {
+              "element_type": {
+                "udt": {
+                  "name": "OverdueBucket"
+                }
+              }
+            }
+          }
+        },
+        {
+          "doc": "Interest accrued in the current (incomplete) calendar-month period.\\nRolls into completed_period_interest when the month boundary is crossed.",
+          "name": "period_accrual",
+          "type_": "i128"
+        },
+        {
+          "doc": "Remaining principal balance.",
+          "name": "principal_outstanding",
+          "type_": "i128"
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "Contract configuration \\xe2\\x80\\x94 set at initialization, some fields adjustable.\\nSpec: Part II Section 4.1",
+      "lib": "",
+      "name": "Configuration",
+      "fields": [
+        {
+          "doc": "",
+          "name": "approval_timeout",
+          "type_": "u64"
+        },
+        {
+          "doc": "",
+          "name": "batch_size",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "class_a_default_threshold",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "class_a_interest_rate_bps",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "class_a_token",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "class_b_interest_rate_bps",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "class_b_token",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "class_c_interest_rate_bps",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "class_c_token",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "emt_decimals",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "emt_token",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "expense_wallet",
+          "type_": "address"
+        },
+        {
+          "doc": "Deploy-time record, not enforced on-chain \\xe2\\x80\\x94 nothing here reads it. It\\nrides along in the `Initialized` event, which publishes the whole\\n`Configuration`. Not enforced because the NIA sets a *per-class*\\nMaturity Date (Cond. 5(a)) that one scalar cannot hold, and because\\ninterest runs past maturity on unpaid amounts (Cond. 5(a), 4(a)(iii)).",
+          "name": "final_maturity_date",
+          "type_": "u64"
+        },
+        {
+          "doc": "",
+          "name": "permission55",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "permission_set_id",
+          "type_": "u64"
+        },
+        {
+          "doc": "",
+          "name": "reserve_target",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "servicer_expenses_target",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "sweep_wallet",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "withdrawal_wallet",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "xlm_token",
+          "type_": "address"
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "The cycle's payouts, computed on batch 0 and paid out by the batches.\\nSpec: Part II Section 6.1, Section 7\\n\\nEvery amount, balance and destination behind a payout is fixed here, in\\nthe same transaction that runs the waterfall. Batches run in separate\\ntransactions, so anything read live in a later batch could move in\\nbetween: a holder paid early could transfer tranche tokens to one not yet\\npaid (the same tokens paying out twice), or a mid-cycle override change\\ncould redirect a payment already committed to.\\n\\nEach batch pays `batch_size` consecutive entries of `payouts`. The list\\nholds only payouts with an amount \\xe2\\x80\\x94 the servicer expense first, then\\ninvestors in registry order \\xe2\\x80\\x94 so at `batch_size = 1` every batch makes\\nexactly one EMT transfer (a cycle with nothing to pay makes none).",
+      "lib": "",
+      "name": "ExecutionPlan",
+      "fields": [
+        {
+          "doc": "Batch size snapshotted at batch 0 \\xe2\\x80\\x94 ensures mid-cycle config changes\\ncannot shift the batch boundaries and cause skipped/duplicate payouts.",
+          "name": "batch_size",
+          "type_": "u32"
+        },
+        {
+          "doc": "Total for Class A holders: interest_paid (collection-first, reserve-backup per\\nNIA Cond. 6(a)(ix)/(x)) + principal (from collection).",
+          "name": "class_a_total",
+          "type_": "i128"
+        },
+        {
+          "doc": "Total for Class B holders: repayment (from collection)",
+          "name": "class_b_total",
+          "type_": "i128"
+        },
+        {
+          "doc": "Total for Class C holders: repayment + variable_return (from collection)",
+          "name": "class_c_total",
+          "type_": "i128"
+        },
+        {
+          "doc": "Number of Class A holders at execution start",
+          "name": "num_class_a",
+          "type_": "u32"
+        },
+        {
+          "doc": "Number of Class B holders at execution start",
+          "name": "num_class_b",
+          "type_": "u32"
+        },
+        {
+          "doc": "Number of Class C holders at execution start",
+          "name": "num_class_c",
+          "type_": "u32"
+        },
+        {
+          "doc": "The cycle's EMT transfers, in payment order.",
+          "name": "payouts",
+          "type_": {
+            "vec": {
+              "element_type": {
+                "udt": {
+                  "name": "Payout"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "One bucket of overdue base interest for Default Interest accrual.\\nFIFO: oldest (by due_date) is paid first.",
+      "lib": "",
+      "name": "OverdueBucket",
+      "fields": [
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "due_date",
+          "type_": "u64"
+        }
+      ]
+    }
+  },
+  {
+    "udt_union_v0": {
+      "doc": "What kind of threshold is being updated.\\n\\nPhase 3 dropped `ServicerExpenses`: with the internal expense bucket\\nremoved, the on-chain notion of an expense threshold disappears, and\\n`servicer_expenses_target` becomes a deal-time parameter set at\\n`initialize()` time and not adjustable post-init. If runtime mutability\\nis needed, the variant + matching apply arm get re-introduced.",
+      "lib": "",
+      "name": "ThresholdType",
+      "cases": [
+        {
+          "void_v0": {
+            "doc": "",
+            "name": "Reserve"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "udt_union_v0": {
+      "doc": "Waterfall-specific roles mapped to Permission55 IDs.\\nSpec: Part II Section 2.2, Appendix F Section F.4\\n\\nRole ID mapping:\\n- Admin = 1\\n- ServiceOperator = 10\\n- CoInvestorA = 20\\n- CoInvestorB = 21\\n- BatchOperator = 30 (the only role that may call execute_batch)\\n\\nCo-Investor variants added in Step 3. They are not yet referenced by any\\nauth check \\xe2\\x80\\x94 Phase 2 wires them into the manifest approval quorum flow,\\nPhase 5 wires them into config-change quorum.",
+      "lib": "",
+      "name": "WaterfallRole",
+      "cases": [
+        {
+          "void_v0": {
+            "doc": "",
+            "name": "Admin"
+          }
+        },
+        {
+          "void_v0": {
+            "doc": "",
+            "name": "ServiceOperator"
+          }
+        },
+        {
+          "void_v0": {
+            "doc": "",
+            "name": "CoInvestorA"
+          }
+        },
+        {
+          "void_v0": {
+            "doc": "",
+            "name": "CoInvestorB"
+          }
+        },
+        {
+          "void_v0": {
+            "doc": "",
+            "name": "BatchOperator"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "Returned by get_approval_status().\\nSpec: Part II Section 13.4",
+      "lib": "",
+      "name": "ApprovalStatus",
+      "fields": [
+        {
+          "doc": "Phase 9 \\xe2\\x80\\x94 computed at view time from approver counts. True when the\\nA-side has reached the \\xe2\\x89\\xa52 distinct-approver threshold. Saves\\noff-chain consumers from re-deriving quorum state from the raw Vec.\\nSame threshold as `dispatch_effective_collection` in `execute_batch`.",
+          "name": "a_quorum_reached",
+          "type_": "bool"
+        },
+        {
+          "doc": "Mirrors WaterfallState.approval_deadline (renamed from\\n`objection_window_end` in Step 5).",
+          "name": "approval_deadline",
+          "type_": "u64"
+        },
+        {
+          "doc": "Phase 9 \\xe2\\x80\\x94 computed at view time. True when the B-side has reached\\nthe \\xe2\\x89\\xa52 distinct-approver threshold.",
+          "name": "b_quorum_reached",
+          "type_": "bool"
+        },
+        {
+          "doc": "Mirrors WaterfallState.co_investor_a_approvers (Step 5 reshape).",
+          "name": "co_investor_a_approvers",
+          "type_": {
+            "vec": {
+              "element_type": "address"
+            }
+          }
+        },
+        {
+          "doc": "Mirrors WaterfallState.co_investor_b_approvers (Step 5 reshape;\\nalways empty until Phase 2 wires the CoB approval path).",
+          "name": "co_investor_b_approvers",
+          "type_": {
+            "vec": {
+              "element_type": "address"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "cycle_id",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "execution_started",
+          "type_": "bool"
+        },
+        {
+          "doc": "",
+          "name": "is_completed",
+          "type_": "bool"
+        },
+        {
+          "doc": "SHA-256 hash of the off-chain manifest document for this cycle.\\nLets frontends correlate approvals to a manifest without a second\\n`get_manifest()` call. Spec: \\xc2\\xa713.4.",
+          "name": "manifest_hash",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "next_batch",
+          "type_": "u32"
+        },
+        {
+          "doc": "Phase 9 \\xe2\\x80\\x94 computed at view time from `now > approval_deadline`.\\nStrict `>` matches `dispatch_effective_collection`'s timeout boundary.\\nOn the boundary (`now == approval_deadline`) approvals still land.",
+          "name": "timed_out",
+          "type_": "bool"
+        },
+        {
+          "doc": "",
+          "name": "total_batches",
+          "type_": "u32"
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "Holder lists per tranche, seeded at init and immutable thereafter.\\nSpec: Part II Section 4.6",
+      "lib": "",
+      "name": "HolderRegistry",
+      "fields": [
+        {
+          "doc": "",
+          "name": "class_a_holders",
+          "type_": {
+            "vec": {
+              "element_type": "address"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "class_b_holders",
+          "type_": {
+            "vec": {
+              "element_type": "address"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "class_c_holders",
+          "type_": {
+            "vec": {
+              "element_type": "address"
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "udt_union_v0": {
+      "doc": "Lifecycle states for the contract state machine.\\nSpec: Part II Section 3.3",
+      "lib": "",
+      "name": "LifecycleState",
+      "cases": [
+        {
+          "void_v0": {
+            "doc": "",
+            "name": "Setup"
+          }
+        },
+        {
+          "void_v0": {
+            "doc": "",
+            "name": "Active"
+          }
+        },
+        {
+          "void_v0": {
+            "doc": "",
+            "name": "Paused"
+          }
+        },
+        {
+          "void_v0": {
+            "doc": "",
+            "name": "Closed"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "Tracks the current waterfall cycle: manifest, approvals, batch progress.\\nSpec: Part II Section 4.4\\n\\nInterest calculation no longer uses days_since_last_payout / days_in_year.\\nThe contract computes interest from calendar-month periods using ledger\\ntimestamps and the accrual state stored in each TrancheState.",
+      "lib": "",
+      "name": "WaterfallState",
+      "fields": [
+        {
+          "doc": "Amount remaining after off-chain corporate-expense payment, supplied by\\nthe manifest. Used as `effective_collection` on the quorum path; the\\ntimeout-fallback path uses gross `collection_amount` instead.",
+          "name": "amount_after_expenses",
+          "type_": "i128"
+        },
+        {
+          "doc": "Approval timer expiry (was `objection_window_end`, renamed in Step 5).\\nStep 5 sets this when SO approves (carrying Step-2c semantics).\\nPhase 2 shifts the timing model: deadline becomes\\n`submit_ts + approval_timeout` per design spec \\xc2\\xa74b.",
+          "name": "approval_deadline",
+          "type_": "u64"
+        },
+        {
+          "doc": "Co-Investor A approvers (Vec<Address>, dedup'd by Phase 2).\\nStep 5 single-actor interim: SO's address is pushed here when SO calls\\n`approve()` (SO does not actually hold the CoInvestorA role \\xe2\\x80\\x94 the field\\nis repurposed for single-actor approval until Phase 2 reintroduces real\\nCo-Investor quorum).",
+          "name": "co_investor_a_approvers",
+          "type_": {
+            "vec": {
+              "element_type": "address"
+            }
+          }
+        },
+        {
+          "doc": "Co-Investor B approvers. Step 5 always empty; Phase 2 wires.",
+          "name": "co_investor_b_approvers",
+          "type_": {
+            "vec": {
+              "element_type": "address"
+            }
+          }
+        },
+        {
+          "doc": "EMT available for distribution this cycle.",
+          "name": "collection_amount",
+          "type_": "i128"
+        },
+        {
+          "doc": "EMT actually transferred to investors across this cycle's batches.\\nAccumulated per batch; reported as `WaterfallCompleted.total_distributed`.\\nExcludes dust left by pro-rata floor division, so it is what left the\\ncontract \\xe2\\x80\\x94 not what the plan intended to send.",
+          "name": "cycle_distributed",
+          "type_": "i128"
+        },
+        {
+          "doc": "Sequential cycle ID \\xe2\\x80\\x94 increments only on waterfall completion.",
+          "name": "cycle_id",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "execution_started",
+          "type_": "bool"
+        },
+        {
+          "doc": "",
+          "name": "is_completed",
+          "type_": "bool"
+        },
+        {
+          "doc": "",
+          "name": "is_stopped",
+          "type_": "bool"
+        },
+        {
+          "doc": "Hash of the off-chain expense manifest PDF.",
+          "name": "manifest_hash",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "next_batch",
+          "type_": "u32"
+        },
+        {
+          "doc": "Off-chain servicer expense balance at submit time, supplied by the\\nmanifest. Read by waterfall Step 2 to compute the expense delta:\\n`delta = max(0, config.servicer_expenses_target - servicer_balance)`.\\nThe contract pushes `min(delta, remaining)` to `config.expense_wallet`\\nduring Step 2.",
+          "name": "servicer_balance",
+          "type_": "i128"
+        },
+        {
+          "doc": "Globally unique, monotonically increasing id for this *submission*.\\n\\nDistinct from `cycle_id`: a stopped manifest does not complete its\\ncycle, so its replacement reuses the same `cycle_id`. The submission id\\nkeeps the manifest commitment distinct across replacements even when\\nevery other field is identical.",
+          "name": "submission_id",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "total_batches",
+          "type_": "u32"
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "All three tranches bundled together.\\nSpec: Part II Section 4.3",
+      "lib": "",
+      "name": "AllTrancheState",
+      "fields": [
+        {
+          "doc": "",
+          "name": "class_a",
+          "type_": {
+            "udt": {
+              "name": "TrancheState"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "class_b",
+          "type_": {
+            "udt": {
+              "name": "TrancheState"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "class_c",
+          "type_": {
+            "udt": {
+              "name": "TrancheState"
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "Returned by get_balances().\\nSpec: Part II Section 13.3\\n\\nPhase 3 dropped `servicer_expenses_balance`: the internal expense bucket\\nis gone, so there's no balance to report. `servicer_expenses_target`\\nstays as a config-mirror so callers can see the deal-time expense cap.",
+      "lib": "",
+      "name": "BalanceOverview",
+      "fields": [
+        {
+          "doc": "",
+          "name": "derived_collection",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "reserve_balance",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "reserve_target",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "servicer_expenses_target",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "total_emt",
+          "type_": "i128"
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "Full simulation output \\xe2\\x80\\x94 dry-run of the waterfall.\\nSpec: Part II Section 5.6",
+      "lib": "",
+      "name": "SimulationResult",
+      "fields": [
+        {
+          "doc": "",
+          "name": "class_a_interest",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "class_a_principal",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "class_b_interest_paid",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "class_b_principal_paid",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "class_c_interest_paid",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "class_c_principal_paid",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "class_c_variable_return",
+          "type_": "i128"
+        },
+        {
+          "doc": "Per-investor distributions",
+          "name": "distributions",
+          "type_": {
+            "vec": {
+              "element_type": {
+                "udt": {
+                  "name": "InvestorDistribution"
+                }
+              }
+            }
+          }
+        },
+        {
+          "doc": "Phase 3: amount paid externally to `config.expense_wallet` during\\nwaterfall Step 2 (was `expenses_topup`, the internal-bucket top-up\\namount, before Phase 3 removed the bucket).",
+          "name": "expenses_payout",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "projected_class_a_outstanding",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "projected_class_b_outstanding",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "projected_class_c_outstanding",
+          "type_": "i128"
+        },
+        {
+          "doc": "Projected end states (combined total = principal + interest).\\nPhase 3 dropped `projected_expenses` \\xe2\\x80\\x94 no internal bucket to project.",
+          "name": "projected_reserve",
+          "type_": "i128"
+        },
+        {
+          "doc": "Step-by-step breakdown",
+          "name": "reserve_topup",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "total_distributed",
+          "type_": "i128"
+        },
+        {
+          "doc": "G2 tranche summary: per-tranche before/after breakdown for banking reports.",
+          "name": "tranche_summary_a",
+          "type_": {
+            "udt": {
+              "name": "TrancheCycleSummary"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "tranche_summary_b",
+          "type_": {
+            "udt": {
+              "name": "TrancheCycleSummary"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "tranche_summary_c",
+          "type_": {
+            "udt": {
+              "name": "TrancheCycleSummary"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "variable_return_triggered",
+          "type_": "bool"
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "Tracks a proposed configuration change awaiting Co-Investor A+B quorum.\\n\\nEvery config change routes through this struct \\xe2\\x80\\x94 SO proposes, CoA+CoB\\nquorum applies (2 distinct approvers per side). No direct-apply path\\nexists. Per-side approver `Vec<Address>` mirrors Phase 2 Step 4's\\n`WaterfallState` shape.\\n\\nSpec: Part II Section 4.7 / design spec \\xc2\\xa74e.",
+      "lib": "",
+      "name": "PendingConfigChange",
+      "fields": [
+        {
+          "doc": "",
+          "name": "change",
+          "type_": {
+            "udt": {
+              "name": "ConfigChange"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "change_id",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "co_investor_a_approvers",
+          "type_": {
+            "vec": {
+              "element_type": "address"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "co_investor_b_approvers",
+          "type_": {
+            "vec": {
+              "element_type": "address"
+            }
+          }
+        },
+        {
+          "doc": "Set at propose time; currently unread by approve/apply (Phase 5\\nchose no quorum deadline \\xe2\\x80\\x94 pendings sit until quorum or cancel).\\nReserved for an audit-deadline addition if reviewers ask for one.",
+          "name": "proposed_at",
+          "type_": "u64"
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "G2: Per-tranche cycle summary \\xe2\\x80\\x94 banking-report style before/after breakdown.",
+      "lib": "",
+      "name": "TrancheCycleSummary",
+      "fields": [
+        {
+          "doc": "",
+          "name": "initial_principal",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "interest_after",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "interest_before",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "interest_paid",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "principal_after",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "principal_before",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "principal_paid",
+          "type_": "i128"
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "A single investor's projected payout from the simulation.",
+      "lib": "",
+      "name": "InvestorDistribution",
+      "fields": [
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "investor",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "tranche",
+          "type_": {
+            "udt": {
+              "name": "Tranche"
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "udt_error_enum_v0": {
+      "doc": "Standardized error codes for debugging and UI display.\\n\\nRanges:\\n- 1xx: State errors\\n- 2xx: Authorization errors\\n- 3xx: Approval errors\\n- 4xx: Execution errors\\n- 5xx: Registry errors\\n- 6xx: Configuration errors\\n- 7xx: Token errors\\n- 8xx: Hook errors (retired in audit-prep \\xe2\\x80\\x94 slots reserved)\\n- 9xx: Sweep errors (new \\xe2\\x80\\x94 not in original spec)",
+      "lib": "",
+      "name": "WaterfallError",
+      "cases": [
+        {
+          "doc": "Contract is not in the required lifecycle state for this operation.",
+          "name": "InvalidState",
+          "value": 100
+        },
+        {
+          "doc": "Contract is paused \\xe2\\x80\\x94 most operations are blocked.",
+          "name": "ContractPaused",
+          "value": 101
+        },
+        {
+          "doc": "Contract is closed \\xe2\\x80\\x94 no further operations permitted.",
+          "name": "ContractClosed",
+          "value": 102
+        },
+        {
+          "doc": "The requested state transition is not valid (e.g. SETUP -> PAUSED).",
+          "name": "InvalidStateTransition",
+          "value": 103
+        },
+        {
+          "doc": "`close()` was invoked before the deal was wound down. The terminal\\ntransition to CLOSED is only permitted once the waterfall would no\\nlonger pay any tranche: Class A and Class B `payable_outstanding()`\\nmust both be `0` and Class C must be reduced to its 1-EMT residual\\n(`class_c.payable_outstanding() <= class_c_residual(emt_decimals)`).\\nGuards the seniority invariant at end-of-life \\xe2\\x80\\x94 without it a premature\\nclose would release the contract's EMT balance (including the Class A\\ninterest reserve) to the junior Class C holders, ahead of the senior\\ntranches, in an irreversible state.",
+          "name": "TranchesNotSettled",
+          "value": 105
+        },
+        {
+          "doc": "`close()` was invoked while the reserve balance is still non-zero.\\nCLOSED is terminal and every EMT-out path (`withdraw_from_reserve`,\\n`perform_sweep`, the waterfall) rejects the CLOSED state, so any reserve\\nleft in the contract at close would be frozen permanently. The reserve\\nmust be drained via `withdraw_from_reserve` before the deal can close.",
+          "name": "ReserveNotEmpty",
+          "value": 106
+        },
+        {
+          "doc": "Caller is not authorized for this operation.",
+          "name": "Unauthorized",
+          "value": 200
+        },
+        {
+          "doc": "Caller does not have the required Permission55 role.",
+          "name": "MissingRole",
+          "value": 201
+        },
+        {
+          "doc": "Approver is not valid (e.g. same role trying to approve twice).",
+          "name": "InvalidApprover",
+          "value": 202
+        },
+        {
+          "doc": "Caller holds multiple mutually-exclusive roles where dispatch requires\\na unique side. Currently raised by manifest::approve when the caller\\nholds both CoInvestorA and CoInvestorB tokens \\xe2\\x80\\x94 silent dispatch to one\\nside would leave the other side's quorum contribution silently uncounted.",
+          "name": "AmbiguousRole",
+          "value": 203
+        },
+        {
+          "doc": "Required approvals have not been given.",
+          "name": "NotApproved",
+          "value": 300
+        },
+        {
+          "doc": "This role has already approved.",
+          "name": "AlreadyApproved",
+          "value": 301
+        },
+        {
+          "doc": "Raised by `approve()` when `now > approval_deadline`. The quorum\\nwindow has elapsed; approvals can no longer land. See `manifest.rs`\\nfor the strict-`>` boundary check.",
+          "name": "ApprovalExpired",
+          "value": 302
+        },
+        {
+          "doc": "Objection window has not elapsed yet.\\n**Retired by Phase 2 Step 6** \\xe2\\x80\\x94 production-unreachable. The\\npre-deadline + no-quorum path now returns `NotApproved` instead. Slot\\npreserved for code-stability (data_structures.rs error-code pinning\\ntest still references it). Phase 9 polish may delete or repurpose this\\nvariant; do not silently re-use the slot before then.",
+          "name": "ObjectionWindowActive",
+          "value": 303
+        },
+        {
+          "doc": "A quorum has already been reached on the relevant side. Raised by\\n`approve()` once the caller's CoInvestor side has \\xe2\\x89\\xa52 distinct\\napprovers, and by `stop_manifest()` when a CoInvestor tries to stop a\\nside whose quorum is already locked in.",
+          "name": "QuorumAlreadyReached",
+          "value": 304
+        },
+        {
+          "doc": "The objection / approval window has expired. Raised by\\n`stop_manifest()` when the ServiceOperator tries to stop after\\n`approval_deadline`. The timeout fallback in `execute_batch` is the\\nonly legitimate post-deadline path.",
+          "name": "ApprovalWindowClosed",
+          "value": 305
+        },
+        {
+          "doc": "The manifest commitment supplied by the caller does not match the\\nmanifest currently active on-chain. Raised by `approve` and\\n`stop_manifest` when a signed authorization prepared for one manifest\\nwould otherwise land on a replacement submission.",
+          "name": "ManifestMismatch",
+          "value": 306
+        },
+        {
+          "doc": "A waterfall execution is already in progress.",
+          "name": "WaterfallInProgress",
+          "value": 400
+        },
+        {
+          "doc": "No waterfall execution is in progress.",
+          "name": "WaterfallNotInProgress",
+          "value": 401
+        },
+        {
+          "doc": "The waterfall for this cycle is already complete.",
+          "name": "WaterfallAlreadyComplete",
+          "value": 404
+        },
+        {
+          "doc": "The manifest has been stopped.",
+          "name": "ManifestStopped",
+          "value": 405
+        },
+        {
+          "doc": "No active manifest exists.",
+          "name": "NoActiveManifest",
+          "value": 406
+        },
+        {
+          "doc": "A manifest is already active \\xe2\\x80\\x94 stop or complete it first.",
+          "name": "ManifestAlreadyActive",
+          "value": 407
+        },
+        {
+          "doc": "The holder registry is incomplete (missing holders for a tranche).\\n\\nPhase 6: the holder registry is always seeded\\nthe registry at init, so the registered `None` branch in\\n`distribution.rs` is unreachable on the legitimate code path. The\\nguard is retained as defense-in-depth for storage-rent eviction or\\nmigration-bug scenarios that could leave the entry missing. Exercised\\nby `tests::batch::test_execute_batch_registry_incomplete_storage_corruption`\\nwhich forces the branch via `env.as_contract` storage removal.",
+          "name": "RegistryIncomplete",
+          "value": 500
+        },
+        {
+          "doc": "The specified holder was not found in the registry.\\n\\nPhase 6: TRULY UNREACHABLE post-Phase-6. The only raise site was\\n`remove_holder`, deleted in Phase 6. No surviving code path raises\\nthis variant; no test exercises it. Discriminant slot 501 stays\\nreserved purely for ABI stability \\xe2\\x80\\x94 a deployed contract returning\\nerror-code 501 to an off-chain consumer that pattern-matches on the\\ninteger would silently shift meaning if the slot were reassigned.\\nMirrors the Phase-4 9xx reservation precedent.",
+          "name": "HolderNotFound",
+          "value": 501
+        },
+        {
+          "doc": "The holder already exists in the registry.\\n\\nPhase 6: TRULY UNREACHABLE post-Phase-6. The only raise site was\\n`add_holder`, deleted in Phase 6. Same reservation rationale as\\n`HolderNotFound = 501` above.",
+          "name": "HolderAlreadyExists",
+          "value": 502
+        },
+        {
+          "doc": "A tranche holder list exceeds `MAX_HOLDERS_PER_CLASS` at `initialize()`.\\nThe cap bounds the un-batched `close()` residual loop and the batch-0\\nbalance/recipient snapshot to a single-transaction budget (STRIDE DoS.4).\\nHolder lists are init-only, so this is the sole enforcement point.",
+          "name": "TooManyHolders",
+          "value": 503
+        },
+        {
+          "doc": "A tranche holder list contains the same address more than once at\\n`initialize()`. Each entry in a list is read as an independent position:\\n`distribution::snapshot_balances` adds the address's balance to the\\ntranche denominator once per entry and the payout walk pays it once per entry,\\nso a repeat inflates that holder's pro-rata share at the expense of the\\nrest of the tranche. Scoped per list \\xe2\\x80\\x94 the same investor may hold a\\nposition in more than one class, and cross-class repeats are legitimate.\\nHolder lists are init-only, so this is the sole enforcement point.",
+          "name": "DuplicateHolder",
+          "value": 504
+        },
+        {
+          "doc": "A tranche has positive `initial_principal` but an empty holder list at\\n`initialize()`. `distribution::sum_balances` would return 0 for that\\ntranche, flooring every share to 0 so nothing transfers \\xe2\\x80\\x94 while\\n`class_*_paid` still reports the full tranche total, accounting the\\nfunds as distributed while they sit in the contract. Holder lists are\\ninit-only, so this is the sole enforcement point: the state is\\nunrecoverable once created.",
+          "name": "EmptyHolderList",
+          "value": 505
+        },
+        {
+          "doc": "The configuration is invalid.",
+          "name": "InvalidConfiguration",
+          "value": 600
+        },
+        {
+          "doc": "The threshold value is invalid.",
+          "name": "InvalidThreshold",
+          "value": 601
+        },
+        {
+          "doc": "The interest rate is invalid.",
+          "name": "InvalidInterestRate",
+          "value": 602
+        },
+        {
+          "doc": "An address is invalid (e.g. zero address).",
+          "name": "InvalidAddress",
+          "value": 603
+        },
+        {
+          "doc": "A pending config change already exists.",
+          "name": "ConfigChangePending",
+          "value": 604
+        },
+        {
+          "doc": "No pending config change to approve/cancel.",
+          "name": "NoConfigChangePending",
+          "value": 605
+        },
+        {
+          "doc": "Invalid amount (e.g. zero or negative where positive required).",
+          "name": "InvalidAmount",
+          "value": 607
+        },
+        {
+          "doc": "Insufficient balance for the operation.",
+          "name": "InsufficientBalance",
+          "value": 700
+        },
+        {
+          "doc": "Token transfer failed.",
+          "name": "TransferFailed",
+          "value": 701
+        },
+        {
+          "doc": "Invalid token address.",
+          "name": "InvalidTokenAddress",
+          "value": 702
+        },
+        {
+          "doc": "Derived collection is less than manifest collection amount.",
+          "name": "InsufficientCollection",
+          "value": 703
+        },
+        {
+          "doc": "Nothing to sweep (zero sweepable balance).",
+          "name": "NothingToSweep",
+          "value": 903
+        },
+        {
+          "doc": "A partial sweep asked for more than is sweepable. For EMT the ceiling\\nis `balance - reserve_balance`, so this is what keeps a partial sweep\\nout of the reserve.",
+          "name": "SweepExceedsAvailable",
+          "value": 904
+        }
+      ]
+    }
+  },
+  {
+    "udt_union_v0": {
+      "doc": "All keys used in contract storage.",
+      "lib": "",
+      "name": "DataKey",
+      "cases": [
+        {
+          "void_v0": {
+            "doc": "Admin address (set at initialization)",
+            "name": "Admin"
+          }
+        },
+        {
+          "void_v0": {
+            "doc": "Contract configuration (instance storage)",
+            "name": "Config"
+          }
+        },
+        {
+          "void_v0": {
+            "doc": "Current lifecycle state (instance storage)",
+            "name": "Lifecycle"
+          }
+        },
+        {
+          "void_v0": {
+            "doc": "Reserve balance tracking (persistent)",
+            "name": "ReserveBalance"
+          }
+        },
+        {
+          "void_v0": {
+            "doc": "All tranche states (persistent)",
+            "name": "TrancheState"
+          }
+        },
+        {
+          "void_v0": {
+            "doc": "Current waterfall/manifest state (persistent)",
+            "name": "WaterfallState"
+          }
+        },
+        {
+          "void_v0": {
+            "doc": "Holder registry for ManualRegistry mode (persistent)",
+            "name": "HolderRegistry"
+          }
+        },
+        {
+          "void_v0": {
+            "doc": "Pending configuration change (persistent)",
+            "name": "PendingConfigChange"
+          }
+        },
+        {
+          "void_v0": {
+            "doc": "Execution plan (per-tranche amounts, stored between batches)",
+            "name": "ExecutionPlan"
+          }
+        },
+        {
+          "void_v0": {
+            "doc": "Next config change ID counter (persistent)",
+            "name": "NextChangeId"
+          }
+        },
+        {
+          "void_v0": {
+            "doc": "Next cycle ID counter (persistent)",
+            "name": "NextCycleId"
+          }
+        },
+        {
+          "void_v0": {
+            "doc": "Next manifest submission ID counter (persistent)",
+            "name": "NextSubmissionId"
+          }
+        },
+        {
+          "void_v0": {
+            "doc": "Last waterfall execution timestamp (persistent)",
+            "name": "LastWaterfallExecution"
+          }
+        },
+        {
+          "void_v0": {
+            "doc": "Contract creation timestamp (instance)",
+            "name": "CreatedAt"
+          }
+        },
+        {
+          "tuple_v0": {
+            "doc": "Per-holder payout-address override (persistent, sparse).\\nSeeded at `initialize()` from `holder_payout_overrides`. Phase 7 added a\\nruntime self-service setter; Phase 12 F-7 then removed the runtime\\nsetters, so this entry is now **init-only**. `distribution.rs` reads\\nthe value at payout time via `storage::get_payout_override`.",
+            "name": "PayoutOverride",
+            "type_": [
+              "address"
+            ]
+          }
+        }
+      ]
+    }
+  }
+]

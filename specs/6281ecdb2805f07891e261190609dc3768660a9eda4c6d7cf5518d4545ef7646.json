@@ -1,0 +1,1301 @@
+[
+  {
+    "udt_union_v0": {
+      "doc": "One step of a batch. Except for `Call` and `Upgrade`, each is a function\\nof the OpenZeppelin library with the same arguments.",
+      "lib": "",
+      "name": "Op",
+      "cases": [
+        {
+          "tuple_v0": {
+            "doc": "Creates a rule: context type, name, expiry ledger, signers, and\\npolicies with their install parameters. Result: the new rule's id.",
+            "name": "AddRule",
+            "type_": [
+              {
+                "udt": {
+                  "name": "ContextRuleType"
+                }
+              },
+              "string",
+              {
+                "option": {
+                  "value_type": "u32"
+                }
+              },
+              {
+                "vec": {
+                  "element_type": {
+                    "udt": {
+                      "name": "Signer"
+                    }
+                  }
+                }
+              },
+              {
+                "map": {
+                  "key_type": "address",
+                  "value_type": "val"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "tuple_v0": {
+            "doc": "Removes the rule with this id.",
+            "name": "RemoveRule",
+            "type_": [
+              "u32"
+            ]
+          }
+        },
+        {
+          "tuple_v0": {
+            "doc": "Adds a signer to a rule: rule id, signer. Result: the signer's id.",
+            "name": "AddSigner",
+            "type_": [
+              "u32",
+              {
+                "udt": {
+                  "name": "Signer"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "tuple_v0": {
+            "doc": "Removes a signer from a rule: rule id, signer id.",
+            "name": "RemoveSigner",
+            "type_": [
+              "u32",
+              "u32"
+            ]
+          }
+        },
+        {
+          "tuple_v0": {
+            "doc": "Adds policies to a rule: rule id, policies with their install\\nparameters. They are installed in the order of their addresses.\\nResult: their ids, in that order.",
+            "name": "AddPolicies",
+            "type_": [
+              "u32",
+              {
+                "map": {
+                  "key_type": "address",
+                  "value_type": "val"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "tuple_v0": {
+            "doc": "Removes a policy from a rule: rule id, policy id.",
+            "name": "RemovePolicy",
+            "type_": [
+              "u32",
+              "u32"
+            ]
+          }
+        },
+        {
+          "tuple_v0": {
+            "doc": "Renames a rule: rule id, new name.",
+            "name": "RenameRule",
+            "type_": [
+              "u32",
+              "string"
+            ]
+          }
+        },
+        {
+          "tuple_v0": {
+            "doc": "Sets or clears the ledger a rule expires at: rule id, expiry.",
+            "name": "SetValidUntil",
+            "type_": [
+              "u32",
+              {
+                "option": {
+                  "value_type": "u32"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "tuple_v0": {
+            "doc": "Calls another contract as this account: contract, function,\\narguments. Result: what the function returned. The contract sees this\\naccount as its direct caller, and that is the only authorization it\\ngets: contracts it calls in turn do not. It cannot call back into\\nthis account. In a batch, the contract may not be a policy of the\\nkeeper.",
+            "name": "Call",
+            "type_": [
+              "address",
+              "symbol",
+              {
+                "vec": {
+                  "element_type": "val"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "tuple_v0": {
+            "doc": "Replaces this account's code with the uploaded code of this hash.\\nThe rest of the batch still runs the old code. The new code answers\\nthe next call to the account, and none can arrive before the batch\\nhas finished. Not allowed in the constructor.",
+            "name": "Upgrade",
+            "type_": [
+              {
+                "bytes_n": {
+                  "n": 32
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "One page of [`ManateeAccount::get_context_rules`].",
+      "lib": "",
+      "name": "RulePage",
+      "fields": [
+        {
+          "doc": "One more than the highest id ever given to a rule. Ids are never\\nreused, so a removed rule leaves a gap.",
+          "name": "end_id",
+          "type_": "u32"
+        },
+        {
+          "doc": "The id to continue from. Equal to `end_id` when there is no more.",
+          "name": "next_id",
+          "type_": "u32"
+        },
+        {
+          "doc": "The rules found among the ids this call looked at, by ascending id.",
+          "name": "rules",
+          "type_": {
+            "vec": {
+              "element_type": {
+                "udt": {
+                  "name": "ContextRule"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "udt_error_enum_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "AccountError",
+      "cases": [
+        {
+          "doc": "More than [`MAX_OPS`] operations.",
+          "name": "TooManyOps",
+          "value": 4000
+        },
+        {
+          "doc": "The keeper is not a `Default` rule without expiry.",
+          "name": "KeeperNotPermanent",
+          "value": 4001
+        },
+        {
+          "doc": "The batch was signed with a rule other than its keeper.",
+          "name": "KeeperNotSigner",
+          "value": 4002
+        },
+        {
+          "doc": "An operation would remove the keeper or change its signers, policies\\nor expiry.",
+          "name": "KeeperProtected",
+          "value": 4003
+        },
+        {
+          "doc": "The keeper is gone or not the same after the batch as before it.",
+          "name": "KeeperChanged",
+          "value": 4004
+        },
+        {
+          "doc": "A call to this account was authorized together with other calls.",
+          "name": "SelfCallNotAlone",
+          "value": 4005
+        },
+        {
+          "doc": "The account was asked to authorize a call to itself that is not\\n`batch(ops, keeper_rule_id)`.",
+          "name": "SelfCallUnknown",
+          "value": 4006
+        },
+        {
+          "doc": "A `Call` operation targets this account.",
+          "name": "CallToSelf",
+          "value": 4007
+        },
+        {
+          "doc": "The constructor left no `Default` rule without expiry.",
+          "name": "NoPermanentRule",
+          "value": 4008
+        },
+        {
+          "doc": "An `Upgrade` operation in the constructor.",
+          "name": "UpgradeInConstructor",
+          "value": 4009
+        },
+        {
+          "doc": "A `Call` operation targets a policy of the keeper.",
+          "name": "KeeperPolicyCall",
+          "value": 4010
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Runs `ops` in order and returns one result per operation (see\\n[`Op`]; void where an operation has none). If any operation fails,\\nnone takes effect.\\n\\nRequires this account's authorization, given through rule\\n`keeper_rule_id` and for this call alone. The keeper must be a\\n`Default` rule without expiry. `ops` may rename it and nothing else.\\nAn empty `ops` changes nothing and is a way to prove a rule can sign.\\n\\n# Errors\\n\\n* [`AccountError::TooManyOps`] - more than [`MAX_OPS`] operations.\\n* [`AccountError::KeeperNotPermanent`] - the keeper is not a\\n`Default` rule without expiry.\\n* [`AccountError::KeeperProtected`] - an operation targets the\\nkeeper.\\n* [`AccountError::KeeperPolicyCall`] - a `Call` targets a policy of\\nthe keeper.\\n* [`AccountError::KeeperChanged`] - the keeper is gone or differs\\nafterwards.\\n* [`AccountError::CallToSelf`] - a `Call` targets this account.\\n* Any error of an operation.\\n\\nAuthorization fails with [`AccountError::KeeperNotSigner`],\\n[`AccountError::SelfCallNotAlone`] or\\n[`AccountError::SelfCall",
+      "name": "batch",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "ops",
+          "type_": {
+            "vec": {
+              "element_type": {
+                "udt": {
+                  "name": "Op"
+                }
+              }
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "keeper_rule_id",
+          "type_": "u32"
+        }
+      ],
+      "outputs": [
+        {
+          "vec": {
+            "element_type": "val"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Returns [`VERSION`], a constant in this account's code. It tells\\nwallets and tools which interface to expect. It says nothing about\\nwhether the code can be trusted: only the code's hash does.",
+      "name": "version",
+      "inputs": [],
+      "outputs": [
+        "u32"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Returns the 32 bytes a signer signs for `preimage`: the SHA-256 hash\\nof its XDR encoding. Lets a client check the digest it computed.",
+      "name": "auth_digest",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "preimage",
+          "type_": {
+            "udt": {
+              "name": "AuthDigestPreimage"
+            }
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "bytes_n": {
+            "n": 32
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Called by the host when something requires this account's\\nauthorization. Runs the OpenZeppelin check: every context is\\nvalidated against the rule chosen for it, with that rule's signers\\nand policies.\\n\\nThen, if a context is a call to this account:\\n\\n- it must be the only context ([`AccountError::SelfCallNotAlone`]);\\n- it must be `batch(ops, keeper_rule_id)`\\n([`AccountError::SelfCallUnknown`]);\\n- the rule chosen for it must be `keeper_rule_id`\\n([`AccountError::KeeperNotSigner`]);\\n- that rule must be a `Default` rule without expiry\\n([`AccountError::KeeperNotPermanent`]).\\n\\nA successful check also keeps the account's own ledger entry alive,\\nsee [`keep_alive`].",
+      "name": "__check_auth",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "signature_payload",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "signatures",
+          "type_": {
+            "udt": {
+              "name": "AuthPayload"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "auth_contexts",
+          "type_": {
+            "vec": {
+              "element_type": {
+                "udt": {
+                  "name": "Context"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "void",
+            "error_type": {
+              "udt": {
+                "name": "SmartAccountError"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Creates the account by running `ops`, as [`Self::batch`] does but\\nwithout a keeper: nobody has signed yet. Instead, when all operations\\nhave run, at least one `Default` rule without expiry must exist.\\nWhether anyone can sign with that rule is for the creator to check.\\n\\n# Errors\\n\\n* [`AccountError::TooManyOps`] - more than [`MAX_OPS`] operations.\\n* [`AccountError::NoPermanentRule`] - no `Default` rule without\\nexpiry is left.\\n* [`AccountError::UpgradeInConstructor`] - `ops` has an `Upgrade`.\\n* [`AccountError::CallToSelf`] - a `Call` targets this account.\\n* Any error of an operation.",
+      "name": "__constructor",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "ops",
+          "type_": {
+            "vec": {
+              "element_type": {
+                "udt": {
+                  "name": "Op"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Returns the id of a policy that is part of at least one rule.\\n\\n# Errors\\n\\n* [`SmartAccountError::PolicyNotFound`] - no rule has this policy.",
+      "name": "get_policy_id",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "policy",
+          "type_": "address"
+        }
+      ],
+      "outputs": [
+        "u32"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Returns the id of a signer that is part of at least one rule.\\n\\n# Errors\\n\\n* [`SmartAccountError::SignerNotFound`] - no rule has this signer.",
+      "name": "get_signer_id",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "signer",
+          "type_": {
+            "udt": {
+              "name": "Signer"
+            }
+          }
+        }
+      ],
+      "outputs": [
+        "u32"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Returns the rule with this id.\\n\\n# Errors\\n\\n* [`SmartAccountError::ContextRuleNotFound`] - no such rule.",
+      "name": "get_context_rule",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "context_rule_id",
+          "type_": "u32"
+        }
+      ],
+      "outputs": [
+        {
+          "udt": {
+            "name": "ContextRule"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Returns the rules whose ids are in `start_id..start_id + limit`, and\\nwhere to continue. `limit` is brought into `1..=MAX_PAGE`, see\\n[`MAX_PAGE`]. To read every rule, start at 0 and repeat from `next_id`\\nuntil it equals `end_id`.",
+      "name": "get_context_rules",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "start_id",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "limit",
+          "type_": "u32"
+        }
+      ],
+      "outputs": [
+        {
+          "udt": {
+            "name": "RulePage"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Returns how many rules the account has, expired ones included.",
+      "name": "get_context_rules_count",
+      "inputs": [],
+      "outputs": [
+        "u32"
+      ]
+    }
+  },
+  {
+    "udt_union_v0": {
+      "doc": "Contract executable used for creating a new contract and used in\\n`CreateContractHostFnContext`.",
+      "lib": "",
+      "name": "ContractExecutable",
+      "cases": [
+        {
+          "tuple_v0": {
+            "doc": "Executable specified by the contract instance as a specific Wasm contract code entry identified by its Wasm sha256 hash.",
+            "name": "Wasm",
+            "type_": [
+              {
+                "bytes_n": {
+                  "n": 32
+                }
+              }
+            ]
+          }
+        },
+        {
+          "tuple_v0": {
+            "doc": "Executable reference via a persistent storage entry owned by this contract or another contract.",
+            "name": "ExternalRef",
+            "type_": [
+              {
+                "udt": {
+                  "name": "ContractExecutableRef"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "Executable referenced via a persistent storage entry owned by a contract,\\neither this contract or another contract.\\n\\nThe persistent storage entry owned by the `owner` has the `tag` as its key.",
+      "lib": "",
+      "name": "ContractExecutableRef",
+      "fields": [
+        {
+          "doc": "",
+          "name": "owner",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "tag",
+          "type_": "string"
+        }
+      ]
+    }
+  },
+  {
+    "udt_union_v0": {
+      "doc": "Context of a single authorized call performed by an address.\\n\\nCustom account contracts that implement `__check_auth` special function\\nreceive a list of `Context` values corresponding to all the calls that\\nneed to be authorized.",
+      "lib": "",
+      "name": "Context",
+      "cases": [
+        {
+          "tuple_v0": {
+            "doc": "Contract invocation.",
+            "name": "Contract",
+            "type_": [
+              {
+                "udt": {
+                  "name": "ContractContext"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "tuple_v0": {
+            "doc": "Contract that has a constructor with no arguments is created.",
+            "name": "CreateContractHostFn",
+            "type_": [
+              {
+                "udt": {
+                  "name": "CreateContractHostFnContext"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "tuple_v0": {
+            "doc": "Contract that has a constructor with 1 or more arguments is created.",
+            "name": "CreateContractWithCtorHostFn",
+            "type_": [
+              {
+                "udt": {
+                  "name": "CreateContractWithConstructorHostFnContext"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "Authorization context of a single contract call.\\n\\nThis struct corresponds to a `require_auth_for_args` call for an address\\nfrom `contract` function with `fn_name` name and `args` arguments.",
+      "lib": "",
+      "name": "ContractContext",
+      "fields": [
+        {
+          "doc": "",
+          "name": "args",
+          "type_": {
+            "vec": {
+              "element_type": "val"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "contract",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "fn_name",
+          "type_": "symbol"
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "Authorization context for `create_contract` host function that creates a\\nnew contract on behalf of authorizer address.",
+      "lib": "",
+      "name": "CreateContractHostFnContext",
+      "fields": [
+        {
+          "doc": "",
+          "name": "executable",
+          "type_": {
+            "udt": {
+              "name": "ContractExecutable"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "salt",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "Authorization context for `create_contract` host function that creates a\\nnew contract on behalf of authorizer address.\\nThis is the same as `CreateContractHostFnContext`, but also has\\ncontract constructor arguments.",
+      "lib": "",
+      "name": "CreateContractWithConstructorHostFnContext",
+      "fields": [
+        {
+          "doc": "",
+          "name": "constructor_args",
+          "type_": {
+            "vec": {
+              "element_type": "val"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "executable",
+          "type_": {
+            "udt": {
+              "name": "ContractExecutable"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "salt",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "Event emitted when a policy is added to a context rule.",
+      "lib": "",
+      "name": "PolicyAdded",
+      "prefix_topics": [
+        "policy_added"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "context_rule_id",
+          "type_": "u32",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "policy_id",
+          "type_": "u32",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "Event emitted when a signer is added to a context rule.",
+      "lib": "",
+      "name": "SignerAdded",
+      "prefix_topics": [
+        "signer_added"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "context_rule_id",
+          "type_": "u32",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "signer_id",
+          "type_": "u32",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "Event emitted when a policy is removed from a context rule.",
+      "lib": "",
+      "name": "PolicyRemoved",
+      "prefix_topics": [
+        "policy_removed"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "context_rule_id",
+          "type_": "u32",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "policy_id",
+          "type_": "u32",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "Event emitted when a signer is removed from a context rule.",
+      "lib": "",
+      "name": "SignerRemoved",
+      "prefix_topics": [
+        "signer_removed"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "context_rule_id",
+          "type_": "u32",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "signer_id",
+          "type_": "u32",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "Event emitted when a context rule is added.",
+      "lib": "",
+      "name": "ContextRuleAdded",
+      "prefix_topics": [
+        "context_rule_added"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "context_rule_id",
+          "type_": "u32",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "name",
+          "type_": "string",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "context_type",
+          "type_": {
+            "udt": {
+              "name": "ContextRuleType"
+            }
+          },
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "valid_until",
+          "type_": {
+            "option": {
+              "value_type": "u32"
+            }
+          },
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "signer_ids",
+          "type_": {
+            "vec": {
+              "element_type": "u32"
+            }
+          },
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "policy_ids",
+          "type_": {
+            "vec": {
+              "element_type": "u32"
+            }
+          },
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "Event emitted when a policy is registered in the global registry.",
+      "lib": "",
+      "name": "PolicyRegistered",
+      "prefix_topics": [
+        "policy_registered"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "policy_id",
+          "type_": "u32",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "policy",
+          "type_": "address",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "Event emitted when a signer is registered in the global registry.",
+      "lib": "",
+      "name": "SignerRegistered",
+      "prefix_topics": [
+        "signer_registered"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "signer_id",
+          "type_": "u32",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "signer",
+          "type_": {
+            "udt": {
+              "name": "Signer"
+            }
+          },
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "udt_error_enum_v0": {
+      "doc": "Error codes for smart account operations.",
+      "lib": "",
+      "name": "SmartAccountError",
+      "cases": [
+        {
+          "doc": "The specified context rule does not exist.",
+          "name": "ContextRuleNotFound",
+          "value": 3000
+        },
+        {
+          "doc": "The provided context cannot be validated against any rule.",
+          "name": "UnvalidatedContext",
+          "value": 3002
+        },
+        {
+          "doc": "External signature verification failed.",
+          "name": "ExternalVerificationFailed",
+          "value": 3003
+        },
+        {
+          "doc": "Context rule must have at least one signer or policy.",
+          "name": "NoSignersAndPolicies",
+          "value": 3004
+        },
+        {
+          "doc": "The valid_until timestamp is in the past.",
+          "name": "PastValidUntil",
+          "value": 3005
+        },
+        {
+          "doc": "The specified signer was not found.",
+          "name": "SignerNotFound",
+          "value": 3006
+        },
+        {
+          "doc": "The signer already exists in the context rule.",
+          "name": "DuplicateSigner",
+          "value": 3007
+        },
+        {
+          "doc": "The specified policy was not found.",
+          "name": "PolicyNotFound",
+          "value": 3008
+        },
+        {
+          "doc": "The policy already exists in the context rule.",
+          "name": "DuplicatePolicy",
+          "value": 3009
+        },
+        {
+          "doc": "Too many signers in the context rule.",
+          "name": "TooManySigners",
+          "value": 3010
+        },
+        {
+          "doc": "Too many policies in the context rule.",
+          "name": "TooManyPolicies",
+          "value": 3011
+        },
+        {
+          "doc": "An internal ID counter (context rule, signer, or policy) has reached\\nits maximum value (`u32::MAX`) and cannot be incremented further.",
+          "name": "MathOverflow",
+          "value": 3012
+        },
+        {
+          "doc": "External signer key data exceeds the maximum allowed size.",
+          "name": "KeyDataTooLarge",
+          "value": 3013
+        },
+        {
+          "doc": "context_rule_ids length does not match auth_contexts length.",
+          "name": "ContextRuleIdsLengthMismatch",
+          "value": 3014
+        },
+        {
+          "doc": "Context rule name exceeds the maximum allowed length.",
+          "name": "NameTooLong",
+          "value": 3015
+        },
+        {
+          "doc": "A signer in `AuthPayload` is not part of any selected context rule.",
+          "name": "UnauthorizedSigner",
+          "value": 3016
+        },
+        {
+          "doc": "A delegated signer's address is the contract of a context being\\nauthorized.",
+          "name": "DelegatedSignerIsContextContract",
+          "value": 3017
+        },
+        {
+          "doc": "A delegated signer's address is the smart account itself.",
+          "name": "SelfDelegatedSigner",
+          "value": 3018
+        }
+      ]
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "Event emitted when a context rule is removed.",
+      "lib": "",
+      "name": "ContextRuleRemoved",
+      "prefix_topics": [
+        "context_rule_removed"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "context_rule_id",
+          "type_": "u32",
+          "location": "topic_list"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "Event emitted when a policy is deregistered from the global registry.",
+      "lib": "",
+      "name": "PolicyDeregistered",
+      "prefix_topics": [
+        "policy_deregistered"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "policy_id",
+          "type_": "u32",
+          "location": "topic_list"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "Event emitted when a signer is deregistered from the global registry.",
+      "lib": "",
+      "name": "SignerDeregistered",
+      "prefix_topics": [
+        "signer_deregistered"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "signer_id",
+          "type_": "u32",
+          "location": "topic_list"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "Event emitted when a context rule name or valid_until are updated.",
+      "lib": "",
+      "name": "ContextRuleMetaUpdated",
+      "prefix_topics": [
+        "context_rule_meta_updated"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "context_rule_id",
+          "type_": "u32",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "name",
+          "type_": "string",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "valid_until",
+          "type_": {
+            "option": {
+              "value_type": "u32"
+            }
+          },
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "udt_union_v0": {
+      "doc": "Represents different types of signers in the smart account system.",
+      "lib": "",
+      "name": "Signer",
+      "cases": [
+        {
+          "tuple_v0": {
+            "doc": "A delegated signer, any contract or account address, authenticated\\nthrough `require_auth_for_args((preimage,))`. Transaction simulation\\ndoes not return this nested authorization entry, because the call\\nhappens inside `__check_auth`. Clients add it manually: an entry for\\nthe delegated address whose root invocation is `__check_auth` on the\\nsmart account with the [`AuthDigestPreimage`] as its single argument.\\nSee `src/smart_account/test/auth_entries.rs` for a reference\\nconstruction.\\n\\nThe address must not be an account that delegates its authentication\\nback to this smart account, unless it is an account that authenticates\\nthrough [`do_check_auth`]; this signer can otherwise be authorized\\nwithout any signature. See [`validate_no_delegated_context_contract`].",
+            "name": "Delegated",
+            "type_": [
+              "address"
+            ]
+          }
+        },
+        {
+          "tuple_v0": {
+            "doc": "An external signer with custom verification logic.\\nContains the verifier contract address and the public key data.",
+            "name": "External",
+            "type_": [
+              "address",
+              "bytes"
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "The authorization payload passed to `__check_auth`, bundling cryptographic\\nproofs with context rule selection.\\n\\nThis struct carries two distinct pieces of information that are both\\nrequired for authorization but cannot be derived from each other:\\n\\n- `signers` maps each [`Signer`] to its raw signature bytes, providing\\ncryptographic proof that the signer actually signed the transaction\\npayload. A context rule stores which signer *identities* are authorized\\n(via `signer_ids`), but the rule does not contain the signatures\\nthemselves \\xe2\\x80\\x94 those must be supplied here.\\n\\n- `context_rule_ids` tells the system which rule to validate for each auth\\ncontext. Because multiple rules can exist for the same context type, the\\ncaller must explicitly select one per context rather than relying on\\nauto-discovery. Each entry is aligned by index with the `auth_contexts`\\npassed to `__check_auth`.\\n\\nThe length of `context_rule_ids` must equal the number of auth contexts;\\na mismatch is rejected with\\n[`SmartAccountError::ContextRuleIdsLen",
+      "lib": "",
+      "name": "AuthPayload",
+      "fields": [
+        {
+          "doc": "Per-context rule IDs, aligned by index with `auth_contexts`.",
+          "name": "context_rule_ids",
+          "type_": {
+            "vec": {
+              "element_type": "u32"
+            }
+          }
+        },
+        {
+          "doc": "Signature data mapped to each signer.",
+          "name": "signers",
+          "type_": {
+            "map": {
+              "key_type": {
+                "udt": {
+                  "name": "Signer"
+                }
+              },
+              "value_type": "bytes"
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "A complete context rule defining authorization requirements.",
+      "lib": "",
+      "name": "ContextRule",
+      "fields": [
+        {
+          "doc": "The type of context this rule applies to.",
+          "name": "context_type",
+          "type_": {
+            "udt": {
+              "name": "ContextRuleType"
+            }
+          }
+        },
+        {
+          "doc": "Unique identifier for the context rule.",
+          "name": "id",
+          "type_": "u32"
+        },
+        {
+          "doc": "Human-readable name for the context rule.",
+          "name": "name",
+          "type_": "string"
+        },
+        {
+          "doc": "List of policy contracts that must be satisfied.",
+          "name": "policies",
+          "type_": {
+            "vec": {
+              "element_type": "address"
+            }
+          }
+        },
+        {
+          "doc": "Global registry IDs for each policy, positionally aligned with\\n`policies`.",
+          "name": "policy_ids",
+          "type_": {
+            "vec": {
+              "element_type": "u32"
+            }
+          }
+        },
+        {
+          "doc": "Global registry IDs for each signer, positionally aligned with\\n`signers`.",
+          "name": "signer_ids",
+          "type_": {
+            "vec": {
+              "element_type": "u32"
+            }
+          }
+        },
+        {
+          "doc": "List of signers authorized by this rule.",
+          "name": "signers",
+          "type_": {
+            "vec": {
+              "element_type": {
+                "udt": {
+                  "name": "Signer"
+                }
+              }
+            }
+          }
+        },
+        {
+          "doc": "Optional expiration ledger sequence for the rule.",
+          "name": "valid_until",
+          "type_": {
+            "option": {
+              "value_type": "u32"
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "udt_union_v0": {
+      "doc": "Types of contexts that can be authorized by smart account rules.",
+      "lib": "",
+      "name": "ContextRuleType",
+      "cases": [
+        {
+          "void_v0": {
+            "doc": "Default rules that can authorize any context.",
+            "name": "Default"
+          }
+        },
+        {
+          "tuple_v0": {
+            "doc": "Rules specific to calling a particular contract.",
+            "name": "CallContract",
+            "type_": [
+              "address"
+            ]
+          }
+        },
+        {
+          "tuple_v0": {
+            "doc": "Rules specific to creating a contract with a particular WASM hash.",
+            "name": "CreateContract",
+            "type_": [
+              {
+                "bytes_n": {
+                  "n": 32
+                }
+              }
+            ]
+          }
+        },
+        {
+          "tuple_v0": {
+            "doc": "Rules specific to creating a contract from the executable reference that\\n`owner` stores under `tag`.",
+            "name": "CreateContractExternalRef",
+            "type_": [
+              "address",
+              "string"
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "The structured message that every signer commits to in `__check_auth`.\\n\\n[`Signer::External`] signers sign [`AuthDigestPreimage::digest`], the\\nSHA-256 hash of this struct's XDR encoding. [`Signer::Delegated`] signers\\nauthorize the struct itself through `require_auth_for_args`.",
+      "lib": "",
+      "name": "AuthDigestPreimage",
+      "fields": [
+        {
+          "doc": "The smart account performing the authorization check.",
+          "name": "account",
+          "type_": "address"
+        },
+        {
+          "doc": "Per-context rule IDs, aligned by index with `auth_contexts`.",
+          "name": "context_rule_ids",
+          "type_": {
+            "vec": {
+              "element_type": "u32"
+            }
+          }
+        },
+        {
+          "doc": "The 32-byte payload provided by the host to `__check_auth`.",
+          "name": "signature_payload",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        }
+      ]
+    }
+  }
+]
