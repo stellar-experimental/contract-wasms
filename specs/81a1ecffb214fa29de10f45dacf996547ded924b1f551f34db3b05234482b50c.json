@@ -1,0 +1,1428 @@
+[
+  {
+    "udt_error_enum_v0": {
+      "doc": "Codes start at 101 so they never coincide with the USDC Stellar Asset\\nContract's own error codes, which propagate through calls into this\\ncontract: a refusal can always be attributed to the contract that made it.",
+      "lib": "",
+      "name": "Error",
+      "cases": [
+        {
+          "doc": "",
+          "name": "InvalidLimits",
+          "value": 101
+        },
+        {
+          "doc": "",
+          "name": "Paused",
+          "value": 102
+        },
+        {
+          "doc": "",
+          "name": "InvalidAmount",
+          "value": 103
+        },
+        {
+          "doc": "",
+          "name": "BelowMinimumDeposit",
+          "value": 104
+        },
+        {
+          "doc": "",
+          "name": "DepositAlreadyProcessed",
+          "value": 105
+        },
+        {
+          "doc": "",
+          "name": "UnknownAccount",
+          "value": 107
+        },
+        {
+          "doc": "",
+          "name": "InsufficientBalance",
+          "value": 108
+        },
+        {
+          "doc": "",
+          "name": "ChargeAboveLimit",
+          "value": 109
+        },
+        {
+          "doc": "",
+          "name": "DuplicateCharge",
+          "value": 110
+        },
+        {
+          "doc": "",
+          "name": "ChargeExpired",
+          "value": 111
+        },
+        {
+          "doc": "",
+          "name": "EmptyBatch",
+          "value": 112
+        },
+        {
+          "doc": "",
+          "name": "BatchTooLarge",
+          "value": 113
+        },
+        {
+          "doc": "",
+          "name": "WithdrawalAlreadyProcessed",
+          "value": 114
+        },
+        {
+          "doc": "",
+          "name": "InsufficientRevenue",
+          "value": 115
+        },
+        {
+          "doc": "",
+          "name": "Overflow",
+          "value": 116
+        },
+        {
+          "doc": "Two roles would share one address, or a rotation names the current\\nholder of the role.",
+          "name": "DuplicateRole",
+          "value": 117
+        },
+        {
+          "doc": "A charge's last ledger is further ahead than `MAX_CHARGE_WINDOW`.",
+          "name": "ChargeWindowTooLong",
+          "value": 118
+        },
+        {
+          "doc": "The charge would take the account or the seller past a daily limit.",
+          "name": "ChargeAboveDailyLimit",
+          "value": 119
+        },
+        {
+          "doc": "A mandate's amount, period, number of periods or last ledger is not\\nusable.",
+          "name": "InvalidMandate",
+          "value": 120
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "One charge: the account owner, the seller's identifier for the charge,\\nthe amount, and the last ledger in which it may be settled.",
+      "lib": "",
+      "name": "Charge",
+      "fields": [
+        {
+          "doc": "",
+          "name": "0",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "1",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "2",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "3",
+          "type_": "u32"
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "Config",
+      "fields": [
+        {
+          "doc": "",
+          "name": "admin",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "limits",
+          "type_": {
+            "udt": {
+              "name": "Limits"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "operator",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "paused",
+          "type_": "bool"
+        },
+        {
+          "doc": "",
+          "name": "seller",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "treasury",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "usdc",
+          "type_": "address"
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "Limits",
+      "fields": [
+        {
+          "doc": "Largest accepted single charge, in USDC base units.",
+          "name": "max_charge",
+          "type_": "i128"
+        },
+        {
+          "doc": "Smallest accepted deposit, in USDC base units (7 decimals).",
+          "name": "min_deposit",
+          "type_": "i128"
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "Totals",
+      "fields": [
+        {
+          "doc": "Sum of all buyer balances.",
+          "name": "liabilities",
+          "type_": "i128"
+        },
+        {
+          "doc": "Charged amounts not yet withdrawn by the seller.",
+          "name": "revenue",
+          "type_": "i128"
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "Account",
+      "fields": [
+        {
+          "doc": "",
+          "name": "balance",
+          "type_": "i128"
+        },
+        {
+          "doc": "Charged from this account on `day`.",
+          "name": "charged",
+          "type_": "i128"
+        },
+        {
+          "doc": "UTC day (ledger time / 86400) `charged` counts.",
+          "name": "day",
+          "type_": "u64"
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "A buyer's standing authorization for the seller to charge their wallet:\\nup to `amount` once per `period_secs` of ledger time from `start`, for\\n`cycles` periods, and never after ledger `live_until`. `next_cycle` is the\\nfirst period not charged yet.",
+      "lib": "",
+      "name": "Mandate",
+      "fields": [
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "cycles",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "live_until",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "mandate_id",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "next_cycle",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "period_secs",
+          "type_": "u64"
+        },
+        {
+          "doc": "",
+          "name": "start",
+          "type_": "u64"
+        }
+      ]
+    }
+  },
+  {
+    "udt_enum_v0": {
+      "doc": "Outcome of one charge in a batch. Every outcome but `Duplicate` and\\n`Expired` records the charge's identifier with that outcome, so the same\\ncharge can never debit twice; `Duplicate` and `Expired` record nothing.",
+      "lib": "",
+      "name": "Outcome",
+      "cases": [
+        {
+          "doc": "",
+          "name": "Charged",
+          "value": 0
+        },
+        {
+          "doc": "",
+          "name": "InsufficientBalance",
+          "value": 1
+        },
+        {
+          "doc": "",
+          "name": "AboveLimit",
+          "value": 2
+        },
+        {
+          "doc": "",
+          "name": "Duplicate",
+          "value": 3
+        },
+        {
+          "doc": "",
+          "name": "Expired",
+          "value": 4
+        },
+        {
+          "doc": "",
+          "name": "UnknownAccount",
+          "value": 5
+        },
+        {
+          "doc": "The charge would pass the account's or the seller's daily limit.",
+          "name": "AboveDailyLimit",
+          "value": 6
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "Per-charge result in an event: account owner, charge identifier, amount,\\noutcome.",
+      "lib": "",
+      "name": "Settled",
+      "fields": [
+        {
+          "doc": "",
+          "name": "0",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "1",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "2",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "3",
+          "type_": {
+            "udt": {
+              "name": "Outcome"
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "One event per charge call carrying every entry's outcome: a single event\\navoids the fixed per-event overhead that would exceed the network's\\nper-transaction event size limit for a full batch.",
+      "lib": "",
+      "name": "Charges",
+      "prefix_topics": [
+        "charges"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "settled",
+          "type_": {
+            "vec": {
+              "element_type": {
+                "udt": {
+                  "name": "Settled"
+                }
+              }
+            }
+          },
+          "location": "data"
+        }
+      ],
+      "data_format": "single_value"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "Deposited",
+      "prefix_topics": [
+        "deposit"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "owner",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "deposit_id",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          },
+          "location": "data"
+        }
+      ],
+      "data_format": "vec"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "Withdrawn",
+      "prefix_topics": [
+        "withdraw"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "owner",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "destination",
+          "type_": "address",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "withdrawal_id",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          },
+          "location": "data"
+        }
+      ],
+      "data_format": "vec"
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "The most that may be charged in one UTC day of ledger time, from one\\naccount and across the seller's accounts, in USDC base units.",
+      "lib": "",
+      "name": "DailyLimits",
+      "fields": [
+        {
+          "doc": "",
+          "name": "per_buyer",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "per_seller",
+          "type_": "i128"
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Stops deposits, charges and withdrawals until `unpause`.",
+      "name": "pause",
+      "inputs": [],
+      "outputs": []
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "A role moved to another address. Every role change is visible on-chain,\\nso a rotation nobody expected can be detected.",
+      "lib": "",
+      "name": "RoleChanged",
+      "prefix_topics": [
+        "role"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "role",
+          "type_": "symbol",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "previous",
+          "type_": "address",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "current",
+          "type_": "address",
+          "location": "data"
+        }
+      ],
+      "data_format": "vec"
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Settles one charge; any refusal reverts the call with its reason.",
+      "name": "charge",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "charge",
+          "type_": {
+            "udt": {
+              "name": "Charge"
+            }
+          }
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "The admin paused or unpaused the contract; `paused` is the state after\\nthe call. Emitted on every call, even one that leaves the state as it was.",
+      "lib": "",
+      "name": "PauseChanged",
+      "prefix_topics": [
+        "pause"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "paused",
+          "type_": "bool",
+          "location": "data"
+        }
+      ],
+      "data_format": "single_value"
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Moves `amount` USDC from `owner` to the treasury and credits the\\nowner's account, creating it on the first deposit.",
+      "name": "deposit",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "owner",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "deposit_id",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "unpause",
+      "inputs": [],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Replaces the contract code. The admin can change what every balance\\nmeans through this, which is why it is a separate key from every\\nother role. The host itself emits a system event naming the previous\\nand the new code, so this call publishes no event of its own.",
+      "name": "upgrade",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "wasm_hash",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "The admin replaced the deposit and charge limits.",
+      "lib": "",
+      "name": "LimitsChanged",
+      "prefix_topics": [
+        "limits"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "previous",
+          "type_": {
+            "udt": {
+              "name": "Limits"
+            }
+          },
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "current",
+          "type_": {
+            "udt": {
+              "name": "Limits"
+            }
+          },
+          "location": "data"
+        }
+      ],
+      "data_format": "vec"
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Returns unused credit to `destination`. Needs the owner's authorization\\nfor the exact amount and destination, and the treasury's, because the\\nUSDC leaves the treasury account.",
+      "name": "withdraw",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "owner",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "destination",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "withdrawal_id",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "A buyer revoked their mandate; `mandate_id` is `None` if there was none.\\nThe buyer's allowance to this contract is zero afterwards either way.",
+      "lib": "",
+      "name": "MandateRevoked",
+      "prefix_topics": [
+        "revoke"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "owner",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "mandate_id",
+          "type_": {
+            "option": {
+              "value_type": {
+                "bytes_n": {
+                  "n": 32
+                }
+              }
+            }
+          },
+          "location": "data"
+        }
+      ],
+      "data_format": "single_value"
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "One recurring charge: the buyer, the identifier of this attempt, the\\nmandate and period it charges for, the amount, and the last ledger in\\nwhich it may be settled. A refused period may be attempted again under a\\nnew identifier; a period is charged at most once whatever the identifier.",
+      "lib": "",
+      "name": "RecurringCharge",
+      "fields": [
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "charge_id",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "cycle",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "last_ledger",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "mandate_id",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "owner",
+          "type_": "address"
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Hands the admin role to `admin`, which must authorize taking it, so\\nthe role cannot be moved to an address nobody controls.",
+      "name": "set_admin",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "admin",
+          "type_": "address"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "udt_enum_v0": {
+      "doc": "Outcome of one recurring charge. As for prepaid charges, every outcome\\nbut `Duplicate` and `Expired` records the attempt with that outcome.",
+      "lib": "",
+      "name": "RecurringOutcome",
+      "cases": [
+        {
+          "doc": "",
+          "name": "Charged",
+          "value": 0
+        },
+        {
+          "doc": "This attempt's identifier was already settled.",
+          "name": "Duplicate",
+          "value": 1
+        },
+        {
+          "doc": "Past the attempt's last ledger.",
+          "name": "Expired",
+          "value": 2
+        },
+        {
+          "doc": "The buyer has no mandate, or a different one than the charge names.",
+          "name": "NoMandate",
+          "value": 3
+        },
+        {
+          "doc": "Past the mandate's last ledger or its last period.",
+          "name": "MandateExpired",
+          "value": 4
+        },
+        {
+          "doc": "The period was already charged.",
+          "name": "AlreadyCharged",
+          "value": 5
+        },
+        {
+          "doc": "The period has not started.",
+          "name": "NotDue",
+          "value": 6
+        },
+        {
+          "doc": "The period is over; it is not charged late.",
+          "name": "PeriodOver",
+          "value": 7
+        },
+        {
+          "doc": "Above the mandate's amount per period.",
+          "name": "AboveMandate",
+          "value": 8
+        },
+        {
+          "doc": "Above the largest single charge.",
+          "name": "AboveLimit",
+          "value": 9
+        },
+        {
+          "doc": "The charge would pass the seller's daily limit.",
+          "name": "AboveDailyLimit",
+          "value": 10
+        },
+        {
+          "doc": "The buyer's allowance to this contract no longer covers it, e.g.\\nbecause the buyer lowered it in the USDC contract.",
+          "name": "AllowanceShort",
+          "value": 11
+        },
+        {
+          "doc": "The buyer's wallet holds less USDC than the amount.",
+          "name": "WalletShort",
+          "value": 12
+        },
+        {
+          "doc": "The USDC contract refused the transfer for another reason, e.g. the\\nwallet has no USDC trustline or is frozen.",
+          "name": "TransferRefused",
+          "value": 13
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "Per-charge result in a `recurring` event: owner, attempt identifier,\\nmandate, period, amount, outcome. A tuple, like [`Settled`], because\\nfield names would add to an event whose size bounds the batch.",
+      "lib": "",
+      "name": "RecurringSettled",
+      "fields": [
+        {
+          "doc": "",
+          "name": "0",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "1",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "2",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "3",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "4",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "5",
+          "type_": {
+            "udt": {
+              "name": "RecurringOutcome"
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "get_config",
+      "inputs": [],
+      "outputs": [
+        {
+          "udt": {
+            "name": "Config"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "get_totals",
+      "inputs": [],
+      "outputs": [
+        {
+          "udt": {
+            "name": "Totals"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "set_limits",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "limits",
+          "type_": {
+            "udt": {
+              "name": "Limits"
+            }
+          }
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "set_seller",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "seller",
+          "type_": "address"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "One event per recurring charge call, for the same reason as [`Charges`].",
+      "lib": "",
+      "name": "RecurringCharges",
+      "prefix_topics": [
+        "recurring"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "settled",
+          "type_": {
+            "vec": {
+              "element_type": {
+                "udt": {
+                  "name": "RecurringSettled"
+                }
+              }
+            }
+          },
+          "location": "data"
+        }
+      ],
+      "data_format": "single_value"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "RevenueWithdrawn",
+      "prefix_topics": [
+        "revenue"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "destination",
+          "type_": "address",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "withdrawal_id",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          },
+          "location": "data"
+        }
+      ],
+      "data_format": "vec"
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "get_account",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "owner",
+          "type_": "address"
+        }
+      ],
+      "outputs": [
+        {
+          "option": {
+            "value_type": {
+              "udt": {
+                "name": "Account"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "get_balance",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "owner",
+          "type_": "address"
+        }
+      ],
+      "outputs": [
+        "i128"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "get_mandate",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "owner",
+          "type_": "address"
+        }
+      ],
+      "outputs": [
+        {
+          "option": {
+            "value_type": {
+              "udt": {
+                "name": "Mandate"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "A buyer authorized a mandate, replacing any previous one.",
+      "lib": "",
+      "name": "MandateAuthorized",
+      "prefix_topics": [
+        "mandate"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "owner",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "mandate",
+          "type_": {
+            "udt": {
+              "name": "Mandate"
+            }
+          },
+          "location": "data"
+        }
+      ],
+      "data_format": "single_value"
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Settles up to `MAX_BATCH` charges in one call and returns each entry's\\noutcome. A refused entry does not affect the others; only a malformed\\nbatch (empty or too large) reverts the whole call.",
+      "name": "charge_batch",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "charges",
+          "type_": {
+            "vec": {
+              "element_type": {
+                "udt": {
+                  "name": "Charge"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "vec": {
+            "element_type": {
+              "udt": {
+                "name": "Outcome"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Moves the operator role, e.g. after its key leaked; the previous key\\ncan no longer authorize charges.",
+      "name": "set_operator",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "operator",
+          "type_": "address"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Points deposits and withdrawals at another treasury account. The\\ncontract holds no USDC, so nothing moves here: the previous treasury\\nmust transfer what it holds to the new one, which needs a USDC\\ntrustline, for the liabilities to stay covered.",
+      "name": "set_treasury",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "treasury",
+          "type_": "address"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "The admin set the daily limits; `previous` is `None` the first time.",
+      "lib": "",
+      "name": "DailyLimitsChanged",
+      "prefix_topics": [
+        "daily"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "previous",
+          "type_": {
+            "option": {
+              "value_type": {
+                "udt": {
+                  "name": "DailyLimits"
+                }
+              }
+            }
+          },
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "current",
+          "type_": {
+            "udt": {
+              "name": "DailyLimits"
+            }
+          },
+          "location": "data"
+        }
+      ],
+      "data_format": "vec"
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Runs once, atomically with deployment, so no one can initialize the\\ncontract with other roles between deployment and set-up. The four\\nroles must be four distinct addresses: each authorizes something the\\nothers must not be able to do alone.",
+      "name": "__constructor",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "admin",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "operator",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "seller",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "treasury",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "usdc",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "limits",
+          "type_": {
+            "udt": {
+              "name": "Limits"
+            }
+          }
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "get_daily_limits",
+      "inputs": [],
+      "outputs": [
+        {
+          "option": {
+            "value_type": {
+              "udt": {
+                "name": "DailyLimits"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Ends `owner`'s mandate and sets the owner's allowance to this contract\\nto zero. Allowed while the contract is paused: stopping future charges\\nmust not depend on the admin. The owner can also lower the allowance\\nin the USDC contract directly, which stops charges just the same.",
+      "name": "revoke_recurring",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "owner",
+          "type_": "address"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Limits what one account, and all the seller's accounts together, may\\nbe charged in a UTC day of ledger time. Both must be positive; a limit\\nset above anything charged in a day disables it in effect.",
+      "name": "set_daily_limits",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "limits",
+          "type_": {
+            "udt": {
+              "name": "DailyLimits"
+            }
+          }
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Pays earned revenue out of the treasury. Needs the seller's and the\\ntreasury's authorization.",
+      "name": "withdraw_revenue",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "destination",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "withdrawal_id",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Records `owner`'s mandate, replacing any previous one, and approves\\nthis contract to move up to `amount` times `cycles` of the owner's USDC\\nuntil ledger `live_until`. The approval replaces any previous one, so\\nwhat is left of a replaced mandate's allowance cannot be spent under\\nthe new one. The owner authorizes both the call and the approval, with\\nexactly these terms; the first period starts now.",
+      "name": "authorize_recurring",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "owner",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "mandate_id",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "period_secs",
+          "type_": "u64"
+        },
+        {
+          "doc": "",
+          "name": "cycles",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "live_until",
+          "type_": "u32"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Settles up to `MAX_RECURRING_BATCH` recurring charges and returns each\\none's outcome. A refused entry does not affect the others; only a\\nmalformed batch reverts the whole call.",
+      "name": "charge_recurring_batch",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "charges",
+          "type_": {
+            "vec": {
+              "element_type": {
+                "udt": {
+                  "name": "RecurringCharge"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "vec": {
+            "element_type": {
+              "udt": {
+                "name": "RecurringOutcome"
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+]
