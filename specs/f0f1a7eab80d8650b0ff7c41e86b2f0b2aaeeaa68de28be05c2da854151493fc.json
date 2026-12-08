@@ -1,0 +1,981 @@
+[
+  {
+    "function_v0": {
+      "doc": "Write-down: burns up to `amount` of the PLUSD the loan's pocket still\\nholds (`held`, then `reserved`). The rest (the part of the loan the\\nvault could not cover at default, or that `cover` burned for other\\nlosses) is covered by the pockets that held PLUSD when this one\\nopened: see `cover`. The registry calls this, so older pockets are\\ncharged without `settle` first; reserved principal they no longer\\nneed can change which of them pays, not how much is covered.\\nReturns `(burned, covered)`: what was burned from the loan's pocket,\\nand from the older ones.",
+      "name": "burn",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "loan_id",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128"
+        }
+      ],
+      "outputs": [
+        {
+          "tuple": {
+            "value_types": [
+              "i128",
+              "i128"
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Opens the loan's pocket with the `amount` of PLUSD sPLUSD just moved\\nhere, owned by the share holders at the end of `snapshot_ledger`.\\nsPLUSD passes its total supply at that ledger (the pocket cannot call\\nback into it mid-`carve_out`: Soroban forbids re-entry). With a zero\\nsupply it must be empty: it has no holders (see `has_holders`), but\\nstill takes part in write-downs. Such a pocket never holds or releases\\nPLUSD, so a re-default of the loan replaces it.",
+      "name": "open",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "loan_id",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "snapshot_ledger",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "supply_at_snapshot",
+          "type_": "i128"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Pays `holder` their share of everything released so far, by their\\nsPLUSD balance at the snapshot, less what they already claimed.\\nReserved principal is not released here: see `settle`. Returns what\\nwas paid.",
+      "name": "claim",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "holder",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "loan_id",
+          "type_": "u32"
+        }
+      ],
+      "outputs": [
+        "i128"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "A loss the vault could not take (the minter's `absorb`). First\\nsettles every pocket (see `settle`), so the result does not depend on\\nwho called `settle` before. Then burns up to `amount` from the pockets\\nholding PLUSD, pro rata to `held + reserved`: the share holders'\\nfirst-loss capital, set aside for a loan. Returns what was burned; the\\nminter books the rest as unabsorbed.",
+      "name": "cover",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128"
+        }
+      ],
+      "outputs": [
+        "i128"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "pause",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "caller",
+          "type_": "address"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "plusd",
+      "inputs": [],
+      "outputs": [
+        "address"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Returns true if the contract is paused, and false otherwise.\\n\\n# Arguments\\n\\n* `e` - Access to Soroban environment.",
+      "name": "paused",
+      "inputs": [],
+      "outputs": [
+        "bool"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "pocket",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "loan_id",
+          "type_": "u32"
+        }
+      ],
+      "outputs": [
+        {
+          "udt": {
+            "name": "PocketData"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Releases the loan's pocket's `reserved` beyond `exposure`, and stops\\ntracking the closed loans among this one and those it reads. Anyone\\ncan call it; `cover` does it for every pocket first. Returns what was\\nreleased.",
+      "name": "settle",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "loan_id",
+          "type_": "u32"
+        }
+      ],
+      "outputs": [
+        "i128"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "claimed",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "holder",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "loan_id",
+          "type_": "u32"
+        }
+      ],
+      "outputs": [
+        "i128"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "The loans whose pocket holds PLUSD, which `cover` burns from.",
+      "name": "holding",
+      "inputs": [],
+      "outputs": [
+        {
+          "vec": {
+            "element_type": "u32"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Books a recovery. `principal` first fills the loan's uncovered part\\n(outstanding beyond `held`: what the vault could not cover at default,\\nor what `cover` burned here for other losses), whose cash backs the\\nPLUSD outside the vault. The rest frees as much of `held`: reserved\\nup to `exposure`, released beyond it. The `interest`\\nPLUSD the minter just minted here is released. Returns the principal\\nfreed, which `unrelease` must be given back. Reads the loan's\\noutstanding, already net of `principal`, from the registry. Refused\\nfor a pocket without holders: nobody could claim it.",
+      "name": "release",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "loan_id",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "principal",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "interest",
+          "type_": "i128"
+        }
+      ],
+      "outputs": [
+        "i128"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "unpause",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "caller",
+          "type_": "address"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "upgrade",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "new_wasm_hash",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "operator",
+          "type_": "address"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "The uncovered parts (outstanding beyond `held`) of the other\\ncarved-out loans whose pocket opened in the same ledger or later:\\ntheir write-downs reach this pocket through `cover`, so it reserves\\nits repaid principal up to this. Each older pocket reserves the whole\\nof it, not a share. A younger recovery reversed after this pocket\\nsettled is not reserved for again.",
+      "name": "exposure",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "loan_id",
+          "type_": "u32"
+        }
+      ],
+      "outputs": [
+        "i128"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "What `claim` would pay `holder` now: `released_total \\xc3\\x97\\nbalance_at(holder, snapshot) / supply_at_snapshot \\xe2\\x88\\x92 claimed`.",
+      "name": "claimable",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "holder",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "loan_id",
+          "type_": "u32"
+        }
+      ],
+      "outputs": [
+        "i128"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Returns `Some(Address)` if ownership is set, or `None` if ownership has\\nbeen renounced.\\n\\n# Arguments\\n\\n* `e` - Access to the Soroban environment.",
+      "name": "get_owner",
+      "inputs": [],
+      "outputs": [
+        {
+          "option": {
+            "value_type": "address"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "reporters",
+      "inputs": [],
+      "outputs": [
+        {
+          "udt": {
+            "name": "Reporters"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Reverses a `release`: `principal` (as `release` returned it) goes back\\nto `held` out of the loan's repaid principal, released or reserved;\\nwhat `cover` burned of it meanwhile stays burned. What is left is\\nsplit again by today's `exposure`, reserved first, so it does not\\nmatter which recovery is reversed. The `interest` PLUSD is burned.\\nRefused once any holder has claimed: entitlements are pro-rata of\\n`released_total`, so shrinking it after a claim lets earlier claimers\\nkeep the excess and later claims take it from `held`.",
+      "name": "unrelease",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "loan_id",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "principal",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "interest",
+          "type_": "i128"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "The carved-out loans `exposure` reads. `settle` drops closed ones.",
+      "name": "carved_out",
+      "inputs": [],
+      "outputs": [
+        {
+          "vec": {
+            "element_type": {
+              "udt": {
+                "name": "CarvedOutLoan"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "What `settle` would release now: `reserved` beyond `exposure`.",
+      "name": "releasable",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "loan_id",
+          "type_": "u32"
+        }
+      ],
+      "outputs": [
+        "i128"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Whether anyone can claim from the loan's pocket: false if it opened\\nwith no shares outstanding. The loan registry then has the loan\\nrepaid like a live one instead of releasing to the pocket, and carves\\nit out again if it re-defaults. Fails with `NoPocket` if the loan has\\nno pocket.",
+      "name": "has_holders",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "loan_id",
+          "type_": "u32"
+        }
+      ],
+      "outputs": [
+        "bool"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "* `owner` - The access-manager.\\n* `staked_plusd` - The sPLUSD vault: opens pockets, and its share\\nbalances at each carve-out decide the claims. Its underlying asset is\\ntaken as PLUSD.\\n* `loan_registry` - Burns from pockets on write-down, and reports the\\nloans' outstanding and status.\\n* `minter` - Releases recoveries.",
+      "name": "__constructor",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "owner",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "staked_plusd",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "loan_registry",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "minter",
+          "type_": "address"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "set_reporters",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "staked_plusd",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "loan_registry",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "minter",
+          "type_": "address"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Accepts a pending ownership transfer.\\n\\n# Arguments\\n\\n* `e` - Access to the Soroban environment.\\n\\n# Errors\\n\\n* [`crate::role_transfer::RoleTransferError::NoPendingTransfer`] - If\\nthere is no pending transfer to accept.\\n\\n# Events\\n\\n* topics - `[\"ownership_transfer_completed\"]`\\n* data - `[new_owner: Address]`",
+      "name": "accept_ownership",
+      "inputs": [],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Renounces ownership of the contract.\\n\\nPermanently removes the owner, disabling all functions gated by\\n`#[only_owner]`.\\n\\n# Arguments\\n\\n* `e` - Access to the Soroban environment.\\n\\n# Errors\\n\\n* [`OwnableError::TransferInProgress`] - If there is a pending ownership\\ntransfer.\\n* [`OwnableError::OwnerNotSet`] - If the owner is not set.\\n\\n# Notes\\n\\n* Authorization for the current owner is required.",
+      "name": "renounce_ownership",
+      "inputs": [],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Initiates a 2-step ownership transfer to a new address.\\n\\nRequires authorization from the current owner. The new owner must later\\ncall `accept_ownership()` to complete the transfer.\\n\\n# Arguments\\n\\n* `e` - Access to the Soroban environment.\\n* `new_owner` - The proposed new owner.\\n* `live_until_ledger` - Ledger number until which the new owner can\\naccept. A value of `0` cancels any pending transfer.\\n\\n# Errors\\n\\n* [`OwnableError::OwnerNotSet`] - If the owner is not set.\\n* [`crate::role_transfer::RoleTransferError::NoPendingTransfer`] - If\\ntrying to cancel a transfer that doesn't exist.\\n* [`crate::role_transfer::RoleTransferError::InvalidLiveUntilLedger`] -\\nIf the specified ledger is in the past.\\n* [`crate::role_transfer::RoleTransferError::InvalidPendingAccount`] -\\nIf the specified pending account is not the same as the provided `new`\\naddress.\\n\\n# Notes\\n\\n* Authorization for the current owner is required.",
+      "name": "transfer_ownership",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "new_owner",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "live_until_ledger",
+          "type_": "u32"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "A write-down of `amount`: `burned` from the loan's own pocket, `covered`\\nfrom older pockets (one `Covered` each).\\n\\n* topics - `[\"burned\", loan_id: u32]`\\n* data - `[amount: i128, burned: i128, covered: i128]`",
+      "lib": "",
+      "name": "Burned",
+      "prefix_topics": [
+        "burned"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "loan_id",
+          "type_": "u32",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "burned",
+          "type_": "i128",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "covered",
+          "type_": "i128",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "* topics - `[\"claimed\", loan_id: u32, holder: Address]`\\n* data - `[paid: i128]`",
+      "lib": "",
+      "name": "Claimed",
+      "prefix_topics": [
+        "claimed"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "loan_id",
+          "type_": "u32",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "holder",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "paid",
+          "type_": "i128",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "`burned` from the loan's pocket for a loss elsewhere: the write-down of\\n`for_loan`, or a loss the vault could not take (`None`).\\n\\n* topics - `[\"covered\", loan_id: u32]`\\n* data - `[for_loan: Option<u32>, burned: i128]`",
+      "lib": "",
+      "name": "Covered",
+      "prefix_topics": [
+        "covered"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "loan_id",
+          "type_": "u32",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "for_loan",
+          "type_": {
+            "option": {
+              "value_type": "u32"
+            }
+          },
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "burned",
+          "type_": "i128",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "`settle` (or `cover`, which settles first): `released` of the pocket's\\n`reserved` became claimable, as the younger defaults no longer need it.\\n`reserved` is what is left.\\n\\n* topics - `[\"settled\", loan_id: u32]`\\n* data - `[released: i128, reserved: i128]`",
+      "lib": "",
+      "name": "Settled",
+      "prefix_topics": [
+        "settled"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "loan_id",
+          "type_": "u32",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "released",
+          "type_": "i128",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "reserved",
+          "type_": "i128",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "A recovery of `principal` and `interest`. `freed` of the principal left\\n`held` (the rest filled the loan's uncovered part first); `released` of\\nthe pocket's repaid principal and the `interest` became claimable by the\\nsnapshot holders, and `reserved` stays reserved for younger defaults.\\n\\n* topics - `[\"released\", loan_id: u32]`\\n* data - `[principal: i128, freed: i128, released: i128, reserved: i128,\\ninterest: i128]`",
+      "lib": "",
+      "name": "Released",
+      "prefix_topics": [
+        "released"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "loan_id",
+          "type_": "u32",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "principal",
+          "type_": "i128",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "freed",
+          "type_": "i128",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "released",
+          "type_": "i128",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "reserved",
+          "type_": "i128",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "interest",
+          "type_": "i128",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "A reversed recovery: `restored` of its `principal` went back to `held`\\n(the rest was burned for other losses while reserved), the `interest`\\nwas burned, and the repaid principal left was split again: `released`\\nof it is claimable again, `reserved` stays reserved.\\n\\n* topics - `[\"unreleased\", loan_id: u32]`\\n* data - `[principal: i128, restored: i128, released: i128, reserved:\\ni128, interest: i128]`",
+      "lib": "",
+      "name": "Unreleased",
+      "prefix_topics": [
+        "unreleased"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "loan_id",
+          "type_": "u32",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "principal",
+          "type_": "i128",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "restored",
+          "type_": "i128",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "released",
+          "type_": "i128",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "reserved",
+          "type_": "i128",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "interest",
+          "type_": "i128",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "* topics - `[\"pocket_opened\", loan_id: u32]`\\n* data - `[amount: i128, snapshot_ledger: u32, supply_at_snapshot: i128]`",
+      "lib": "",
+      "name": "PocketOpened",
+      "prefix_topics": [
+        "pocket_opened"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "loan_id",
+          "type_": "u32",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "snapshot_ledger",
+          "type_": "u32",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "supply_at_snapshot",
+          "type_": "i128",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "* topics - `[\"reporters_set\"]`\\n* data - `[staked_plusd: Address, loan_registry: Address, minter: Address]`",
+      "lib": "",
+      "name": "ReportersSet",
+      "prefix_topics": [
+        "reporters_set"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "staked_plusd",
+          "type_": "address",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "loan_registry",
+          "type_": "address",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "minter",
+          "type_": "address",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "The contracts allowed to call `open`, `burn`, `cover` and `release` /\\n`unrelease`. The loan registry also reports the loans' outstanding and\\nstatus.",
+      "lib": "",
+      "name": "Reporters",
+      "fields": [
+        {
+          "doc": "",
+          "name": "loan_registry",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "minter",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "staked_plusd",
+          "type_": "address"
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "A defaulted loan's pocket.",
+      "lib": "",
+      "name": "PocketData",
+      "fields": [
+        {
+          "doc": "PLUSD burned from `held` and `reserved`, cumulative: the loan's own\\nwrite-downs, and this pocket's share of the losses `cover` charged to\\nit (the vault's, or other loans' write-downs).",
+          "name": "burned_total",
+          "type_": "i128"
+        },
+        {
+          "doc": "PLUSD paid out by `claim`, cumulative.",
+          "name": "claimed_total",
+          "type_": "i128"
+        },
+        {
+          "doc": "PLUSD still backing the loan's outstanding.",
+          "name": "held",
+          "type_": "i128"
+        },
+        {
+          "doc": "The principal part of `released_total`.",
+          "name": "released_principal",
+          "type_": "i128"
+        },
+        {
+          "doc": "PLUSD released to the snapshot holders, cumulative: principal and\\nrecovery interest.",
+          "name": "released_total",
+          "type_": "i128"
+        },
+        {
+          "doc": "PLUSD of principal the loan has repaid, not released to the holders\\nyet: younger defaults' uncovered parts may still need it, through\\n`cover` (see `Pocket::exposure`). `settle` releases what they no\\nlonger need.",
+          "name": "reserved",
+          "type_": "i128"
+        },
+        {
+          "doc": "The ledger `set_default` executed in; claims pay by the sPLUSD\\nbalances at its end (sPLUSD freezes them after the carve-out).",
+          "name": "snapshot_ledger",
+          "type_": "u32"
+        },
+        {
+          "doc": "sPLUSD's total supply at the snapshot; 0 if the pocket has no holders.",
+          "name": "supply_at_snapshot",
+          "type_": "i128"
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "A carved-out loan not yet closed: its write-down may still reach the\\npockets opened before or with its own.",
+      "lib": "",
+      "name": "CarvedOutLoan",
+      "fields": [
+        {
+          "doc": "Its pocket's `held`, kept in step by `set_pocket`: the loan's\\noutstanding beyond it is uncovered.",
+          "name": "held",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "loan_id",
+          "type_": "u32"
+        },
+        {
+          "doc": "Its pocket's `snapshot_ledger`.",
+          "name": "snapshot_ledger",
+          "type_": "u32"
+        }
+      ]
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "Event emitted when an ownership transfer is initiated.",
+      "lib": "",
+      "name": "OwnershipTransfer",
+      "prefix_topics": [
+        "ownership_transfer"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "old_owner",
+          "type_": "address",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "new_owner",
+          "type_": "address",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "live_until_ledger",
+          "type_": "u32",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "Event emitted when ownership is renounced.",
+      "lib": "",
+      "name": "OwnershipRenounced",
+      "prefix_topics": [
+        "ownership_renounced"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "old_owner",
+          "type_": "address",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "Event emitted when an ownership transfer is completed.",
+      "lib": "",
+      "name": "OwnershipTransferCompleted",
+      "prefix_topics": [
+        "ownership_transfer_completed"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "new_owner",
+          "type_": "address",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "Event emitted when the contract is paused.",
+      "lib": "",
+      "name": "Paused",
+      "prefix_topics": [
+        "paused"
+      ],
+      "params": [],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "Event emitted when the contract is unpaused.",
+      "lib": "",
+      "name": "Unpaused",
+      "prefix_topics": [
+        "unpaused"
+      ],
+      "params": [],
+      "data_format": "map"
+    }
+  }
+]
