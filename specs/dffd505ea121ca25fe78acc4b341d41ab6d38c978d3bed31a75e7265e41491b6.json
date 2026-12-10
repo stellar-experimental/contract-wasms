@@ -1,0 +1,418 @@
+[
+  {
+    "udt_error_enum_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "Error",
+      "cases": [
+        {
+          "doc": "`amount` is zero or negative.",
+          "name": "InvalidAmount",
+          "value": 1
+        },
+        {
+          "doc": "`amount` exceeds `max_amount`.",
+          "name": "AmountTooLarge",
+          "value": 2
+        },
+        {
+          "doc": "This `payment_ref` was already swapped or refunded.",
+          "name": "AlreadyProcessed",
+          "value": 3
+        },
+        {
+          "doc": "Swaps are paused by the admin. Refunds still work.",
+          "name": "Paused",
+          "value": 4
+        },
+        {
+          "doc": "Constructor: `max_deviation_bps` above the 1 % cap.",
+          "name": "DeviationTooLarge",
+          "value": 5
+        },
+        {
+          "doc": "Constructor: the pool's `coins(0)`/`coins(1)` are not {eurq, eurc}.",
+          "name": "PoolTokenMismatch",
+          "value": 6
+        },
+        {
+          "doc": "Constructor: `max_amount` is zero or negative.",
+          "name": "InvalidMaxAmount",
+          "value": 7
+        },
+        {
+          "doc": "The pool returned less than `min_out` without failing. Defensive.",
+          "name": "SlippageExceeded",
+          "value": 8
+        },
+        {
+          "doc": "The contract still holds EURQ or EURC after the swap. Defensive.",
+          "name": "ResidualBalance",
+          "value": 9
+        },
+        {
+          "doc": "Constructor: eurq and eurc are the same address.",
+          "name": "SameToken",
+          "value": 10
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "Config",
+      "fields": [
+        {
+          "doc": "",
+          "name": "admin",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "eurc",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "eurq",
+          "type_": "address"
+        },
+        {
+          "doc": "Index of EURC in the pool.",
+          "name": "i_eurc",
+          "type_": "u32"
+        },
+        {
+          "doc": "Index of EURQ in the pool (`coins(i_eurq) == eurq`).",
+          "name": "i_eurq",
+          "type_": "u32"
+        },
+        {
+          "doc": "Account that receives Tangany's EURQ payments and granted the allowance.",
+          "name": "intake",
+          "type_": "address"
+        },
+        {
+          "doc": "Upper bound for a single swap, in stroops (1 EURQ = 10_000_000).",
+          "name": "max_amount",
+          "type_": "i128"
+        },
+        {
+          "doc": "Accepted shortfall against 1:1 in basis points, at most 100.",
+          "name": "max_deviation_bps",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "operator",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "paused",
+          "type_": "bool"
+        },
+        {
+          "doc": "",
+          "name": "pool",
+          "type_": "address"
+        },
+        {
+          "doc": "The only address money can go to.",
+          "name": "return_to",
+          "type_": "address"
+        }
+      ]
+    }
+  },
+  {
+    "udt_union_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "Status",
+      "cases": [
+        {
+          "void_v0": {
+            "doc": "",
+            "name": "Swapped"
+          }
+        },
+        {
+          "void_v0": {
+            "doc": "",
+            "name": "Refunded"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "Swapped",
+      "prefix_topics": [
+        "swapped"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "payment_ref",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          },
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "eurq_in",
+          "type_": "i128",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "eurc_out",
+          "type_": "i128",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "Refunded",
+      "prefix_topics": [
+        "refunded"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "payment_ref",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          },
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "eurq",
+          "type_": "i128",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "config",
+      "inputs": [],
+      "outputs": [
+        {
+          "udt": {
+            "name": "Config"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Sends `amount` EURQ from the intake account to `return_to` unswapped,\\nvia the allowance. Works while paused. Operator only. Uses the same\\n`payment_ref` registry as `swap_and_return`, so a payment is either\\nswapped or refunded, never both.",
+      "name": "refund",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "payment_ref",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "void",
+            "error_type": {
+              "udt": {
+                "name": "Error"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Admin: stop or resume swaps. Refunds are unaffected.",
+      "name": "set_paused",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "paused",
+          "type_": "bool"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "`Some(status)` if the reference was swapped or refunded, else `None`.",
+      "name": "is_processed",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "payment_ref",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "option": {
+            "value_type": {
+              "udt": {
+                "name": "Status"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Admin: rotate the keeper's key.",
+      "name": "set_operator",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "operator",
+          "type_": "address"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Deploys one ATM instance for exactly one intake account and one\\nreturn address. Reads the pool's coin order and refuses to deploy if\\nthe pool does not trade {eurq, eurc}.",
+      "name": "__constructor",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "admin",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "operator",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "eurq",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "eurc",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "pool",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "intake",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "return_to",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "max_deviation_bps",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "max_amount",
+          "type_": "i128"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "void",
+            "error_type": {
+              "udt": {
+                "name": "Error"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Pulls `amount` EURQ from the intake account, swaps it in the pool and\\nlets the pool pay the EURC directly to `return_to`. Returns the EURC\\namount. Operator only. Each `payment_ref` is accepted once.",
+      "name": "swap_and_return",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "payment_ref",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "i128",
+            "error_type": {
+              "udt": {
+                "name": "Error"
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+]
