@@ -1,0 +1,1830 @@
+[
+  {
+    "function_v0": {
+      "doc": "Vote on a proposal. The caller must be an owner and the proposal must be pending.\\nAn error is returned if the proposal is not pending, the caller is not an owner,\\nor the voter has already voted (votes cannot be changed once cast).\\n\\n`proposal_hash` must equal `get_proposal_hash(proposal_id)`. It binds the signature to the\\nproposal's content rather than only its id, so a signer (e.g. a hardware wallet showing the\\ncall's arguments) can check what they approve against an independent source, and a frontend\\ncan't get a vote for one proposal by showing another.",
+      "name": "vote",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "owner",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "proposal_id",
+          "type_": "u64"
+        },
+        {
+          "doc": "",
+          "name": "vote",
+          "type_": {
+            "udt": {
+              "name": "VoteType"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "proposal_hash",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": {
+              "udt": {
+                "name": "Proposal"
+              }
+            },
+            "error_type": {
+              "udt": {
+                "name": "ContractError"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Pays `amount` of a spend limit's token from the vault to `to`, with no proposal. The caller\\nmust be one of the limit's spenders, `to` one of its destinations (if it lists any), and the\\nwindow's total, this payment included, must stay within the limit's amount. Fails while\\nspend limits are paused. Emits `spent`.",
+      "name": "spend",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "spender",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "limit_id",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "to",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "void",
+            "error_type": {
+              "udt": {
+                "name": "ContractError"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Propose a new invoke proposal to invoke an arbitrary contract function.\\nThe caller must be an owner and the invoke must be valid (i.e. the contract exists and the function is valid).\\nInvoke proposals require (threshold - 1) additional votes since the proposer auto-votes Yes.\\nA configured proposer may also call it; its proposal starts with no votes.",
+      "name": "invoke",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "caller",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "contract",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "fn_name",
+          "type_": "symbol"
+        },
+        {
+          "doc": "",
+          "name": "args",
+          "type_": {
+            "vec": {
+              "element_type": "val"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "auth_entries",
+          "type_": {
+            "vec": {
+              "element_type": {
+                "udt": {
+                  "name": "InvokerContractAuthEntry"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "void",
+            "error_type": {
+              "udt": {
+                "name": "ContractError"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Executes a Queued proposal once its timelock has elapsed and before it expires. Any owner\\nor configured executor may call it. On failure the proposal stays Queued (the whole call reverts) and can be\\nretried or cancelled. The `executed` event records who executed it.",
+      "name": "execute",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "caller",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "proposal_id",
+          "type_": "u64"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": {
+              "udt": {
+                "name": "Proposal"
+              }
+            },
+            "error_type": {
+              "udt": {
+                "name": "ContractError"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Proposes a new proposal. The owner must be the signer of the transaction, and the proposal\\nmust be valid (and not an Invoke variant since Invoke proposals are not\\nallowed to be directly proposed). A configured proposer may propose too; it can't vote.\\n\\nProposals have a short TTL (approximately 1 week) and can be implicitly prematurely revoked if the\\nconfig is changed.",
+      "name": "propose",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "owner",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "proposal",
+          "type_": {
+            "udt": {
+              "name": "ProposalInput"
+            }
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": {
+              "udt": {
+                "name": "Proposal"
+              }
+            },
+            "error_type": {
+              "udt": {
+                "name": "ContractError"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Returns the version of the contract.",
+      "name": "version",
+      "inputs": [],
+      "outputs": [
+        "u32"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Returns the config of the contract. There's no practical way this actually\\nreturns an error due to other initialization checks, but we return a Result for consistency.",
+      "name": "get_config",
+      "inputs": [],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": {
+              "udt": {
+                "name": "ConfigInput"
+              }
+            },
+            "error_type": {
+              "udt": {
+                "name": "ContractError"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Get a proposal by id, returning an error if the proposal is not pending\\n(which happens if the proposal expires in the ledger, is revoked/rejected, is executed,\\nor is before the last config change).",
+      "name": "get_proposal",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "proposal_id",
+          "type_": "u64"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": {
+              "udt": {
+                "name": "Proposal"
+              }
+            },
+            "error_type": {
+              "udt": {
+                "name": "ContractError"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Returns the v2 per-vault settings. A vault that never changed them returns the defaults,\\nwhich reproduce v1 behavior.",
+      "name": "get_settings",
+      "inputs": [],
+      "outputs": [
+        {
+          "udt": {
+            "name": "Settings"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Proposes several contract calls that execute in order, atomically, as one proposal: if any\\ncall fails, none of them is applied. Each call is validated like `invoke`, and the batch\\nholds between 1 and `MAX_BATCH_CALLS` calls. Like `invoke`, the caller must be an owner,\\nwho auto-votes Yes, or a configured proposer, who doesn't. Returns the new proposal's id.",
+      "name": "invoke_batch",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "caller",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "calls",
+          "type_": {
+            "vec": {
+              "element_type": {
+                "udt": {
+                  "name": "Call"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "u64",
+            "error_type": {
+              "udt": {
+                "name": "ContractError"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Initializes the contract with a config and, optionally, its v2 settings. The Option<ConfigInput> is used to work around the\\ntest harness, which is why we reject any attempt to initialize the contract without a config.\\n\\n`settings` lets a vault start with its timelocks, executors and reject threshold already in place, instead of needing an\\nowner-approved settings proposal after creation. They are checked exactly like a settings change; `None`, or settings\\nequal to the defaults, leave the vault with the v1-equivalent defaults.",
+      "name": "__constructor",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "config",
+          "type_": {
+            "option": {
+              "value_type": {
+                "udt": {
+                  "name": "ConfigInput"
+                }
+              }
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "settings",
+          "type_": {
+            "option": {
+              "value_type": {
+                "udt": {
+                  "name": "Settings"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "void",
+            "error_type": {
+              "udt": {
+                "name": "ContractError"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Returns the timelock of a Queued proposal. Errors like `get_proposal` if the proposal is\\ngone or was invalidated, and with `ProposalNotQueued` if it is still pending.",
+      "name": "get_queue_info",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "proposal_id",
+          "type_": "u64"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": {
+              "udt": {
+                "name": "QueueInfo"
+              }
+            },
+            "error_type": {
+              "udt": {
+                "name": "ContractError"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "What a spend limit has spent in its current window, as of now: a window that has ended\\nreads as a new one with nothing spent. Fails if the vault has no limit with this id.",
+      "name": "get_spend_usage",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "limit_id",
+          "type_": "u32"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": {
+              "udt": {
+                "name": "SpendUsage"
+              }
+            },
+            "error_type": {
+              "udt": {
+                "name": "ContractError"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Revokes a proposal. The caller must be the original proposer and the proposal must be pending.",
+      "name": "revoke_proposal",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "caller",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "proposal_id",
+          "type_": "u64"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "void",
+            "error_type": {
+              "udt": {
+                "name": "ContractError"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Returns the hash an owner's vote must carry for a proposal: the SHA-256 of the XDR of its\\n`ProposalType`. It depends only on what the proposal does, so anyone can recompute it from\\nthe proposal's content without trusting a frontend. Errors like `get_proposal`.",
+      "name": "get_proposal_hash",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "proposal_id",
+          "type_": "u64"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": {
+              "bytes_n": {
+                "n": 32
+              }
+            },
+            "error_type": {
+              "udt": {
+                "name": "ContractError"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Stops every spend limit at once. Any single owner may pause, since it only takes power\\naway: proposals, votes and execution keep working. Lifting the pause takes a\\nResumeSpendLimits proposal. Fails if spend limits are already paused.",
+      "name": "pause_spend_limits",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "owner",
+          "type_": "address"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "void",
+            "error_type": {
+              "udt": {
+                "name": "ContractError"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Whether spend limits are paused.",
+      "name": "spend_limits_paused",
+      "inputs": [],
+      "outputs": [
+        "bool"
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "Call",
+      "fields": [
+        {
+          "doc": "",
+          "name": "address",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "args",
+          "type_": {
+            "vec": {
+              "element_type": "val"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "auth_entries",
+          "type_": {
+            "vec": {
+              "element_type": {
+                "udt": {
+                  "name": "InvokerContractAuthEntry"
+                }
+              }
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "fn_name",
+          "type_": "symbol"
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "Config",
+      "fields": [
+        {
+          "doc": "",
+          "name": "owners",
+          "type_": {
+            "map": {
+              "key_type": "address",
+              "value_type": "void"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "threshold",
+          "type_": "u32"
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "Proposal",
+      "fields": [
+        {
+          "doc": "",
+          "name": "caller",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "id",
+          "type_": "u64"
+        },
+        {
+          "doc": "",
+          "name": "proposal_type",
+          "type_": {
+            "udt": {
+              "name": "ProposalType"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "status",
+          "type_": {
+            "udt": {
+              "name": "ProposalStatus"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "votes",
+          "type_": {
+            "map": {
+              "key_type": "address",
+              "value_type": {
+                "udt": {
+                  "name": "VoteType"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "Per-vault v2 settings. Every field defaults to v1 behavior.\\n\\nStored field by field under separate instance keys (never as this struct), so adding a field\\nin a later version doesn't break decoding of existing storage. The struct itself only travels\\ninside proposals, which are never decoded across an upgrade (see `Proposal::get`).\\n\\n- `reject_threshold`: `None` rejects a proposal only once approval is impossible (v1).\\n`Some(r)` also rejects as soon as `r` owners vote No.\\n- `execution_delay`: seconds between an Invoke proposal reaching quorum and becoming\\nexecutable. 0 executes on the approving vote (v1).\\n- `config_delay`: the same for Config, Settings and Upgrade proposals. Must be at least\\n`execution_delay`. Cancel proposals are never delayed.\\n- `executors`: extra keys that may call `execute` on a Queued proposal, in addition to the\\nowners. They can't propose or vote. Empty by default.\\n- `proposers`: extra keys that may create proposals (`propose`, `invoke`, `invoke_batch`) and\\nrevoke their own, e.g. a bot or a",
+      "lib": "",
+      "name": "Settings",
+      "fields": [
+        {
+          "doc": "",
+          "name": "config_delay",
+          "type_": "u64"
+        },
+        {
+          "doc": "",
+          "name": "execution_delay",
+          "type_": "u64"
+        },
+        {
+          "doc": "",
+          "name": "executors",
+          "type_": {
+            "vec": {
+              "element_type": "address"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "proposers",
+          "type_": {
+            "vec": {
+              "element_type": "address"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "reject_threshold",
+          "type_": {
+            "option": {
+              "value_type": "u32"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "spend_limits",
+          "type_": {
+            "vec": {
+              "element_type": {
+                "udt": {
+                  "name": "SpendLimit"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "udt_enum_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "VoteType",
+      "cases": [
+        {
+          "doc": "",
+          "name": "Abstain",
+          "value": 0
+        },
+        {
+          "doc": "",
+          "name": "Yes",
+          "value": 1
+        },
+        {
+          "doc": "",
+          "name": "No",
+          "value": 2
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "Timing of a queued proposal, stored next to it under `TemporaryKey::Queue(id)` so the\\n`Proposal` struct (and the `ProposalEvent` payload that carries it) keeps its v1 shape.\\nThe proposal is executable for `executable_at <= now < expires_at`.",
+      "lib": "",
+      "name": "QueueInfo",
+      "fields": [
+        {
+          "doc": "",
+          "name": "executable_at",
+          "type_": "u64"
+        },
+        {
+          "doc": "",
+          "name": "expires_at",
+          "type_": "u64"
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "An allowance that lets `spenders` pay out up to `amount` of `token` from the vault every `period`\\nseconds, with `spend` and no proposal. Windows are fixed: the first spend starts one, and each\\nlater window starts a whole number of periods after it, so up to twice `amount` can leave around\\na window boundary.\\n\\n- `id`: chosen by the owners, unique within the vault's limits. Spending is tracked per id.\\n- `token`: the token contract (e.g. a Stellar Asset Contract) the limit pays out.\\n- `amount`: most that may be spent per window, in the token's smallest unit. Positive.\\n- `period`: window length in seconds, 1 to `MAX_LIMIT_PERIOD_SECONDS`.\\n- `spenders`: who may spend: any address, owner or not. 1 to `MAX_LIMIT_ADDRESSES`, distinct.\\n- `destinations`: where funds may go. Empty means anywhere; otherwise up to\\n`MAX_LIMIT_ADDRESSES`, distinct.",
+      "lib": "",
+      "name": "SpendLimit",
+      "fields": [
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "destinations",
+          "type_": {
+            "vec": {
+              "element_type": "address"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "id",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "period",
+          "type_": "u64"
+        },
+        {
+          "doc": "",
+          "name": "spenders",
+          "type_": {
+            "vec": {
+              "element_type": "address"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "token",
+          "type_": "address"
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "What a spend limit has paid out in its current window, which started at `window_start`.",
+      "lib": "",
+      "name": "SpendUsage",
+      "fields": [
+        {
+          "doc": "",
+          "name": "spent",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "window_start",
+          "type_": "u64"
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "Public input type for Config - uses Vec for simplicity",
+      "lib": "",
+      "name": "ConfigInput",
+      "fields": [
+        {
+          "doc": "",
+          "name": "owners",
+          "type_": {
+            "vec": {
+              "element_type": "address"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "threshold",
+          "type_": "u32"
+        }
+      ]
+    }
+  },
+  {
+    "udt_union_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "ProposalType",
+      "cases": [
+        {
+          "tuple_v0": {
+            "doc": "",
+            "name": "Config",
+            "type_": [
+              {
+                "udt": {
+                  "name": "Config"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "tuple_v0": {
+            "doc": "",
+            "name": "Invoke",
+            "type_": [
+              {
+                "udt": {
+                  "name": "Call"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "tuple_v0": {
+            "doc": "",
+            "name": "Upgrade",
+            "type_": [
+              {
+                "bytes_n": {
+                  "n": 32
+                }
+              }
+            ]
+          }
+        },
+        {
+          "tuple_v0": {
+            "doc": "",
+            "name": "Settings",
+            "type_": [
+              {
+                "udt": {
+                  "name": "Settings"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "tuple_v0": {
+            "doc": "",
+            "name": "Cancel",
+            "type_": [
+              "u64"
+            ]
+          }
+        },
+        {
+          "tuple_v0": {
+            "doc": "Created only through `invoke_batch`; executes every call in order, atomically.",
+            "name": "InvokeBatch",
+            "type_": [
+              {
+                "vec": {
+                  "element_type": {
+                    "udt": {
+                      "name": "Call"
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "tuple_v0": {
+            "doc": "Lifts the spend-limit pause with this number (the one in force when it was proposed).",
+            "name": "ResumeSpendLimits",
+            "type_": [
+              "u32"
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "udt_error_enum_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "ContractError",
+      "cases": [
+        {
+          "doc": "",
+          "name": "NotInitialized",
+          "value": 2
+        },
+        {
+          "doc": "",
+          "name": "InvalidOwners",
+          "value": 5
+        },
+        {
+          "doc": "",
+          "name": "InvalidThreshold",
+          "value": 6
+        },
+        {
+          "doc": "",
+          "name": "NotOwner",
+          "value": 8
+        },
+        {
+          "doc": "",
+          "name": "ProposalNotFound",
+          "value": 9
+        },
+        {
+          "doc": "",
+          "name": "VoterAlreadyVoted",
+          "value": 10
+        },
+        {
+          "doc": "",
+          "name": "ProposalNotPending",
+          "value": 11
+        },
+        {
+          "doc": "",
+          "name": "InvokeError",
+          "value": 12
+        },
+        {
+          "doc": "",
+          "name": "NoConfigChanges",
+          "value": 14
+        },
+        {
+          "doc": "",
+          "name": "NotCaller",
+          "value": 15
+        },
+        {
+          "doc": "",
+          "name": "InvokeNotAllowed",
+          "value": 19
+        },
+        {
+          "doc": "",
+          "name": "InvalidUpgrade",
+          "value": 22
+        },
+        {
+          "doc": "",
+          "name": "AddressNotExecutable",
+          "value": 23
+        },
+        {
+          "doc": "",
+          "name": "InvalidFunctionName",
+          "value": 24
+        },
+        {
+          "doc": "",
+          "name": "InvalidRejectThreshold",
+          "value": 25
+        },
+        {
+          "doc": "",
+          "name": "NoSettingsChanges",
+          "value": 26
+        },
+        {
+          "doc": "",
+          "name": "InvalidDelay",
+          "value": 27
+        },
+        {
+          "doc": "",
+          "name": "ProposalNotQueued",
+          "value": 28
+        },
+        {
+          "doc": "",
+          "name": "TimelockNotElapsed",
+          "value": 29
+        },
+        {
+          "doc": "",
+          "name": "ProposalExpired",
+          "value": 30
+        },
+        {
+          "doc": "",
+          "name": "InvalidCancelTarget",
+          "value": 31
+        },
+        {
+          "doc": "",
+          "name": "InvalidBatch",
+          "value": 32
+        },
+        {
+          "doc": "",
+          "name": "InvalidExecutors",
+          "value": 33
+        },
+        {
+          "doc": "",
+          "name": "NotExecutor",
+          "value": 34
+        },
+        {
+          "doc": "",
+          "name": "ProposalHashMismatch",
+          "value": 35
+        },
+        {
+          "doc": "",
+          "name": "InvalidProposers",
+          "value": 36
+        },
+        {
+          "doc": "",
+          "name": "InvalidSpendLimit",
+          "value": 37
+        },
+        {
+          "doc": "",
+          "name": "SpendLimitNotFound",
+          "value": 38
+        },
+        {
+          "doc": "",
+          "name": "NotSpender",
+          "value": 39
+        },
+        {
+          "doc": "",
+          "name": "InvalidDestination",
+          "value": 40
+        },
+        {
+          "doc": "",
+          "name": "InvalidAmount",
+          "value": 41
+        },
+        {
+          "doc": "",
+          "name": "SpendLimitExceeded",
+          "value": 42
+        },
+        {
+          "doc": "",
+          "name": "SpendLimitsPaused",
+          "value": 43
+        },
+        {
+          "doc": "",
+          "name": "SpendLimitsNotPaused",
+          "value": 44
+        }
+      ]
+    }
+  },
+  {
+    "udt_union_v0": {
+      "doc": "Public input type for Config proposals - uses Vec for simplicity",
+      "lib": "",
+      "name": "ProposalInput",
+      "cases": [
+        {
+          "tuple_v0": {
+            "doc": "",
+            "name": "Config",
+            "type_": [
+              {
+                "udt": {
+                  "name": "ConfigInput"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "tuple_v0": {
+            "doc": "",
+            "name": "Invoke",
+            "type_": [
+              {
+                "udt": {
+                  "name": "Call"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "tuple_v0": {
+            "doc": "",
+            "name": "Upgrade",
+            "type_": [
+              {
+                "bytes_n": {
+                  "n": 32
+                }
+              }
+            ]
+          }
+        },
+        {
+          "tuple_v0": {
+            "doc": "",
+            "name": "Settings",
+            "type_": [
+              {
+                "udt": {
+                  "name": "Settings"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "tuple_v0": {
+            "doc": "",
+            "name": "Cancel",
+            "type_": [
+              "u64"
+            ]
+          }
+        },
+        {
+          "void_v0": {
+            "doc": "Lifts the current pause on spend limits.",
+            "name": "ResumeSpendLimits"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "udt_enum_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "ProposalStatus",
+      "cases": [
+        {
+          "doc": "",
+          "name": "Pending",
+          "value": 0
+        },
+        {
+          "doc": "",
+          "name": "Approved",
+          "value": 1
+        },
+        {
+          "doc": "",
+          "name": "Rejected",
+          "value": 2
+        },
+        {
+          "doc": "",
+          "name": "Executed",
+          "value": 3
+        },
+        {
+          "doc": "",
+          "name": "Revoked",
+          "value": 4
+        },
+        {
+          "doc": "",
+          "name": "Queued",
+          "value": 5
+        },
+        {
+          "doc": "",
+          "name": "Cancelled",
+          "value": 6
+        }
+      ]
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "InvokeOk",
+      "prefix_topics": [
+        "inv_ok"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "proposal_id",
+          "type_": "u64",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "result",
+          "type_": "val",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "ConfigSet",
+      "prefix_topics": [
+        "cfg_set"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "config",
+          "type_": {
+            "udt": {
+              "name": "Config"
+            }
+          },
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "VoteEvent",
+      "prefix_topics": [
+        "vote"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "proposal_id",
+          "type_": "u64",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "voter",
+          "type_": "address",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "vote",
+          "type_": {
+            "udt": {
+              "name": "VoteType"
+            }
+          },
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "status",
+          "type_": {
+            "udt": {
+              "name": "ProposalStatus"
+            }
+          },
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "SettingsSet",
+      "prefix_topics": [
+        "stg_set"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "settings",
+          "type_": {
+            "udt": {
+              "name": "Settings"
+            }
+          },
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "LimitsPaused",
+      "prefix_topics": [
+        "lim_pause"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "owner",
+          "type_": "address",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "BatchInvokeOk",
+      "prefix_topics": [
+        "binv_ok"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "proposal_id",
+          "type_": "u64",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "index",
+          "type_": "u32",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "result",
+          "type_": "val",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "LimitsResumed",
+      "prefix_topics": [
+        "lim_resume"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "proposal_id",
+          "type_": "u64",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "ProposalEvent",
+      "prefix_topics": [
+        "proposal_event"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "event_type",
+          "type_": "symbol",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "proposal",
+          "type_": {
+            "udt": {
+              "name": "Proposal"
+            }
+          },
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "ProposalQueued",
+      "prefix_topics": [
+        "queued"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "proposal_id",
+          "type_": "u64",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "executable_at",
+          "type_": "u64",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "expires_at",
+          "type_": "u64",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "A payment made under a spend limit. `spent` is the window's total including this one.",
+      "lib": "",
+      "name": "SpendLimitUsed",
+      "prefix_topics": [
+        "spent"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "limit_id",
+          "type_": "u32",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "spender",
+          "type_": "address",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "token",
+          "type_": "address",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "to",
+          "type_": "address",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "spent",
+          "type_": "i128",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "window_start",
+          "type_": "u64",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "ProposalExecuted",
+      "prefix_topics": [
+        "executed"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "proposal_id",
+          "type_": "u64",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "executor",
+          "type_": "address",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "InvokeConversionError",
+      "prefix_topics": [
+        "inv_err"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "proposal_id",
+          "type_": "u64",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "BatchInvokeConversionError",
+      "prefix_topics": [
+        "binv_err"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "proposal_id",
+          "type_": "u64",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "index",
+          "type_": "u32",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "udt_union_v0": {
+      "doc": "Contract executable used for creating a new contract and used in\\n`CreateContractHostFnContext`.",
+      "lib": "",
+      "name": "ContractExecutable",
+      "cases": [
+        {
+          "tuple_v0": {
+            "doc": "Executable specified by the contract instance as a specific Wasm contract code entry identified by its Wasm sha256 hash.",
+            "name": "Wasm",
+            "type_": [
+              {
+                "bytes_n": {
+                  "n": 32
+                }
+              }
+            ]
+          }
+        },
+        {
+          "tuple_v0": {
+            "doc": "Executable reference via a persistent storage entry owned by this contract or another contract.",
+            "name": "ExternalRef",
+            "type_": [
+              {
+                "udt": {
+                  "name": "ContractExecutableRef"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "Executable referenced via a persistent storage entry owned by a contract,\\neither this contract or another contract.\\n\\nThe persistent storage entry owned by the `owner` has the `tag` as its key.",
+      "lib": "",
+      "name": "ContractExecutableRef",
+      "fields": [
+        {
+          "doc": "",
+          "name": "owner",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "tag",
+          "type_": "string"
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "Authorization context of a single contract call.\\n\\nThis struct corresponds to a `require_auth_for_args` call for an address\\nfrom `contract` function with `fn_name` name and `args` arguments.",
+      "lib": "",
+      "name": "ContractContext",
+      "fields": [
+        {
+          "doc": "",
+          "name": "args",
+          "type_": {
+            "vec": {
+              "element_type": "val"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "contract",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "fn_name",
+          "type_": "symbol"
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "Value of contract node in InvokerContractAuthEntry tree.",
+      "lib": "",
+      "name": "SubContractInvocation",
+      "fields": [
+        {
+          "doc": "",
+          "name": "context",
+          "type_": {
+            "udt": {
+              "name": "ContractContext"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "sub_invocations",
+          "type_": {
+            "vec": {
+              "element_type": {
+                "udt": {
+                  "name": "InvokerContractAuthEntry"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "udt_union_v0": {
+      "doc": "A node in the tree of authorizations performed on behalf of the current\\ncontract as invoker of the contracts deeper in the call stack.\\n\\nThis is used as an argument of `authorize_as_current_contract` host function.\\n\\nThis tree corresponds `require_auth[_for_args]` calls on behalf of the\\ncurrent contract.",
+      "lib": "",
+      "name": "InvokerContractAuthEntry",
+      "cases": [
+        {
+          "tuple_v0": {
+            "doc": "Invoke a contract.",
+            "name": "Contract",
+            "type_": [
+              {
+                "udt": {
+                  "name": "SubContractInvocation"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "tuple_v0": {
+            "doc": "Create a contract passing 0 arguments to constructor.",
+            "name": "CreateContractHostFn",
+            "type_": [
+              {
+                "udt": {
+                  "name": "CreateContractHostFnContext"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "tuple_v0": {
+            "doc": "Create a contract passing 0 or more arguments to constructor.",
+            "name": "CreateContractWithCtorHostFn",
+            "type_": [
+              {
+                "udt": {
+                  "name": "CreateContractWithConstructorHostFnContext"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "Authorization context for `create_contract` host function that creates a\\nnew contract on behalf of authorizer address.",
+      "lib": "",
+      "name": "CreateContractHostFnContext",
+      "fields": [
+        {
+          "doc": "",
+          "name": "executable",
+          "type_": {
+            "udt": {
+              "name": "ContractExecutable"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "salt",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "Authorization context for `create_contract` host function that creates a\\nnew contract on behalf of authorizer address.\\nThis is the same as `CreateContractHostFnContext`, but also has\\ncontract constructor arguments.",
+      "lib": "",
+      "name": "CreateContractWithConstructorHostFnContext",
+      "fields": [
+        {
+          "doc": "",
+          "name": "constructor_args",
+          "type_": {
+            "vec": {
+              "element_type": "val"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "executable",
+          "type_": {
+            "udt": {
+              "name": "ContractExecutable"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "salt",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        }
+      ]
+    }
+  }
+]
