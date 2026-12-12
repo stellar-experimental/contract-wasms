@@ -1,0 +1,726 @@
+[
+  {
+    "udt_error_enum_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "Error",
+      "cases": [
+        {
+          "doc": "",
+          "name": "Unauthorized",
+          "value": 1
+        },
+        {
+          "doc": "",
+          "name": "EmptyKey",
+          "value": 2
+        },
+        {
+          "doc": "`remove_oracle` called by an account that is not a guardian, or `cancel_admin_transfer` /\\n`rollback_admin_transfer_delay` by an account that is neither the admin nor a guardian.",
+          "name": "NotGuardian",
+          "value": 3
+        },
+        {
+          "doc": "",
+          "name": "NoPendingAdmin",
+          "value": 4
+        },
+        {
+          "doc": "`accept_admin_transfer` before the admin transfer delay has passed.",
+          "name": "AdminTransferNotReady",
+          "value": 5
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "An admin transfer waiting for the new admin to accept it.",
+      "lib": "",
+      "name": "PendingAdmin",
+      "fields": [
+        {
+          "doc": "Ledger timestamp from which `accept_admin_transfer` succeeds.",
+          "name": "accept_after",
+          "type_": "u64"
+        },
+        {
+          "doc": "",
+          "name": "new_admin",
+          "type_": "address"
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "A change of the admin transfer delay scheduled by `change_admin_transfer_delay`.",
+      "lib": "",
+      "name": "PendingAdminDelay",
+      "fields": [
+        {
+          "doc": "Ledger timestamp from which `new_delay` applies.",
+          "name": "effect_after",
+          "type_": "u64"
+        },
+        {
+          "doc": "",
+          "name": "new_delay",
+          "type_": "u64"
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "admin",
+      "inputs": [],
+      "outputs": [
+        "address"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Accounts allowed to publish proofs.",
+      "name": "oracles",
+      "inputs": [],
+      "outputs": [
+        {
+          "vec": {
+            "element_type": "address"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "version",
+      "inputs": [],
+      "outputs": [
+        "u32"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Accounts allowed to `remove_oracle`, `cancel_admin_transfer` and\\n`rollback_admin_transfer_delay` at once.",
+      "name": "guardians",
+      "inputs": [],
+      "outputs": [
+        {
+          "vec": {
+            "element_type": "address"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "is_oracle",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "oracle",
+          "type_": "address"
+        }
+      ],
+      "outputs": [
+        "bool"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Admin: grant oracle publishing rights.",
+      "name": "add_oracle",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "oracle",
+          "type_": "address"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Resolve a key to an address. Returns `None` if unset.",
+      "name": "get_record",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "key",
+          "type_": "string"
+        }
+      ],
+      "outputs": [
+        {
+          "option": {
+            "value_type": "address"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Register an address under a string key.",
+      "name": "set_record",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "key",
+          "type_": "string"
+        },
+        {
+          "doc": "",
+          "name": "addr",
+          "type_": "address"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "void",
+            "error_type": "error"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "is_guardian",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "account",
+          "type_": "address"
+        }
+      ],
+      "outputs": [
+        "bool"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "`admin` should be the registry's timelock: the registry then never has a single-key admin.\\n`oracles` publish proofs from the start;\\n`guardians` remove an oracle at once. The admin is not a guardian unless listed.",
+      "name": "__constructor",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "admin",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "oracles",
+          "type_": {
+            "vec": {
+              "element_type": "address"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "guardians",
+          "type_": {
+            "vec": {
+              "element_type": "address"
+            }
+          }
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "pending_admin",
+      "inputs": [],
+      "outputs": [
+        {
+          "option": {
+            "value_type": {
+              "udt": {
+                "name": "PendingAdmin"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Guardian: revoke oracle publishing rights, at once. Proofs the oracle already published\\nstay valid until they expire.",
+      "name": "remove_oracle",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "guardian",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "oracle",
+          "type_": "address"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "void",
+            "error_type": "error"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Clear a record. The string key remains in the enumeration index and is\\nfiltered out of `get_all_records` when the address is gone.",
+      "name": "remove_record",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "key",
+          "type_": "string"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "void",
+            "error_type": "error"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Admin: let `account` act as a guardian.",
+      "name": "grant_guardian",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "account",
+          "type_": "address"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "All live records. Keys whose address was removed are skipped.",
+      "name": "get_all_records",
+      "inputs": [],
+      "outputs": [
+        {
+          "tuple": {
+            "value_types": [
+              {
+                "vec": {
+                  "element_type": "string"
+                }
+              },
+              {
+                "vec": {
+                  "element_type": "address"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Admin: take the guardian right back from `account`.",
+      "name": "revoke_guardian",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "account",
+          "type_": "address"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Current wait between `begin_admin_transfer` and `accept_admin_transfer`.",
+      "name": "admin_transfer_delay",
+      "inputs": [],
+      "outputs": [
+        "u64"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Admin: start handing the registry over to `new_admin`, who can accept once the admin transfer\\ndelay (`admin_transfer_delay`) has passed. Replaces any transfer already pending.",
+      "name": "begin_admin_transfer",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "new_admin",
+          "type_": "address"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "New admin: complete the pending transfer, once the delay has passed. The new admin\\nsigns, so an address nobody controls can never become admin.",
+      "name": "accept_admin_transfer",
+      "inputs": [],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "void",
+            "error_type": "error"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Admin or guardian (`caller`): drop the pending transfer, at once. Guardians can stop a transfer\\nthe admin started, during the transfer delay, without going through the admin's timelock.",
+      "name": "cancel_admin_transfer",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "caller",
+          "type_": "address"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "void",
+            "error_type": "error"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Admin: schedule a new admin transfer delay. An increase takes\\neffect after `min(new_delay, ADMIN_DELAY_INCREASE_WAIT_SECS)`, a decrease after the difference\\nbetween the current and the new delay, so a delay can never be shortened faster than it runs.\\nReplaces a change that has not taken effect yet.",
+      "name": "change_admin_transfer_delay",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "new_delay",
+          "type_": "u64"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Scheduled change of the admin transfer delay that has not taken effect yet.",
+      "name": "pending_admin_transfer_delay",
+      "inputs": [],
+      "outputs": [
+        {
+          "option": {
+            "value_type": {
+              "udt": {
+                "name": "PendingAdminDelay"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Admin or guardian (`caller`): drop a scheduled change of the admin transfer delay that has not\\ntaken effect yet, at once.",
+      "name": "rollback_admin_transfer_delay",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "caller",
+          "type_": "address"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "void",
+            "error_type": "error"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "RegistryInit",
+      "prefix_topics": [
+        "reg",
+        "init"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "admin",
+          "type_": "address",
+          "location": "data"
+        }
+      ],
+      "data_format": "single_value"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "RegistryRecordSet",
+      "prefix_topics": [
+        "reg",
+        "record"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "key",
+          "type_": "string",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "hashed",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          },
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "addr",
+          "type_": "address",
+          "location": "data"
+        }
+      ],
+      "data_format": "vec"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "RegistryOracleUpdated",
+      "prefix_topics": [
+        "reg",
+        "oracle"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "oracle",
+          "type_": "address",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "approved",
+          "type_": "bool",
+          "location": "data"
+        }
+      ],
+      "data_format": "vec"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "RegistryRecordRemoved",
+      "prefix_topics": [
+        "reg",
+        "rm"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "key",
+          "type_": "string",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "hashed",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          },
+          "location": "data"
+        }
+      ],
+      "data_format": "vec"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "RegistryGuardianUpdated",
+      "prefix_topics": [
+        "reg",
+        "guardian"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "account",
+          "type_": "address",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "enabled",
+          "type_": "bool",
+          "location": "data"
+        }
+      ],
+      "data_format": "vec"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "RegistryAdminTransferred",
+      "prefix_topics": [
+        "reg",
+        "admin"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "old_admin",
+          "type_": "address",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "new_admin",
+          "type_": "address",
+          "location": "data"
+        }
+      ],
+      "data_format": "vec"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "RegistryAdminDelayCanceled",
+      "prefix_topics": [
+        "reg",
+        "dly_cancel"
+      ],
+      "params": [],
+      "data_format": "vec"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "RegistryAdminDelayScheduled",
+      "prefix_topics": [
+        "reg",
+        "dly_sched"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "new_delay",
+          "type_": "u64",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "effect_after",
+          "type_": "u64",
+          "location": "data"
+        }
+      ],
+      "data_format": "vec"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "RegistryAdminTransferStarted",
+      "prefix_topics": [
+        "reg",
+        "adm_start"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "new_admin",
+          "type_": "address",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "accept_after",
+          "type_": "u64",
+          "location": "data"
+        }
+      ],
+      "data_format": "vec"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "RegistryAdminTransferCanceled",
+      "prefix_topics": [
+        "reg",
+        "adm_cancel"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "new_admin",
+          "type_": "address",
+          "location": "data"
+        }
+      ],
+      "data_format": "single_value"
+    }
+  }
+]
