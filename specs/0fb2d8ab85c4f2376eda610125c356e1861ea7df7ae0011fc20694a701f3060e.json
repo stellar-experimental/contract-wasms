@@ -1,0 +1,698 @@
+[
+  {
+    "udt_union_v0": {
+      "doc": "Storage keys for contract state. Variants are encoded by *name*, so\\nremoving or appending a variant never renumbers the others.",
+      "lib": "",
+      "name": "DataKey",
+      "cases": [
+        {
+          "void_v0": {
+            "doc": "Instance: `MultisigConfig`.",
+            "name": "MultisigConfig"
+          }
+        },
+        {
+          "void_v0": {
+            "doc": "Instance: `WrappedUsdc`.",
+            "name": "WrappedUsdc"
+          }
+        },
+        {
+          "tuple_v0": {
+            "doc": "Persistent: per-holder wrapped balance (`i128`; absent = 0).",
+            "name": "Balance",
+            "type_": [
+              "address"
+            ]
+          }
+        },
+        {
+          "tuple_v0": {
+            "doc": "Persistent: time-locked operation, keyed by sequential id.",
+            "name": "TimeLock",
+            "type_": [
+              "u64"
+            ]
+          }
+        },
+        {
+          "void_v0": {
+            "doc": "Instance: next timelock id (monotone, starts at 0).",
+            "name": "NextTimeLockId"
+          }
+        },
+        {
+          "void_v0": {
+            "doc": "Instance: minimum schedule delay in seconds.",
+            "name": "MinLockDuration"
+          }
+        },
+        {
+          "void_v0": {
+            "doc": "Instance: whether the contract is paused (absent = false).",
+            "name": "Paused"
+          }
+        },
+        {
+          "tuple_v0": {
+            "doc": "Persistent: per-holder reserved amount (`i128`; absent = 0; removed\\nwhen it returns to 0).",
+            "name": "Reserved",
+            "type_": [
+              "address"
+            ]
+          }
+        },
+        {
+          "void_v0": {
+            "doc": "Instance: immutable lower bound for `threshold` (`u32`).",
+            "name": "MinThreshold"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "A pending time-locked operation, executable within\\n`[unlock_time, expires_at)` by the *current* signer quorum.",
+      "lib": "",
+      "name": "TimeLock",
+      "fields": [
+        {
+          "doc": "Token amount involved in the operation (stroops).",
+          "name": "amount",
+          "type_": "i128"
+        },
+        {
+          "doc": "`MultisigConfig.epoch` at schedule time (audit; NOT an auth gate).",
+          "name": "config_epoch",
+          "type_": "u32"
+        },
+        {
+          "doc": "In-flight marker set just before the execute path performs balance\\nupdates / external calls (the host also prohibits reentry). Entries\\nare removed once executed, cancelled or expired, so stored pending\\ntimelocks are always `false` outside that window.",
+          "name": "executed",
+          "type_": "bool"
+        },
+        {
+          "doc": "`unlock_time + EXECUTION_WINDOW`; execution requires `now < expires_at`.",
+          "name": "expires_at",
+          "type_": "u64"
+        },
+        {
+          "doc": "Operation type: 1 = unwrap, 2 = transfer.",
+          "name": "operation_type",
+          "type_": "u32"
+        },
+        {
+          "doc": "Recipient of the operation's output.",
+          "name": "recipient",
+          "type_": "address"
+        },
+        {
+          "doc": "Ledger timestamp at schedule time (audit).",
+          "name": "scheduled_at",
+          "type_": "u64"
+        },
+        {
+          "doc": "Holder debited by the operation (for unwraps this equals `recipient`).",
+          "name": "sender",
+          "type_": "address"
+        },
+        {
+          "doc": "AUDIT ONLY: the quorum that approved scheduling. Never consulted for\\nauthorization \\xe2\\x80\\x94 execution and cancellation verify the current config.",
+          "name": "signers",
+          "type_": {
+            "vec": {
+              "element_type": "address"
+            }
+          }
+        },
+        {
+          "doc": "Ledger timestamp (seconds) at or after which the operation can execute.",
+          "name": "unlock_time",
+          "type_": "u64"
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "Tracks the underlying USDC token and total amount wrapped by the contract.",
+      "lib": "",
+      "name": "WrappedUsdc",
+      "fields": [
+        {
+          "doc": "Decimals of the USDC token (validated to be 7 at construction).",
+          "name": "decimals",
+          "type_": "u32"
+        },
+        {
+          "doc": "Total amount of wrapped USDC across all balances (in stroops).",
+          "name": "total_wrapped",
+          "type_": "i128"
+        },
+        {
+          "doc": "Issuer pinned at construction via the SAC's `name()`.",
+          "name": "usdc_issuer",
+          "type_": "address"
+        },
+        {
+          "doc": "Address of the USDC Stellar Asset Contract on this network.",
+          "name": "usdc_token",
+          "type_": "address"
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "Configuration for the multisig signer set.",
+      "lib": "",
+      "name": "MultisigConfig",
+      "fields": [
+        {
+          "doc": "Incremented by every `rotate_signers`; 0 at construction. Audit only.",
+          "name": "epoch",
+          "type_": "u32"
+        },
+        {
+          "doc": "Authorized signer addresses.",
+          "name": "signers",
+          "type_": {
+            "vec": {
+              "element_type": "address"
+            }
+          }
+        },
+        {
+          "doc": "Minimum number of signers required to authorize an operation.",
+          "name": "threshold",
+          "type_": "u32"
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Wrap tokens (immediate execution, no timelock).\\n\\n`depositor` supplies the underlying tokens and is credited with the\\nwrapped balance. It must authorize the call (for the token transfer)\\nin addition to the multisig signer set, but does not need to be an\\nauthorized signer itself; a depositor who is one of the provided\\nsigners authorizes once, as a signer.",
+      "name": "wrap",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "signers",
+          "type_": {
+            "vec": {
+              "element_type": "address"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "depositor",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Pause the contract (requires multisig). Blocks `wrap`, `schedule_*` and\\n`execute_*`; cancel/expire/bump/rotate/unpause and reads keep working.",
+      "name": "pause",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "signers",
+          "type_": {
+            "vec": {
+              "element_type": "address"
+            }
+          }
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Wrapped balance of `address` (including any reserved part).",
+      "name": "balance",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "address",
+          "type_": "address"
+        }
+      ],
+      "outputs": [
+        "i128"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Unpause the contract (requires multisig).",
+      "name": "unpause",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "signers",
+          "type_": {
+            "vec": {
+              "element_type": "address"
+            }
+          }
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Extend the instance storage TTL \\xe2\\x80\\x94 instance only. Permissionless: anyone\\nmay pay the rent to keep the configuration alive. Per-holder and\\nper-timelock entries are bumped with `bump_entry_ttl`.",
+      "name": "bump_ttl",
+      "inputs": [],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Amount of `address`'s balance reserved by pending operations.",
+      "name": "reserved",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "address",
+          "type_": "address"
+        }
+      ],
+      "outputs": [
+        "i128"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "`balance - reserved` for `address`.",
+      "name": "available",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "address",
+          "type_": "address"
+        }
+      ],
+      "outputs": [
+        "i128"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Whether the contract is paused.",
+      "name": "is_paused",
+      "inputs": [],
+      "outputs": [
+        "bool"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Address of the underlying USDC Stellar Asset Contract.",
+      "name": "usdc_token",
+      "inputs": [],
+      "outputs": [
+        "address"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Issuer pinned at construction (the `G\\xe2\\x80\\xa6` account in the SAC's `name()`).",
+      "name": "usdc_issuer",
+      "inputs": [],
+      "outputs": [
+        "address"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Get timelock details.",
+      "name": "get_timelock",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "timelock_id",
+          "type_": "u64"
+        }
+      ],
+      "outputs": [
+        {
+          "udt": {
+            "name": "TimeLock"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Total wrapped token supply across all addresses.",
+      "name": "total_supply",
+      "inputs": [],
+      "outputs": [
+        "i128"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Atomic with deployment. There is no post-deploy initialization entry point.\\nNo `require_auth`: the deploy transaction is the authorization.\\n\\nValidation order is cheapest-first and no state is written before every\\ncheck passes; a panic aborts the deploy, so no instance exists.",
+      "name": "__constructor",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "signers",
+          "type_": {
+            "vec": {
+              "element_type": "address"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "threshold",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "min_threshold",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "usdc_token",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "usdc_issuer",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "min_lock_duration",
+          "type_": "u64"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "The network's maximum entry TTL in ledgers (what the persistent TTL\\npolicy is clamped to on this network).",
+      "name": "max_entry_ttl",
+      "inputs": [],
+      "outputs": [
+        "u32"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Immutable lower bound for the threshold (fixed at construction).",
+      "name": "min_threshold",
+      "inputs": [],
+      "outputs": [
+        "u32"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Decimals of the underlying USDC token (always 7).",
+      "name": "usdc_decimals",
+      "inputs": [],
+      "outputs": [
+        "u32"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Extend the TTL of the listed holders' `Balance`/`Reserved` entries and\\nthe listed timelocks (plus the instance). Permissionless and bounded\\n(`MAX_BUMP_BATCH` keys per call). Missing keys are skipped; an archived\\nkey cannot be touched from inside a contract (the operator restores it\\nfirst with `RestoreFootprint`). No events.",
+      "name": "bump_entry_ttl",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "addresses",
+          "type_": {
+            "vec": {
+              "element_type": "address"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "timelock_ids",
+          "type_": {
+            "vec": {
+              "element_type": "u64"
+            }
+          }
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Execute a matured unwrap: consumes the reservation, burns the wrapped\\nbalance and transfers USDC to the recipient. Requires a quorum of the\\n*current* signer set and `unlock_time <= now < expires_at`.",
+      "name": "execute_unwrap",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "signers",
+          "type_": {
+            "vec": {
+              "element_type": "address"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "timelock_id",
+          "type_": "u64"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Rotate the authorized signer set (requires the current multisig).\\n\\nTakes effect immediately and increments `epoch`. Pending operations\\nsurvive and become executable/cancellable only by the new set. The new\\nthreshold can never go below the `min_threshold` fixed at construction.",
+      "name": "rotate_signers",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "current_signers",
+          "type_": {
+            "vec": {
+              "element_type": "address"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "new_signers",
+          "type_": {
+            "vec": {
+              "element_type": "address"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "new_threshold",
+          "type_": "u32"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Cancel a pending timelock (requires a quorum of the *current* signer\\nset). Releases the reservation. Works while paused.",
+      "name": "cancel_timelock",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "signers",
+          "type_": {
+            "vec": {
+              "element_type": "address"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "timelock_id",
+          "type_": "u64"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Release the reservation of a timelock whose execution window has\\nclosed (`now >= expires_at`). Permissionless: after the window the\\nonly lawful outcome is release, and it must not depend on quorum\\nliveness. Works while paused.",
+      "name": "expire_timelock",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "timelock_id",
+          "type_": "u64"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Current signer set, threshold and rotation epoch.",
+      "name": "multisig_config",
+      "inputs": [],
+      "outputs": [
+        {
+          "udt": {
+            "name": "MultisigConfig"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Schedule a time-locked unwrap. Reserves `amount` from the recipient's\\navailable balance; returns the timelock id.",
+      "name": "schedule_unwrap",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "signers",
+          "type_": {
+            "vec": {
+              "element_type": "address"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "recipient",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "delay_seconds",
+          "type_": "u64"
+        }
+      ],
+      "outputs": [
+        "u64"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Execute a matured transfer: consumes the sender's reservation and moves\\nwrapped balance to the recipient. No token call; `total_wrapped` is\\nunchanged. Requires a quorum of the *current* signer set and\\n`unlock_time <= now < expires_at`.",
+      "name": "execute_transfer",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "signers",
+          "type_": {
+            "vec": {
+              "element_type": "address"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "timelock_id",
+          "type_": "u64"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "The id the next scheduled operation will receive.",
+      "name": "next_timelock_id",
+      "inputs": [],
+      "outputs": [
+        "u64"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Minimum schedule delay in seconds.",
+      "name": "min_lock_duration",
+      "inputs": [],
+      "outputs": [
+        "u64"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Schedule a time-locked transfer of wrapped balance from `from` to `to`.\\nReserves `amount` from `from`'s available balance; returns the id.",
+      "name": "schedule_transfer",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "signers",
+          "type_": {
+            "vec": {
+              "element_type": "address"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "from",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "to",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "delay_seconds",
+          "type_": "u64"
+        }
+      ],
+      "outputs": [
+        "u64"
+      ]
+    }
+  }
+]
