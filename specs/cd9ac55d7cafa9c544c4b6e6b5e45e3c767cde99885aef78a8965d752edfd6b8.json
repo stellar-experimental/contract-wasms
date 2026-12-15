@@ -1,0 +1,556 @@
+[
+  {
+    "function_v0": {
+      "doc": "The compiled-in verification key.",
+      "name": "vk",
+      "inputs": [],
+      "outputs": [
+        "bytes"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "`ZkAdapterInterface::verify`: `Ok(())` iff `evidence` proves, for\\nexactly `statement`, knowledge of the credential enrolled under\\n`binding`, against a root `binding.pool` has had for\\n`evidence.tree_id`. Writes nothing; nullifier bookkeeping and evidence\\nfreshness are the controller's.",
+      "name": "verify",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "statement",
+          "type_": {
+            "udt": {
+              "name": "RecoveryStatement"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "binding",
+          "type_": {
+            "udt": {
+              "name": "ZkBinding"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "evidence",
+          "type_": {
+            "udt": {
+              "name": "ZkEvidence"
+            }
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "void",
+            "error_type": {
+              "udt": {
+                "name": "ZkAdapterError"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "The adapter's semantics version ([`VERSION`](crate::VERSION)). A new\\nversion is a new wasm and a new address.",
+      "name": "version",
+      "inputs": [],
+      "outputs": [
+        "u32"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "`sha256` of the compiled-in verification key: the circuit identity an\\naccount's configuration names in its ZK binding.",
+      "name": "circuit_id",
+      "inputs": [],
+      "outputs": [
+        {
+          "bytes_n": {
+            "n": 32
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "`ZkAdapterInterface::tree_depth`: the Merkle depth the compiled-in\\ncircuit proves ([`CIRCUIT_DEPTH`](crate::CIRCUIT_DEPTH)). The\\ncontroller checks it against the pool's `depth()` when a ZK factor is\\nenrolled.",
+      "name": "tree_depth",
+      "inputs": [],
+      "outputs": [
+        "u32"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "`ProofVerifierInterface::verify_proof`: the raw verifier, for callers\\nthat assemble public inputs themselves. `ProofParseError` means the\\nproof is not a zero-knowledge proof's length. Same ABI and error codes\\nas Nido's old `nido-recovery-verifier`.",
+      "name": "verify_proof",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "public_inputs",
+          "type_": "bytes"
+        },
+        {
+          "doc": "",
+          "name": "proof_bytes",
+          "type_": "bytes"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "void",
+            "error_type": {
+              "udt": {
+                "name": "ProofVerifierError"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "Which enrolled ZK factor a statement is checked against. The controller\\nbuilds this from its stored configuration \\xe2\\x80\\x94 never from caller input.",
+      "lib": "",
+      "name": "ZkBinding",
+      "fields": [
+        {
+          "doc": "The circuit identity the enrolling document named. The adapter\\nrefuses any binding whose `circuit_id` is not its own.",
+          "name": "circuit_id",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        },
+        {
+          "doc": "The enrolled credential's id, bound into its leaf and its nullifier.\\nA leaf enrolled under any other id \\xe2\\x80\\x94 including the account's own\\nearlier enrollments \\xe2\\x80\\x94 cannot satisfy a proof for this binding.",
+          "name": "enrollment_id",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        },
+        {
+          "doc": "The enrolled membership pool. Roots are accepted only from this pool.",
+          "name": "pool",
+          "type_": "address"
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "One ZK proof as submitted.",
+      "lib": "",
+      "name": "ZkEvidence",
+      "fields": [
+        {
+          "doc": "The credential's nullifier (the circuit's second public input).",
+          "name": "nullifier",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        },
+        {
+          "doc": "The serialized proof.",
+          "name": "proof",
+          "type_": "bytes"
+        },
+        {
+          "doc": "The root the proof was generated against; must be acceptable to the\\nenrolled pool for `tree_id`.",
+          "name": "root",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        },
+        {
+          "doc": "The pool tree the proof's Merkle path is in.",
+          "name": "tree_id",
+          "type_": "u32"
+        }
+      ]
+    }
+  },
+  {
+    "udt_error_enum_v0": {
+      "doc": "Everything [`ZkAdapterInterface::verify`] can refuse. Each is a refusal\\nof this evidence only; none is a statement about the account.",
+      "lib": "",
+      "name": "ZkAdapterError",
+      "cases": [
+        {
+          "doc": "The binding names a circuit this adapter does not verify.",
+          "name": "CircuitMismatch",
+          "value": 1
+        },
+        {
+          "doc": "The statement cannot be projected (its account or controller is not a contract address).",
+          "name": "InvalidStatement",
+          "value": 2
+        },
+        {
+          "doc": "The root or nullifier is not a canonical field element.",
+          "name": "NonCanonicalField",
+          "value": 3
+        },
+        {
+          "doc": "The enrolled pool does not accept `(tree_id, root)`.",
+          "name": "UnknownRoot",
+          "value": 4
+        },
+        {
+          "doc": "The enrolled pool could not be called.",
+          "name": "PoolUnavailable",
+          "value": 5
+        },
+        {
+          "doc": "The proof is not the length/shape the circuit produces.",
+          "name": "MalformedProof",
+          "value": 6
+        },
+        {
+          "doc": "The verifier rejected the proof.",
+          "name": "ProofRejected",
+          "value": 7
+        },
+        {
+          "doc": "The verifier could not be called or failed to parse its own key.",
+          "name": "VerifierUnavailable",
+          "value": 8
+        }
+      ]
+    }
+  },
+  {
+    "udt_error_enum_v0": {
+      "doc": "A backend verifier's refusals. Same names, order, and codes (1, 2, 3)\\nas Nido's constructorless `nido-recovery-verifier`, so either can sit\\nbehind an adapter unchanged.",
+      "lib": "",
+      "name": "ProofVerifierError",
+      "cases": [
+        {
+          "doc": "The verification key could not be parsed.",
+          "name": "VkParseError",
+          "value": 1
+        },
+        {
+          "doc": "The proof could not be parsed (for example, it has the wrong length).",
+          "name": "ProofParseError",
+          "value": 2
+        },
+        {
+          "doc": "The proof does not verify against the public inputs.",
+          "name": "VerificationFailed",
+          "value": 3
+        }
+      ]
+    }
+  },
+  {
+    "udt_union_v0": {
+      "doc": "What a `Reconfigure` statement changes the enrolled configuration to.",
+      "lib": "",
+      "name": "ConfigChange",
+      "cases": [
+        {
+          "void_v0": {
+            "doc": "Remove recovery from the account.",
+            "name": "Remove"
+          }
+        },
+        {
+          "tuple_v0": {
+            "doc": "Replace the configuration with the one whose\\n[`ConfigBinding::config_hash`] is this value (which may name a\\ndifferent controller instance).",
+            "name": "Set",
+            "type_": [
+              {
+                "bytes_n": {
+                  "n": 32
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "The subject of a `Cancel` statement.",
+      "lib": "",
+      "name": "CancelSubject",
+      "fields": [
+        {
+          "doc": "The attempt being cancelled.",
+          "name": "attempt_id",
+          "type_": "u64"
+        },
+        {
+          "doc": "That attempt's own initiation statement digest, so cancellation\\nevidence names exactly one proposal, not just an id.",
+          "name": "attempt_statement",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "The enrolled configuration a statement is evaluated against.",
+      "lib": "",
+      "name": "ConfigBinding",
+      "fields": [
+        {
+          "doc": "`sha256(\"perch/recovery/config\" || canonical JSON of the enrolled\\ndocument's recovery member)`, as [`crate::config::config_hash`]\\ncomputes it (`docs/recovery/spec.md` \\xc2\\xa73.2). Binds the whole\\nconfiguration: profile, mode, guardians, quorum, ZK adapter, circuit\\nid, pool, enrollment id and commitment, controller, baseline,\\nreplaceable signer ids, and timing.",
+          "name": "config_hash",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        },
+        {
+          "doc": "The controller's per-account configuration epoch. It increments on\\nevery enrollment, reconfiguration, removal, completed recovery, and\\nexecuted account upgrade, so evidence produced under one epoch is\\ndead under every later one.",
+          "name": "epoch",
+          "type_": "u64"
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "The subject of a `LostKey` or `Compromise` attempt.",
+      "lib": "",
+      "name": "AttemptSubject",
+      "fields": [
+        {
+          "doc": "The controller-assigned, per-account, never-reused attempt id.",
+          "name": "attempt_id",
+          "type_": "u64"
+        },
+        {
+          "doc": "[`crate::credential::ReplacementSet::hash`] of the declared\\nreplacements.",
+          "name": "replacements_hash",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        },
+        {
+          "doc": "`LostKey`: the canonical hash of the account's applied document when\\nthe attempt began (the agreed snapshot). `Compromise`: the enrolled\\nbaseline's canonical hash.",
+          "name": "source_doc_hash",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        },
+        {
+          "doc": "The canonical hash of the target document, derived on-chain from\\nthe source and the replacement set \\xe2\\x80\\x94 never caller-chosen.",
+          "name": "target_doc_hash",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "The subject of an `Upgrade` statement.",
+      "lib": "",
+      "name": "UpgradeSubject",
+      "fields": [
+        {
+          "doc": "The account's per-account, never-reused upgrade request id.",
+          "name": "request_id",
+          "type_": "u64"
+        },
+        {
+          "doc": "The exact Wasm hash the account would run after the upgrade.",
+          "name": "wasm_hash",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "Timing terms, all in ledger-sequence units.",
+      "lib": "",
+      "name": "StatementTiming",
+      "fields": [
+        {
+          "doc": "The enrolled `delay-ledgers`: ledgers between an attempt becoming\\nauthorized and becoming completable.",
+          "name": "delay_ledgers",
+          "type_": "u32"
+        },
+        {
+          "doc": "The enrolled `expiry-ledgers`: the evidence window for a collecting\\nattempt, the completion window for an authorized one, and the upper\\nbound on how far ahead a provider-chosen `valid_until_ledger` may\\nreach.",
+          "name": "expiry_ledgers",
+          "type_": "u32"
+        },
+        {
+          "doc": "The last ledger sequence (inclusive) at which this evidence may be\\naccepted. The controller fixes it for attempt-bound actions:\\n`LostKey`/`Compromise` use the attempt's evidence deadline, and\\n`Cancel` the last ledger the attempt could possibly be live, so\\napprovals collected over several transactions all sign one\\nstatement. For `Reconfigure`/`Upgrade` the evidence provider chooses\\nit, within `expiry_ledgers` of submission.",
+          "name": "valid_until_ledger",
+          "type_": "u32"
+        }
+      ]
+    }
+  },
+  {
+    "udt_union_v0": {
+      "doc": "The action-specific part of a statement. The variant determines\\n[`RecoveryStatement::action`]; there is no separate action field that\\ncould disagree with it.",
+      "lib": "",
+      "name": "StatementSubject",
+      "cases": [
+        {
+          "tuple_v0": {
+            "doc": "A lost-key attempt's initiation statement.",
+            "name": "LostKey",
+            "type_": [
+              {
+                "udt": {
+                  "name": "AttemptSubject"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "tuple_v0": {
+            "doc": "A compromise attempt's initiation statement.",
+            "name": "Compromise",
+            "type_": [
+              {
+                "udt": {
+                  "name": "AttemptSubject"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "tuple_v0": {
+            "doc": "Cancel one attempt.",
+            "name": "Cancel",
+            "type_": [
+              {
+                "udt": {
+                  "name": "CancelSubject"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "tuple_v0": {
+            "doc": "Change or remove the enrolled configuration.",
+            "name": "Reconfigure",
+            "type_": [
+              {
+                "udt": {
+                  "name": "ConfigChange"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "tuple_v0": {
+            "doc": "Approve one account upgrade request, checked when it is scheduled.",
+            "name": "Upgrade",
+            "type_": [
+              {
+                "udt": {
+                  "name": "UpgradeSubject"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "The one recovery statement. See the module docs.",
+      "lib": "",
+      "name": "RecoveryStatement",
+      "fields": [
+        {
+          "doc": "The recovering account. Must be a contract address.",
+          "name": "account",
+          "type_": "address"
+        },
+        {
+          "doc": "The enrolled configuration and epoch the evidence is for.",
+          "name": "config",
+          "type_": {
+            "udt": {
+              "name": "ConfigBinding"
+            }
+          }
+        },
+        {
+          "doc": "The controller instance evaluating the evidence (for `Reconfigure`,\\nthe currently adopted one, even when the change adopts another).\\nMust be a contract address.",
+          "name": "controller",
+          "type_": "address"
+        },
+        {
+          "doc": "The network id (`sha256` of the network passphrase), as\\n`Env::ledger().network_id()` returns it.",
+          "name": "network_id",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        },
+        {
+          "doc": "What the evidence approves.",
+          "name": "subject",
+          "type_": {
+            "udt": {
+              "name": "StatementSubject"
+            }
+          }
+        },
+        {
+          "doc": "The enrolled timing terms and the evidence's freshness bound.",
+          "name": "timing",
+          "type_": {
+            "udt": {
+              "name": "StatementTiming"
+            }
+          }
+        }
+      ]
+    }
+  }
+]

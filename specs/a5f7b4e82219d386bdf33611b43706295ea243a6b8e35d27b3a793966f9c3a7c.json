@@ -1,0 +1,109 @@
+[
+  {
+    "udt_error_enum_v0": {
+      "doc": "Why `verify` refused its input as malformed.",
+      "lib": "",
+      "name": "MlDsaVerifierError",
+      "cases": [
+        {
+          "doc": "`signature_payload` is not 32 bytes.",
+          "name": "PayloadLength",
+          "value": 1
+        },
+        {
+          "doc": "`sig_data` is the XDR of something other than `MlDsaSigData`.",
+          "name": "SigDataEncoding",
+          "value": 2
+        },
+        {
+          "doc": "The public key in `sig_data` is not 1952 bytes.",
+          "name": "PublicKeyLength",
+          "value": 3
+        },
+        {
+          "doc": "The signature in `sig_data` is not 3309 bytes.",
+          "name": "SignatureLength",
+          "value": 4
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Whether `sig_data` proves the key `key_data` names signed `signature_payload`.\\n\\n`key_data` is the sha256 of an encoded ML-DSA-65 public key. `sig_data` is\\nthe XDR of `MlDsaSigData`, the map { public_key: Bytes (1952),\\nsignature: Bytes (3309) }. True when `public_key` hashes to `key_data`\\nand `signature` is its FIPS 204 ML-DSA-65 signature (pure, context\\n\"nido-mldsa-v1\") over the 32-byte `signature_payload`; false when\\n`public_key` does not hash to `key_data`. A signature that does not\\nverify traps in the host (Crypto, InvalidInput), and malformed input\\ntraps (`MlDsaVerifierError`).",
+      "name": "verify",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "signature_payload",
+          "type_": "bytes"
+        },
+        {
+          "doc": "",
+          "name": "key_data",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "sig_data",
+          "type_": "bytes"
+        }
+      ],
+      "outputs": [
+        "bool"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "The key's canonical form: the 32-byte commitment itself. One public key\\nhas one encoding and so one commitment; OZ compares these to detect\\nduplicate signers. A key of any other length traps.",
+      "name": "canonicalize_key",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "key_data",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        }
+      ],
+      "outputs": [
+        "bytes"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "`canonicalize_key` for each key, in input order.",
+      "name": "batch_canonicalize_key",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "keys_data",
+          "type_": {
+            "vec": {
+              "element_type": {
+                "bytes_n": {
+                  "n": 32
+                }
+              }
+            }
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "vec": {
+            "element_type": "bytes"
+          }
+        }
+      ]
+    }
+  }
+]

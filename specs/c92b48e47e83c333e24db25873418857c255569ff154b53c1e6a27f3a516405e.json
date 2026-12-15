@@ -1,0 +1,1301 @@
+[
+  {
+    "udt_union_v0": {
+      "doc": "The document caps a compiler enforces, as [`PerchDocCompiler::limits`]\\nreturns them. Versioned: a later budget (a complexity-weighted one, say)\\nis a new variant, which a consumer that does not know it refuses rather\\nthan misreads.",
+      "lib": "",
+      "name": "DocLimits",
+      "cases": [
+        {
+          "tuple_v0": {
+            "doc": "",
+            "name": "V1",
+            "type_": [
+              {
+                "udt": {
+                  "name": "FlatDocLimits"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "udt_union_v0": {
+      "doc": "Where a compiled rule applies. `SelfAdmin` is account-agnostic: the\\napplying account resolves it to its own address.",
+      "lib": "",
+      "name": "RuleScope",
+      "cases": [
+        {
+          "void_v0": {
+            "doc": "Calls to the applying account itself (`CallContract(self)`).",
+            "name": "SelfAdmin"
+          }
+        },
+        {
+          "tuple_v0": {
+            "doc": "Calls to this contract.",
+            "name": "Contract",
+            "type_": [
+              "address"
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "A compiled document: its canonical identity and the rules it becomes.",
+      "lib": "",
+      "name": "CompiledDoc",
+      "fields": [
+        {
+          "doc": "The canonical bytes `doc_hash` is the hash of. The account stores\\nthem so anyone, including the recovery controller, can read back the\\nfull applied document.",
+          "name": "canonical",
+          "type_": "bytes"
+        },
+        {
+          "doc": "`sha256(canonical bytes)` \\xe2\\x80\\x94 the hash the reviewer approved. Formatting\\nof the submitted JSON is irrelevant: a pretty-printed file and its\\nminified twin compile to the same hash.",
+          "name": "doc_hash",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        },
+        {
+          "doc": "The fingerprint (`perch_recovery_interface::credential::Credential::\\nfingerprint`) of every declared signer's credential, with external\\nkeys canonicalized by their verifier. What revocation compares\\n(spec \\xc2\\xa78).",
+          "name": "fingerprints",
+          "type_": {
+            "vec": {
+              "element_type": {
+                "bytes_n": {
+                  "n": 32
+                }
+              }
+            }
+          }
+        },
+        {
+          "doc": "The document as rule-core's lowering reads it (`rule_eval::Doc`, in\\nhost types): one entry. A `Vec` for the same reason as `recovery`.\\nThe applying account lowers it with `rule_eval::lower` and stores the\\nresult as its installed rules; `model.rules[i]` is `rules[i]`'s\\ndocument rule.",
+          "name": "model",
+          "type_": {
+            "vec": {
+              "element_type": {
+                "udt": {
+                  "name": "CompiledModel"
+                }
+              }
+            }
+          }
+        },
+        {
+          "doc": "Whether the document is in normal form as far as its text shows\\n(`perch_ir::normal_form`): then the rules an account stores for it,\\nwith its signer ids and [`Self::verifier_names`], give back its\\ncanonical text. An account refuses a scoped document that is not.",
+          "name": "normal_form",
+          "type_": "bool"
+        },
+        {
+          "doc": "The compiled `recovery` member: zero or one entries (a `Vec` because\\n`#[contracttype]` has no conversion for an `Option` of a custom struct;\\n`Option<u32>` on [`CompiledRule::valid_until`] works because `u32` is\\na host type). Present \\xe2\\x87\\x92 the document enrolls account recovery, and the\\napplier syncs this configuration to the controller instance it names\\n(`docs/recovery/`).",
+          "name": "recovery",
+          "type_": {
+            "vec": {
+              "element_type": {
+                "udt": {
+                  "name": "CompiledRecoveryConfig"
+                }
+              }
+            }
+          }
+        },
+        {
+          "doc": "One compiled rule per document rule, in the submitted order.",
+          "name": "rules",
+          "type_": {
+            "vec": {
+              "element_type": {
+                "udt": {
+                  "name": "CompiledRule"
+                }
+              }
+            }
+          }
+        },
+        {
+          "doc": "Every verifier the document names by contract id alone, once each, in\\ndeclaration order: what a wallet warns about (\"it can approve anything\\nthis rule allows\"). Always empty for an admin document, which may name\\nnone.",
+          "name": "unverified",
+          "type_": {
+            "vec": {
+              "element_type": "address"
+            }
+          }
+        },
+        {
+          "doc": "One entry per declared signer, in declaration order: the\\n`verifier-name` its verifier was resolved from, or empty for a\\ndelegated signer and a verifier named by contract id alone.",
+          "name": "verifier_names",
+          "type_": {
+            "vec": {
+              "element_type": "string"
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "One rule, compiled to the shapes OZ's `add_context_rule` takes: its\\nname, resolved scope, its principals' OZ `Signer`s in the order the\\ndocument names them, and its last ledger. OZ's context rule is the\\nregistry of the rule's id and signers; what the rule allows is its\\ndocument rule in [`CompiledDoc::model`], at the same index, as rule-eval\\nlowers it.",
+      "lib": "",
+      "name": "CompiledRule",
+      "fields": [
+        {
+          "doc": "",
+          "name": "auth_root",
+          "type_": {
+            "option": {
+              "value_type": {
+                "vec": {
+                  "element_type": {
+                    "udt": {
+                      "name": "StoredAuthRoot"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "doc": "The rule's name in the document. The account matches installed rules\\nby name and scope.",
+          "name": "name",
+          "type_": "string"
+        },
+        {
+          "doc": "",
+          "name": "scope",
+          "type_": {
+            "udt": {
+              "name": "RuleScope"
+            }
+          }
+        },
+        {
+          "doc": "The rule's signers, with external keys as declared (already\\nverifier-canonical).",
+          "name": "signers",
+          "type_": {
+            "vec": {
+              "element_type": {
+                "udt": {
+                  "name": "Signer"
+                }
+              }
+            }
+          }
+        },
+        {
+          "doc": "The last ledger the rule authorizes, if bounded: OZ's inclusive\\n`valid_until`, one below the document's `not-after-ledger`.",
+          "name": "valid_until",
+          "type_": {
+            "option": {
+              "value_type": "u32"
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "What `derive_target` returns: the recovery target the controller binds\\ninto an attempt's statement (spec \\xc2\\xa77.1).",
+      "lib": "",
+      "name": "DerivedTarget",
+      "fields": [
+        {
+          "doc": "The target's canonical bytes: exactly what the completing `apply_doc`\\nmust submit.",
+          "name": "canonical",
+          "type_": "bytes"
+        },
+        {
+          "doc": "The target's recovery `config_hash` (the current one, or the current\\none with the declared ZK rotation).",
+          "name": "config_hash",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        },
+        {
+          "doc": "`sha256` of `canonical`: the target's `doc_hash`.",
+          "name": "doc_hash",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        },
+        {
+          "doc": "Fingerprints of every credential in the target (spec \\xc2\\xa77.3 rule 7).",
+          "name": "fingerprints",
+          "type_": {
+            "vec": {
+              "element_type": {
+                "bytes_n": {
+                  "n": 32
+                }
+              }
+            }
+          }
+        },
+        {
+          "doc": "The credentials occupying the replaced signer slots in the source:\\nthe applied document's for lost-key, the baseline's for compromise.\\nExternal keys are canonicalized by their verifier, so a credential's\\n`fingerprint` is the one revocation compares. The controller records\\nthem at T1 and the completion revokes them (spec \\xc2\\xa78).",
+          "name": "replaced",
+          "type_": {
+            "vec": {
+              "element_type": {
+                "udt": {
+                  "name": "Credential"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "Flat per-document caps: [`MAX_DOC_SIGNERS`], [`MAX_DOC_RULES`],\\n[`MAX_DOC_CANONICAL_BYTES`], [`MAX_RULE_NAME_BYTES`] for an account\\ndocument, and the `MAX_GRANT_*` ones with the same name cap for a grant\\ndocument.",
+      "lib": "",
+      "name": "FlatDocLimits",
+      "fields": [
+        {
+          "doc": "",
+          "name": "max_canonical_bytes",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "max_rule_name_bytes",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "max_rules",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "max_signers",
+          "type_": "u32"
+        }
+      ]
+    }
+  },
+  {
+    "udt_error_enum_v0": {
+      "doc": "Everything `compile_doc` can refuse. (`#[scerr]` assigns sequential codes\\nfrom 1, in variant order.)",
+      "lib": "",
+      "name": "DocCompilerError",
+      "cases": [
+        {
+          "doc": "The submitted document bytes are not UTF-8.",
+          "name": "DocNotUtf8",
+          "value": 1
+        },
+        {
+          "doc": "The document failed fail-closed parsing (unknown field, bad shape, unsupported version, duplicate key, \\xe2\\x80\\xa6).",
+          "name": "DocParse",
+          "value": 2
+        },
+        {
+          "doc": "The document failed semantic validation (dangling signer ref, malformed address or key, ambiguous empty list, \\xe2\\x80\\xa6) or names its verifiers as the compiler does not take.",
+          "name": "DocInvalid",
+          "value": 3
+        },
+        {
+          "doc": "The document names no network, or a network that is not this chain.",
+          "name": "WrongNetwork",
+          "value": 4
+        },
+        {
+          "doc": "The document cannot be lowered to rules: a rule with self-authenticating principals, or too many constraints.",
+          "name": "DocCompile",
+          "value": 5
+        },
+        {
+          "doc": "The document exceeds a cap on signers, rules, bytes, or name length.",
+          "name": "DocTooLarge",
+          "value": 6
+        },
+        {
+          "doc": "A signer's external `key` is not its verifier-canonical form.",
+          "name": "KeyNotCanonicalizable",
+          "value": 7
+        },
+        {
+          "doc": "`derive_target`: the current document enrolls no recovery.",
+          "name": "NotEnrolled",
+          "value": 8
+        },
+        {
+          "doc": "`derive_target`: the replacement set breaks spec \\xc2\\xa77.3 rules 1-3, or the action is not a recovery attempt.",
+          "name": "ReplacementRefused",
+          "value": 9
+        },
+        {
+          "doc": "`derive_target`: the ZK enrollment is missing, unexpected, or reuses the enrolled id.",
+          "name": "ZkEnrollmentMismatch",
+          "value": 10
+        },
+        {
+          "doc": "`derive_target`: the target has no constraint-free self-admin rule with a signer (the anti-brick check).",
+          "name": "AdminLockout",
+          "value": 11
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "The canonical form and fragment hashes a compiler produces, as\\n[`PerchDocCompiler::capabilities`] returns them.",
+      "lib": "",
+      "name": "CompilerCapabilities",
+      "fields": [
+        {
+          "doc": "The CANON version `doc_hash` is `sha256` of (`CANONICAL.md`).",
+          "name": "canon_version",
+          "type_": "u32"
+        },
+        {
+          "doc": "The domain tag of a recovery member's `config_hash` (spec \\xc2\\xa73.2).",
+          "name": "config_hash_tag",
+          "type_": "string"
+        },
+        {
+          "doc": "The domain tag of a rule's `rule_hash` (spec \\xc2\\xa73.2).",
+          "name": "rule_hash_tag",
+          "type_": "string"
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "The caps every `compile_doc` and `derive_target` enforces on an\\naccount document: one with a self-admin rule or a recovery member,\\nwhich is every document `apply_doc` applies and every recovery\\ntarget.",
+      "name": "limits",
+      "inputs": [],
+      "outputs": [
+        {
+          "udt": {
+            "name": "DocLimits"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "JSON bytes in \\xe2\\x86\\x92 compiled rules + canonical `doc_hash` out. Pure:\\nno auth, no storage. The document must name THIS network (its\\n`network` string must hash to the chain's network id), so a testnet\\ndocument can never compile on mainnet or vice versa. It must also fit\\nits caps ([`Self::limits`] for an account document,\\n[`Self::grant_limits`] for a grant document), and every external signer key\\nmust already be its verifier-canonical form: the compiler calls each\\nnamed verifier's `batch_canonicalize_key` to check.",
+      "name": "compile_doc",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "doc_json",
+          "type_": "bytes"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": {
+              "udt": {
+                "name": "CompiledDoc"
+              }
+            },
+            "error_type": {
+              "udt": {
+                "name": "DocCompilerError"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "The CANON version and the fragment hash domain tags this compiler\\nproduces.",
+      "name": "capabilities",
+      "inputs": [],
+      "outputs": [
+        {
+          "udt": {
+            "name": "CompilerCapabilities"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "The caps `compile_doc` enforces on a grant document: one with no\\nself-admin rule and no recovery member, which is every document\\n`apply_grant` applies.",
+      "name": "grant_limits",
+      "inputs": [],
+      "outputs": [
+        {
+          "udt": {
+            "name": "DocLimits"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Derive a recovery target (`docs/recovery/spec.md` \\xc2\\xa77): `source_json`\\nis the account's applied document (lost-key) or the published\\nbaseline (compromise); `current_json` is the applied document, whose\\nrecovery member the target keeps. The target is the source with\\nexactly the declared replacements and ZK rotation, then validated,\\nnetwork-bound, capped, compiled, and anti-brick-checked like any\\napplied document. Pure: no auth, no storage. The controller calls it\\nwhen an attempt begins, and completers simulate it to obtain the\\ncanonical bytes.",
+      "name": "derive_target",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "source_json",
+          "type_": "bytes"
+        },
+        {
+          "doc": "",
+          "name": "current_json",
+          "type_": "bytes"
+        },
+        {
+          "doc": "",
+          "name": "action",
+          "type_": {
+            "udt": {
+              "name": "RecoveryAction"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "replacements",
+          "type_": {
+            "udt": {
+              "name": "ReplacementSet"
+            }
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": {
+              "udt": {
+                "name": "DerivedTarget"
+              }
+            },
+            "error_type": {
+              "udt": {
+                "name": "DocCompilerError"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "The `perch/verifiers` registry a `verifier-name` resolves in, on this\\nnetwork.",
+      "name": "verifier_registry",
+      "inputs": [],
+      "outputs": [
+        "address"
+      ]
+    }
+  },
+  {
+    "udt_union_v0": {
+      "doc": "Represents different types of signers in the smart account system.",
+      "lib": "",
+      "name": "Signer",
+      "cases": [
+        {
+          "tuple_v0": {
+            "doc": "A delegated signer that uses built-in signature verification.",
+            "name": "Delegated",
+            "type_": [
+              "address"
+            ]
+          }
+        },
+        {
+          "tuple_v0": {
+            "doc": "An external signer with custom verification logic.\\nContains the verifier contract address and the public key data.",
+            "name": "External",
+            "type_": [
+              "address",
+              "bytes"
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "udt_union_v0": {
+      "doc": "A signer credential, shaped like OZ `stellar_accounts::smart_account::Signer`.",
+      "lib": "",
+      "name": "Credential",
+      "cases": [
+        {
+          "tuple_v0": {
+            "doc": "`Signer::Delegated(address)`: a `G...` or `C...` address that\\nauthenticates through CAP-0071 delegated auth.",
+            "name": "Delegated",
+            "type_": [
+              "address"
+            ]
+          }
+        },
+        {
+          "tuple_v0": {
+            "doc": "`Signer::External(verifier, key)`: a key checked by a verifier\\ncontract.",
+            "name": "External",
+            "type_": [
+              "address",
+              "bytes"
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "One designated signer slot and the credential that replaces whatever\\nthat slot holds in the source document.",
+      "lib": "",
+      "name": "Replacement",
+      "fields": [
+        {
+          "doc": "The credential the target document gives that signer id.",
+          "name": "credential",
+          "type_": {
+            "udt": {
+              "name": "Credential"
+            }
+          }
+        },
+        {
+          "doc": "A document signer id listed in the enrolled `recovery.replaceable`.",
+          "name": "signer_id",
+          "type_": "string"
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "A ZK enrollment a recovery completion installs.\\n\\nThe commitment is bound here, not only the id: completion runs under the\\nzero-signer recovery rule, so nothing signs its arguments, and a\\ncommitment supplied only at completion could be swapped by whoever\\nsubmits the completing transaction first \\xe2\\x80\\x94 handing them the account's\\nnext ZK factor.",
+      "lib": "",
+      "name": "ZkEnrollment",
+      "fields": [
+        {
+          "doc": "The new leaf's inner commitment, `Poseidon2(DOM_LEAF, secret)`.\\nDerivation writes `id` and `commitment` into the target document's\\nrecovery section, so the target hash binds them, and the completing\\n`apply_doc` inserts the leaf from the compiled target, never from a\\ncall argument.",
+          "name": "commitment",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        },
+        {
+          "doc": "The new enrollment id. Must never have been enrolled for this\\naccount before.",
+          "name": "id",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "Everything a `LostKey`/`Compromise` attempt changes about the source\\ndocument. See `docs/recovery/spec.md` \\xc2\\xa77.",
+      "lib": "",
+      "name": "ReplacementSet",
+      "fields": [
+        {
+          "doc": "Signer replacements in strictly ascending `signer_id` byte order\\n(sorted, no duplicates) \\xe2\\x80\\x94 the one canonical order.",
+          "name": "signers",
+          "type_": {
+            "vec": {
+              "element_type": {
+                "udt": {
+                  "name": "Replacement"
+                }
+              }
+            }
+          }
+        },
+        {
+          "doc": "The fresh ZK enrollment the completion installs, required exactly\\nwhen the enrolled mode has a ZK factor (a ZK-evidenced completion\\nconsumes the enrolled credential, so it must install a fresh one).\\nEmpty or one entry \\xe2\\x80\\x94 a `Vec` because `#[contracttype]` cannot derive\\n`Option<CustomStruct>`.",
+          "name": "zk_enrollment",
+          "type_": {
+            "vec": {
+              "element_type": {
+                "udt": {
+                  "name": "ZkEnrollment"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "udt_union_v0": {
+      "doc": "Who may change the recovery configuration, and whether an authorized\\nattempt freezes ordinary activity (spec \\xc2\\xa72, \\xc2\\xa79).",
+      "lib": "",
+      "name": "RecoveryProfile",
+      "cases": [
+        {
+          "void_v0": {
+            "doc": "Owner authorization alone reconfigures; activity continues while an\\nattempt is authorized; the owner can always cancel.",
+            "name": "Loss"
+          }
+        },
+        {
+          "void_v0": {
+            "doc": "Reconfiguration and upgrades also need the enrolled condition; an\\nauthorized attempt freezes the account.",
+            "name": "Protected"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "The ZK factor (spec \\xc2\\xa73.1, \\xc2\\xa73.4).",
+      "lib": "",
+      "name": "CompiledZkFactor",
+      "fields": [
+        {
+          "doc": "The constructorless ZK adapter the controller calls.",
+          "name": "adapter",
+          "type_": "address"
+        },
+        {
+          "doc": "`sha256` of the adapter's verification key; must equal the adapter's\\n`circuit_id()`.",
+          "name": "circuit_id",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        },
+        {
+          "doc": "The current credential's inner commitment, `Poseidon2(DOM_LEAF,\\nsecret)`, from which the account inserts the leaf.",
+          "name": "commitment",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        },
+        {
+          "doc": "The current credential's id, bound into its leaf and nullifier.",
+          "name": "enrollment_id",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        },
+        {
+          "doc": "The membership pool roots are accepted from.",
+          "name": "pool",
+          "type_": "address"
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "The guardian factor.",
+      "lib": "",
+      "name": "CompiledGuardianSet",
+      "fields": [
+        {
+          "doc": "Guardian addresses (`G...` or `C...`), never the account itself.",
+          "name": "guardians",
+          "type_": {
+            "vec": {
+              "element_type": "address"
+            }
+          }
+        },
+        {
+          "doc": "`1 <= quorum <= guardians.len()`.",
+          "name": "quorum",
+          "type_": "u32"
+        }
+      ]
+    }
+  },
+  {
+    "udt_union_v0": {
+      "doc": "Which factors a statement needs.",
+      "lib": "",
+      "name": "CompiledRecoveryMode",
+      "cases": [
+        {
+          "tuple_v0": {
+            "doc": "A quorum of guardians.",
+            "name": "GuardianOnly",
+            "type_": [
+              {
+                "udt": {
+                  "name": "CompiledGuardianSet"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "tuple_v0": {
+            "doc": "One ZK proof.",
+            "name": "ZkOnly",
+            "type_": [
+              {
+                "udt": {
+                  "name": "CompiledZkFactor"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "tuple_v0": {
+            "doc": "A quorum of guardians and one ZK proof.",
+            "name": "Combined",
+            "type_": [
+              {
+                "udt": {
+                  "name": "CompiledGuardianSet"
+                }
+              },
+              {
+                "udt": {
+                  "name": "CompiledZkFactor"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "A compiled `recovery` member.",
+      "lib": "",
+      "name": "CompiledRecoveryConfig",
+      "fields": [
+        {
+          "doc": "The enrolled baseline's canonical document hash, if compromise\\nrecovery is enrolled.",
+          "name": "baseline",
+          "type_": {
+            "option": {
+              "value_type": {
+                "bytes_n": {
+                  "n": 32
+                }
+              }
+            }
+          }
+        },
+        {
+          "doc": "[`config_hash`] of the canonical JSON of the recovery member, computed\\nby the doc compiler (spec \\xc2\\xa73.2). Configuration\\nidentity: two compiled configurations with the same `config_hash` are\\nthe same configuration.",
+          "name": "config_hash",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        },
+        {
+          "doc": "The adopted controller instance.",
+          "name": "controller",
+          "type_": "address"
+        },
+        {
+          "doc": "Ledgers from an attempt's authorization until it can complete.",
+          "name": "delay_ledgers",
+          "type_": "u32"
+        },
+        {
+          "doc": "The evidence window of a collecting attempt and the completion\\nwindow of an authorized one, in ledgers.",
+          "name": "expiry_ledgers",
+          "type_": "u32"
+        },
+        {
+          "doc": "Lifetime cap on evidence-based cancellations of authorized attempts.",
+          "name": "max_cancels",
+          "type_": "u32"
+        },
+        {
+          "doc": "The factors evidence must satisfy.",
+          "name": "mode",
+          "type_": {
+            "udt": {
+              "name": "CompiledRecoveryMode"
+            }
+          }
+        },
+        {
+          "doc": "Who may change the configuration, and whether an authorized attempt\\nfreezes the account.",
+          "name": "profile",
+          "type_": {
+            "udt": {
+              "name": "RecoveryProfile"
+            }
+          }
+        },
+        {
+          "doc": "Signer ids (not credential fingerprints) a recovery may replace, so\\nrotating a key does not change the configuration (#92).",
+          "name": "replaceable",
+          "type_": {
+            "vec": {
+              "element_type": "string"
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "udt_enum_v0": {
+      "doc": "The action domain a statement authorizes. Evidence for one action never\\nsatisfies another: the action code is the encoding's 26th byte and selects\\nthe subject layout, so two statements that differ only in action have\\ndifferent digests (and different encoded lengths for most pairs).\\n\\nThe numeric codes are part of the wire format.",
+      "lib": "",
+      "name": "RecoveryAction",
+      "cases": [
+        {
+          "doc": "Lost-key recovery: replace designated credentials in an agreed\\nsnapshot of the current document.",
+          "name": "LostKey",
+          "value": 1
+        },
+        {
+          "doc": "Compromise recovery: restore the enrolled baseline, with designated\\ncredentials replaced.",
+          "name": "Compromise",
+          "value": 2
+        },
+        {
+          "doc": "Cancel one identified attempt.",
+          "name": "Cancel",
+          "value": 3
+        },
+        {
+          "doc": "Change or remove the enrolled recovery configuration (the evidence a\\n`Protected` account needs in addition to owner authorization).",
+          "name": "Reconfigure",
+          "value": 4
+        },
+        {
+          "doc": "Approve one scheduled account upgrade (the evidence a `Protected`\\naccount needs in addition to owner authorization).",
+          "name": "Upgrade",
+          "value": 5
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "`rule_eval::ZkFactor`.",
+      "lib": "",
+      "name": "ModelZk",
+      "fields": [
+        {
+          "doc": "",
+          "name": "adapter",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "pool",
+          "type_": "address"
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "`rule_eval::ArgConstraint`.",
+      "lib": "",
+      "name": "ModelArg",
+      "fields": [
+        {
+          "doc": "",
+          "name": "index",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "pred",
+          "type_": {
+            "udt": {
+              "name": "ModelPred"
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "`rule_eval::DocCap`.",
+      "lib": "",
+      "name": "ModelCap",
+      "fields": [
+        {
+          "doc": "",
+          "name": "limit",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "period_ledgers",
+          "type_": "u32"
+        }
+      ]
+    }
+  },
+  {
+    "udt_union_v0": {
+      "doc": "`rule_eval::Pred`.",
+      "lib": "",
+      "name": "ModelPred",
+      "cases": [
+        {
+          "void_v0": {
+            "doc": "",
+            "name": "IsSelf"
+          }
+        },
+        {
+          "tuple_v0": {
+            "doc": "",
+            "name": "AddressEq",
+            "type_": [
+              "address"
+            ]
+          }
+        },
+        {
+          "tuple_v0": {
+            "doc": "",
+            "name": "StringIn",
+            "type_": [
+              {
+                "vec": {
+                  "element_type": "string"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "tuple_v0": {
+            "doc": "",
+            "name": "StringPrefix",
+            "type_": [
+              "string"
+            ]
+          }
+        },
+        {
+          "tuple_v0": {
+            "doc": "",
+            "name": "U32Eq",
+            "type_": [
+              "u32"
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "`rule_eval::DocRule`.",
+      "lib": "",
+      "name": "ModelRule",
+      "fields": [
+        {
+          "doc": "",
+          "name": "args",
+          "type_": {
+            "option": {
+              "value_type": {
+                "vec": {
+                  "element_type": {
+                    "udt": {
+                      "name": "ModelArg"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "doc": "Exact authorization-entry root (contract, function), or unrestricted.",
+          "name": "auth_root",
+          "type_": {
+            "option": {
+              "value_type": {
+                "vec": {
+                  "element_type": {
+                    "udt": {
+                      "name": "StoredAuthRoot"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "doc": "Zero or one entries: `#[contracttype]` has no `Option` of a\\n`#[contracttype]` struct.",
+          "name": "cap",
+          "type_": {
+            "vec": {
+              "element_type": {
+                "udt": {
+                  "name": "ModelCap"
+                }
+              }
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "functions",
+          "type_": {
+            "option": {
+              "value_type": {
+                "vec": {
+                  "element_type": "symbol"
+                }
+              }
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "not_after_ledger",
+          "type_": {
+            "option": {
+              "value_type": "u32"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "principals",
+          "type_": {
+            "udt": {
+              "name": "ModelPrincipals"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "scope",
+          "type_": {
+            "udt": {
+              "name": "ModelScope"
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "udt_union_v0": {
+      "doc": "`rule_eval::Scope`.",
+      "lib": "",
+      "name": "ModelScope",
+      "cases": [
+        {
+          "tuple_v0": {
+            "doc": "",
+            "name": "Contract",
+            "type_": [
+              "address"
+            ]
+          }
+        },
+        {
+          "void_v0": {
+            "doc": "",
+            "name": "SelfAdmin"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "`rule_eval::SignerDecl`.",
+      "lib": "",
+      "name": "ModelSigner",
+      "fields": [
+        {
+          "doc": "",
+          "name": "id",
+          "type_": "string"
+        },
+        {
+          "doc": "",
+          "name": "signer",
+          "type_": {
+            "udt": {
+              "name": "Signer"
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "`rule_eval::Doc`.",
+      "lib": "",
+      "name": "CompiledModel",
+      "fields": [
+        {
+          "doc": "Zero or one entries.",
+          "name": "recovery",
+          "type_": {
+            "vec": {
+              "element_type": {
+                "udt": {
+                  "name": "ModelRecovery"
+                }
+              }
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "rules",
+          "type_": {
+            "vec": {
+              "element_type": {
+                "udt": {
+                  "name": "ModelRule"
+                }
+              }
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "signers",
+          "type_": {
+            "vec": {
+              "element_type": {
+                "udt": {
+                  "name": "ModelSigner"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "`rule_eval::Recovery`.",
+      "lib": "",
+      "name": "ModelRecovery",
+      "fields": [
+        {
+          "doc": "",
+          "name": "controller",
+          "type_": "address"
+        },
+        {
+          "doc": "Zero or one entries.",
+          "name": "zk",
+          "type_": {
+            "vec": {
+              "element_type": {
+                "udt": {
+                  "name": "ModelZk"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "udt_union_v0": {
+      "doc": "`rule_eval::Principals`: signer ids.",
+      "lib": "",
+      "name": "ModelPrincipals",
+      "cases": [
+        {
+          "tuple_v0": {
+            "doc": "",
+            "name": "All",
+            "type_": [
+              {
+                "vec": {
+                  "element_type": "string"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "tuple_v0": {
+            "doc": "",
+            "name": "Threshold",
+            "type_": [
+              {
+                "vec": {
+                  "element_type": "string"
+                }
+              },
+              "u32"
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "Exact authorization-entry root in host form.",
+      "lib": "",
+      "name": "StoredAuthRoot",
+      "fields": [
+        {
+          "doc": "",
+          "name": "contract",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "function",
+          "type_": "symbol"
+        }
+      ]
+    }
+  }
+]
