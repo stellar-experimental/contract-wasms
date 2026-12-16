@@ -1,0 +1,346 @@
+[
+  {
+    "udt_error_enum_v0": {
+      "doc": "Why an entry point failed. Returned as the call's contract error.",
+      "lib": "",
+      "name": "Error",
+      "cases": [
+        {
+          "doc": "`open` refused the configuration.",
+          "name": "InvalidConfig",
+          "value": 1
+        },
+        {
+          "doc": "The entry was closed.",
+          "name": "Closed",
+          "value": 2
+        },
+        {
+          "doc": "The planner declined: balance not below `low`, expired, or the\\nremaining cap does not cover the top-up.",
+          "name": "NoRefill",
+          "value": 3
+        },
+        {
+          "doc": "The token reported a negative balance for the fee account.",
+          "name": "InvalidBalance",
+          "value": 4
+        },
+        {
+          "doc": "No entry at `(treasury, index)`.",
+          "name": "NotFound",
+          "value": 5
+        },
+        {
+          "doc": "An amount did not convert between the token's `i128` and the\\nplanner's `u128`. A validated entry never reaches this.",
+          "name": "InvalidAmount",
+          "value": 6
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "What a treasury agrees to at `open`. Amounts are `i128` in the token's\\nsmallest units, as SEP-41 tokens count them; `open` refuses negative ones.",
+      "lib": "",
+      "name": "Config",
+      "fields": [
+        {
+          "doc": "Lifetime ceiling on `spent`. It never resets.",
+          "name": "cap",
+          "type_": "i128"
+        },
+        {
+          "doc": "The only address that can call `refill`.",
+          "name": "executor",
+          "type_": "address"
+        },
+        {
+          "doc": "The last ledger a refill can happen in.",
+          "name": "expires",
+          "type_": "u32"
+        },
+        {
+          "doc": "The only recipient a refill can pay.",
+          "name": "fee",
+          "type_": "address"
+        },
+        {
+          "doc": "A refill happens only while the fee account's balance is below this.",
+          "name": "low",
+          "type_": "i128"
+        },
+        {
+          "doc": "A refill brings the fee account's balance up to exactly this.",
+          "name": "target",
+          "type_": "i128"
+        },
+        {
+          "doc": "The token both the allowance and the fee account's balance are in.",
+          "name": "token",
+          "type_": "address"
+        },
+        {
+          "doc": "The account whose allowance pays for refills.",
+          "name": "treasury",
+          "type_": "address"
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "One budget entry.",
+      "lib": "",
+      "name": "Status",
+      "fields": [
+        {
+          "doc": "Set once by `close`; never cleared.",
+          "name": "closed",
+          "type_": "bool"
+        },
+        {
+          "doc": "",
+          "name": "config",
+          "type_": {
+            "udt": {
+              "name": "Config"
+            }
+          }
+        },
+        {
+          "doc": "Total paid out over the entry's lifetime.",
+          "name": "spent",
+          "type_": "i128"
+        }
+      ]
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "Closed",
+      "prefix_topics": [
+        "closed"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "treasury",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "index",
+          "type_": "u32",
+          "location": "topic_list"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "Opened",
+      "prefix_topics": [
+        "opened"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "treasury",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "index",
+          "type_": "u32",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "fee",
+          "type_": "address",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "executor",
+          "type_": "address",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "Refilled",
+      "prefix_topics": [
+        "refilled"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "treasury",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "index",
+          "type_": "u32",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "fee",
+          "type_": "address",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "spent",
+          "type_": "i128",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "open",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "config",
+          "type_": {
+            "udt": {
+              "name": "Config"
+            }
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "u32",
+            "error_type": "error"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "close",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "treasury",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "index",
+          "type_": "u32"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "void",
+            "error_type": "error"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "count",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "treasury",
+          "type_": "address"
+        }
+      ],
+      "outputs": [
+        "u32"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "refill",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "treasury",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "index",
+          "type_": "u32"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "i128",
+            "error_type": "error"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "status",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "treasury",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "index",
+          "type_": "u32"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": {
+              "udt": {
+                "name": "Status"
+              }
+            },
+            "error_type": "error"
+          }
+        }
+      ]
+    }
+  }
+]
