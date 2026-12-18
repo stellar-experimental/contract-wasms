@@ -1,0 +1,418 @@
+[
+  {
+    "udt_struct_v0": {
+      "doc": "A customer's automatic sell.",
+      "lib": "",
+      "name": "Plan",
+      "fields": [
+        {
+          "doc": "",
+          "name": "active",
+          "type_": "bool"
+        },
+        {
+          "doc": "Taken per collection, in the token's smallest unit.",
+          "name": "amount",
+          "type_": "i128"
+        },
+        {
+          "doc": "Ledger time (seconds) from which the next collection is allowed.",
+          "name": "next_at",
+          "type_": "u64"
+        },
+        {
+          "doc": "",
+          "name": "owner",
+          "type_": "address"
+        },
+        {
+          "doc": "Seconds between two collections.",
+          "name": "period",
+          "type_": "u64"
+        },
+        {
+          "doc": "Collections left.",
+          "name": "remaining",
+          "type_": "u32"
+        }
+      ]
+    }
+  },
+  {
+    "udt_error_enum_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "Error",
+      "cases": [
+        {
+          "doc": "The amount is zero or negative.",
+          "name": "InvalidAmount",
+          "value": 1
+        },
+        {
+          "doc": "The period is shorter than a day or longer than 366 days.",
+          "name": "InvalidPeriod",
+          "value": 2
+        },
+        {
+          "doc": "No collections, or more than 120.",
+          "name": "InvalidCount",
+          "value": 3
+        },
+        {
+          "doc": "The first collection is more than 366 days away.",
+          "name": "InvalidStart",
+          "value": 4
+        },
+        {
+          "doc": "The owner already has an active plan.",
+          "name": "PlanExists",
+          "value": 5
+        },
+        {
+          "doc": "No plan with that id.",
+          "name": "PlanNotFound",
+          "value": 6
+        },
+        {
+          "doc": "The plan was cancelled or has no collections left.",
+          "name": "PlanInactive",
+          "value": 7
+        },
+        {
+          "doc": "The period is not due yet.",
+          "name": "NotDue",
+          "value": 8
+        },
+        {
+          "doc": "The plan's total does not fit the token's amounts.",
+          "name": "Overflow",
+          "value": 9
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "plan",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "plan_id",
+          "type_": "u64"
+        }
+      ],
+      "outputs": [
+        {
+          "udt": {
+            "name": "Plan"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "admin",
+      "inputs": [],
+      "outputs": [
+        "address"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "The owner approves the remaining total again, through ledger `approval_until`.",
+      "name": "renew",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "plan_id",
+          "type_": "u64"
+        },
+        {
+          "doc": "",
+          "name": "approval_until",
+          "type_": "u32"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "token",
+      "inputs": [],
+      "outputs": [
+        "address"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "The owner ends the plan and revokes the approval.",
+      "name": "cancel",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "plan_id",
+          "type_": "u64"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Rampear takes one period's amount into the treasury once it is due.\\nMissed periods are not made up: the next one is the first after now.",
+      "name": "collect",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "plan_id",
+          "type_": "u64"
+        }
+      ],
+      "outputs": [
+        "i128"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "The owner's active plan id, if any.",
+      "name": "plan_of",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "owner",
+          "type_": "address"
+        }
+      ],
+      "outputs": [
+        {
+          "option": {
+            "value_type": "u64"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "treasury",
+      "inputs": [],
+      "outputs": [
+        "address"
+      ]
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "Collected",
+      "prefix_topics": [
+        "collected"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "plan_id",
+          "type_": "u64",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "owner",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "remaining",
+          "type_": "u32",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "set_admin",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "admin",
+          "type_": "address"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "PlanCreated",
+      "prefix_topics": [
+        "plan_created"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "plan_id",
+          "type_": "u64",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "owner",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "period",
+          "type_": "u64",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "count",
+          "type_": "u32",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Starts a plan: `amount` per `period` seconds, `count` times, the first\\none due at `first_at` (ledger time; now when it is in the past). The\\nowner signs it, and with it the token approval for the whole plan,\\nvalid through ledger `approval_until`.",
+      "name": "create_plan",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "owner",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "period",
+          "type_": "u64"
+        },
+        {
+          "doc": "",
+          "name": "first_at",
+          "type_": "u64"
+        },
+        {
+          "doc": "",
+          "name": "count",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "approval_until",
+          "type_": "u32"
+        }
+      ],
+      "outputs": [
+        "u64"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "set_treasury",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "treasury",
+          "type_": "address"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "PlanCancelled",
+      "prefix_topics": [
+        "plan_cancelled"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "plan_id",
+          "type_": "u64",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "owner",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "remaining",
+          "type_": "u32",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Fixes who collects (Rampear's worker), the token taken and where it goes.",
+      "name": "__constructor",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "admin",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "token",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "treasury",
+          "type_": "address"
+        }
+      ],
+      "outputs": []
+    }
+  }
+]
