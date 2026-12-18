@@ -1,0 +1,1268 @@
+[
+  {
+    "udt_error_enum_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "Error",
+      "cases": [
+        {
+          "doc": "",
+          "name": "InvalidAmount",
+          "value": 1
+        },
+        {
+          "doc": "",
+          "name": "Paused",
+          "value": 2
+        },
+        {
+          "doc": "",
+          "name": "NotEnoughShares",
+          "value": 3
+        },
+        {
+          "doc": "",
+          "name": "NoRequest",
+          "value": 4
+        },
+        {
+          "doc": "",
+          "name": "NotReady",
+          "value": 5
+        },
+        {
+          "doc": "",
+          "name": "InvalidParams",
+          "value": 6
+        },
+        {
+          "doc": "",
+          "name": "Arithmetic",
+          "value": 7
+        },
+        {
+          "doc": "",
+          "name": "NoPendingOwner",
+          "value": 8
+        },
+        {
+          "doc": "",
+          "name": "TooSmall",
+          "value": 9
+        },
+        {
+          "doc": "Senior deposits wait until junior is at least the minimum share of the vault.",
+          "name": "CushionTooThin",
+          "value": 10
+        },
+        {
+          "doc": "",
+          "name": "UnknownTranche",
+          "value": 13
+        },
+        {
+          "doc": "The guardian paused too recently to pause again (see GUARDIAN_PAUSE_GAP).",
+          "name": "GuardianWait",
+          "value": 14
+        },
+        {
+          "doc": "No guardian is set, or the caller is not it.",
+          "name": "NoGuardian",
+          "value": 15
+        },
+        {
+          "doc": "A scheduled owner change is not due yet.",
+          "name": "TimelockPending",
+          "value": 16
+        },
+        {
+          "doc": "Senior takes no deposits while a senior loss has not been made good.",
+          "name": "SeniorInDeficit",
+          "value": 17
+        },
+        {
+          "doc": "The vault's clearinghouse account is worth less than zero: no deposits.",
+          "name": "VaultInsolvent",
+          "value": 18
+        },
+        {
+          "doc": "A market the vault holds a position in has a stale price: no deposits or claims.",
+          "name": "StalePrice",
+          "value": 19
+        },
+        {
+          "doc": "The request was not claimed within the claim window; request again.",
+          "name": "RequestLapsed",
+          "value": 20
+        },
+        {
+          "doc": "Nothing is scheduled under that name.",
+          "name": "NothingPending",
+          "value": 21
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "A withdrawal request. `price` is the class price (per ONE share) when it was made; the claim\\npays the lower of that and the price on the claim day. `epoch` is the junior generation it\\nbelongs to (always 0 for senior).",
+      "lib": "",
+      "name": "Request",
+      "fields": [
+        {
+          "doc": "",
+          "name": "epoch",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "expires_at",
+          "type_": "u64"
+        },
+        {
+          "doc": "",
+          "name": "price",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "ready_at",
+          "type_": "u64"
+        },
+        {
+          "doc": "",
+          "name": "shares",
+          "type_": "i128"
+        }
+      ]
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "Claimed",
+      "prefix_topics": [
+        "claimed"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "user",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "tranche",
+          "type_": "u32",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "shares",
+          "type_": "i128",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "FeeTaken",
+      "prefix_topics": [
+        "fee_taken"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "to",
+          "type_": "address",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "shares",
+          "type_": "i128",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "assets",
+          "type_": "i128",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "VaultInfo",
+      "fields": [
+        {
+          "doc": "",
+          "name": "claim_window",
+          "type_": "u64"
+        },
+        {
+          "doc": "",
+          "name": "clearinghouse",
+          "type_": "address"
+        },
+        {
+          "doc": "The owner's deposit pause alone.",
+          "name": "deposits_paused",
+          "type_": "bool"
+        },
+        {
+          "doc": "",
+          "name": "fee_bps",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "fee_to",
+          "type_": "address"
+        },
+        {
+          "doc": "When the current or last guardian pause ends (0 if none); claims wait while it runs.",
+          "name": "guardian_until",
+          "type_": "u64"
+        },
+        {
+          "doc": "USDC held here, outside the clearinghouse.",
+          "name": "idle",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "junior",
+          "type_": {
+            "udt": {
+              "name": "TrancheInfo"
+            }
+          }
+        },
+        {
+          "doc": "The current junior generation (rises by one at each junior wipe-out).",
+          "name": "junior_epoch",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "min_cushion_bps",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "owner",
+          "type_": "address"
+        },
+        {
+          "doc": "Deposits are closed now (the owner's deposit pause or a guardian pause).",
+          "name": "paused",
+          "type_": "bool"
+        },
+        {
+          "doc": "The vault's result since launch, and its highest point (the high-water mark for the fee\\nand for senior's profit share).",
+          "name": "pnl",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "pnl_high",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "senior",
+          "type_": {
+            "udt": {
+              "name": "TrancheInfo"
+            }
+          }
+        },
+        {
+          "doc": "Senior losses not yet made good from later profits.",
+          "name": "senior_deficit",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "senior_profit_bps",
+          "type_": "u32"
+        },
+        {
+          "doc": "The vault's whole value now (USDC held here plus the clearinghouse account's value).",
+          "name": "total_assets",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "usdc",
+          "type_": "address"
+        }
+      ]
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "Deposited",
+      "prefix_topics": [
+        "deposited"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "user",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "tranche",
+          "type_": "u32",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "shares",
+          "type_": "i128",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "TrancheInfo",
+      "fields": [
+        {
+          "doc": "The class's book value, in USDC units.",
+          "name": "assets",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "cooldown",
+          "type_": "u64"
+        },
+        {
+          "doc": "The value of one whole share (ONE), in USDC units.",
+          "name": "price",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "shares",
+          "type_": "i128"
+        }
+      ]
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "The vault's result since the last sync and how it was split.",
+      "lib": "",
+      "name": "Distributed",
+      "prefix_topics": [
+        "distributed"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "change",
+          "type_": "i128",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "senior",
+          "type_": "i128",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "junior",
+          "type_": "i128",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "fee",
+          "type_": "i128",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "Junior's book fell below WIPE_DUST: a new junior generation starts.",
+      "lib": "",
+      "name": "JuniorReset",
+      "prefix_topics": [
+        "junior_reset"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "epoch",
+          "type_": "u32",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "dust",
+          "type_": "i128",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "ChangeApplied",
+      "prefix_topics": [
+        "change_applied"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "what",
+          "type_": "symbol",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "id",
+          "type_": "u32",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "GuardianPaused",
+      "prefix_topics": [
+        "guardian_paused"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "guardian",
+          "type_": "address",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "until",
+          "type_": "u64",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "A request that was not claimed in time; its shares went back to the balance.",
+      "lib": "",
+      "name": "WithdrawLapsed",
+      "prefix_topics": [
+        "withdraw_lapsed"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "user",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "tranche",
+          "type_": "u32",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "shares",
+          "type_": "i128",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "ChangeCancelled",
+      "prefix_topics": [
+        "change_cancelled"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "what",
+          "type_": "symbol",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "id",
+          "type_": "u32",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "ChangeScheduled",
+      "prefix_topics": [
+        "change_scheduled"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "what",
+          "type_": "symbol",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "id",
+          "type_": "u32",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "value",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          },
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "eta",
+          "type_": "u64",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "WithdrawCancelled",
+      "prefix_topics": [
+        "withdraw_cancelled"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "user",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "tranche",
+          "type_": "u32",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "shares",
+          "type_": "i128",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "WithdrawRequested",
+      "prefix_topics": [
+        "withdraw_requested"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "user",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "tranche",
+          "type_": "u32",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "shares",
+          "type_": "i128",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "ready_at",
+          "type_": "u64",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "expires_at",
+          "type_": "u64",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "price",
+          "type_": "i128",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "The vault now, with the result since the last sync already split (read only). Junior\\nincludes the fee shares that sync would mint, so senior plus junior is the total.",
+      "name": "info",
+      "inputs": [],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": {
+              "udt": {
+                "name": "VaultInfo"
+              }
+            },
+            "error_type": "error"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Split the result since the last sync now (anyone may call; also runs on every deposit,\\nrequest and claim). Gains below the previous high go to junior, so calling it often does\\nnot move value between the classes.",
+      "name": "sync",
+      "inputs": [],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "void",
+            "error_type": "error"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "After the notice period and within the claim window, burn the requested shares for USDC\\nat the lower of the request's price and the class price now. All or nothing: if the\\nvault's free margin cannot cover it yet, or a price is stale, this fails and the request\\nstays (until its window ends).",
+      "name": "claim",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "user",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "tranche",
+          "type_": "u32"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "i128",
+            "error_type": "error"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Deposit USDC into senior (0) or junior (1) for shares at that class's price now. The USDC\\ngoes straight into the vault's clearinghouse account, where it backs the vault's quotes.",
+      "name": "deposit",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "user",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "tranche",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "i128",
+            "error_type": "error"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "A scheduled owner change: (hash of the value, when it is due). Names: \"upgrade\", \"split\",\\n\"fee\", \"cooldown\" (id = tranche), \"window\", \"owner\", \"guardian\", \"key\"; id 0 otherwise.",
+      "name": "pending",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "what",
+          "type_": "symbol"
+        },
+        {
+          "doc": "",
+          "name": "id",
+          "type_": "u32"
+        }
+      ],
+      "outputs": [
+        {
+          "option": {
+            "value_type": {
+              "tuple": {
+                "value_types": [
+                  {
+                    "bytes_n": {
+                      "n": 32
+                    }
+                  },
+                  "u64"
+                ]
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "A lower (or equal) fee to the same address applies at once; a higher fee or a new fee\\naddress waits TIMELOCK.",
+      "name": "set_fee",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "fee_to",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "fee_bps",
+          "type_": "u32"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "void",
+            "error_type": "error"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Replace the contract code. Waits TIMELOCK.",
+      "name": "upgrade",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "wasm_hash",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "void",
+            "error_type": "error"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Senior's share of profits and the junior cushion senior deposits need. Waits TIMELOCK.",
+      "name": "set_split",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "senior_profit_bps",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "min_cushion_bps",
+          "type_": "u32"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "void",
+            "error_type": "error"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "The balance, including the shares of a lapsed request (they are back in the balance the\\nnext time the holder acts). 0 for a balance from an ended junior generation.",
+      "name": "shares_of",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "user",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "tranche",
+          "type_": "u32"
+        }
+      ],
+      "outputs": [
+        "i128"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "The live request, if any (None once it has lapsed or its junior generation has ended).",
+      "name": "request_of",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "user",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "tranche",
+          "type_": "u32"
+        }
+      ],
+      "outputs": [
+        {
+          "option": {
+            "value_type": {
+              "udt": {
+                "name": "Request"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Revoke a trading key at once.",
+      "name": "revoke_key",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "key",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Stop or allow new deposits (the owner's deposit pause). Claims are never paused here, and\\nthis does not touch a guardian pause.",
+      "name": "set_paused",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "paused",
+          "type_": "bool"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Approve the vault quoter's trading key on the clearinghouse (a trading key signs orders\\nonly; it can never withdraw). Timelocked KEY_TIMELOCK: call to schedule, call again with\\nthe same values after the delay to apply. Choose `expiry` beyond the delay.",
+      "name": "approve_key",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "key",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "expiry",
+          "type_": "u64"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "void",
+            "error_type": "error"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "accept_owner",
+      "inputs": [],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "void",
+            "error_type": "error"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "get_guardian",
+      "inputs": [],
+      "outputs": [
+        {
+          "option": {
+            "value_type": "address"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Notice periods: senior (0) and junior (1). Shorter applies at once; longer waits TIMELOCK.\\nOnly requests made afterwards use the new period.",
+      "name": "set_cooldown",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "tranche",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "cooldown",
+          "type_": "u64"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "void",
+            "error_type": "error"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "The key that may pause the vault and cancel scheduled changes; None removes it. Setting\\nthe first guardian applies at once; replacing or removing one waits TIMELOCK, and the\\nguardian cannot cancel that change.",
+      "name": "set_guardian",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "guardian",
+          "type_": {
+            "option": {
+              "value_type": "address"
+            }
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "void",
+            "error_type": "error"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "__constructor",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "owner",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "clearinghouse",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "usdc",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "fee_to",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "fee_bps",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "cooldown",
+          "type_": "u64"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Propose the next owner (waits TIMELOCK); the next owner then accepts.",
+      "name": "propose_owner",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "next",
+          "type_": "address"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "void",
+            "error_type": "error"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Guardian. Pause deposits and claims for GUARDIAN_PAUSE. Calling again while paused does\\nnot extend it; after a pause ends the guardian waits GUARDIAN_PAUSE_GAP before the next.",
+      "name": "guardian_pause",
+      "inputs": [],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "u64",
+            "error_type": "error"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Cancel a withdrawal request (live or lapsed): the shares go back to the balance.",
+      "name": "cancel_withdraw",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "user",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "tranche",
+          "type_": "u32"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "i128",
+            "error_type": "error"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Guardian. Cancel a scheduled owner change (any except \"guardian\").",
+      "name": "guardian_cancel",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "what",
+          "type_": "symbol"
+        },
+        {
+          "doc": "",
+          "name": "id",
+          "type_": "u32"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "void",
+            "error_type": "error"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Ask to withdraw `shares` of a class at the class price now (the claim pays the lower of\\nthis and the price on the claim day). Claim after the notice period, within the claim\\nwindow. Asking again adds to the request (at the average price) and restarts the notice\\nperiod for all of it. Returns when it can be claimed.",
+      "name": "request_withdraw",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "user",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "tranche",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "shares",
+          "type_": "i128"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "u64",
+            "error_type": "error"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "The claim window (MIN_CLAIM_WINDOW to MAX_CLAIM_WINDOW). Waits TIMELOCK.",
+      "name": "set_claim_window",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "seconds",
+          "type_": "u64"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "void",
+            "error_type": "error"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "End a guardian pause now. Does not touch the owner's deposit pause.",
+      "name": "lift_guardian_pause",
+      "inputs": [],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "When the current or last guardian pause ends (0 if there has been none).",
+      "name": "guardian_paused_until",
+      "inputs": [],
+      "outputs": [
+        "u64"
+      ]
+    }
+  }
+]
