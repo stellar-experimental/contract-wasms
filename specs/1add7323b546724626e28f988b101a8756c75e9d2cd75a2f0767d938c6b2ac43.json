@@ -1,0 +1,529 @@
+[
+  {
+    "udt_struct_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "Pool",
+      "fields": [
+        {
+          "doc": "",
+          "name": "created_at",
+          "type_": "u64"
+        },
+        {
+          "doc": "",
+          "name": "creator",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "creator_fee_bps",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "image",
+          "type_": "string"
+        },
+        {
+          "doc": "Index of this pool in launch order.",
+          "name": "index",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "name",
+          "type_": "string"
+        },
+        {
+          "doc": "",
+          "name": "symbol",
+          "type_": "string"
+        },
+        {
+          "doc": "",
+          "name": "token",
+          "type_": "address"
+        },
+        {
+          "doc": "Tokens left in the pool.",
+          "name": "token_reserve",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "trades",
+          "type_": "u32"
+        },
+        {
+          "doc": "Total XLM traded, both sides.",
+          "name": "volume",
+          "type_": "i128"
+        },
+        {
+          "doc": "Real XLM held for this pool (pool fees included). The curve uses VIRTUAL_XLM + this.",
+          "name": "xlm_reserve",
+          "type_": "i128"
+        }
+      ]
+    }
+  },
+  {
+    "udt_error_enum_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "Error",
+      "cases": [
+        {
+          "doc": "",
+          "name": "NotFound",
+          "value": 1
+        },
+        {
+          "doc": "",
+          "name": "BadAmount",
+          "value": 2
+        },
+        {
+          "doc": "",
+          "name": "FeeTooHigh",
+          "value": 3
+        },
+        {
+          "doc": "",
+          "name": "Slippage",
+          "value": 4
+        },
+        {
+          "doc": "",
+          "name": "NotCreator",
+          "value": 5
+        },
+        {
+          "doc": "",
+          "name": "FeeCanOnlyGoDown",
+          "value": 6
+        },
+        {
+          "doc": "",
+          "name": "PoolEmpty",
+          "value": 7
+        }
+      ]
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "`trade` event: topics (\"trade\", token, trader). Price after the trade is\\n(VIRTUAL_XLM + xlm_reserve) / token_reserve.",
+      "lib": "",
+      "name": "Trade",
+      "prefix_topics": [
+        "trade"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "token",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "trader",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "buy",
+          "type_": "bool",
+          "location": "data"
+        },
+        {
+          "doc": "XLM paid in (buy) or received (sell), fees included for buys and excluded for sells.",
+          "name": "xlm",
+          "type_": "i128",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "tokens",
+          "type_": "i128",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "creator_fee",
+          "type_": "i128",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "xlm_reserve",
+          "type_": "i128",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "token_reserve",
+          "type_": "i128",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "`launch` event: topics (\"launch\", token, creator), data the new pool.",
+      "lib": "",
+      "name": "Launched",
+      "prefix_topics": [
+        "launched"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "token",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "creator",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "pool",
+          "type_": {
+            "udt": {
+              "name": "Pool"
+            }
+          },
+          "location": "data"
+        }
+      ],
+      "data_format": "single_value"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "`fee` event: topics (\"fee\", token), data the new creator fee.",
+      "lib": "",
+      "name": "FeeLowered",
+      "prefix_topics": [
+        "fee_lowered"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "token",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "creator_fee_bps",
+          "type_": "u32",
+          "location": "data"
+        }
+      ],
+      "data_format": "single_value"
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Buys tokens with `xlm_in` stroops (fees included). Fails if fewer than `min_out` would arrive.",
+      "name": "buy",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "trader",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "token",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "xlm_in",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "min_out",
+          "type_": "i128"
+        }
+      ],
+      "outputs": [
+        "i128"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "pool",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "token",
+          "type_": "address"
+        }
+      ],
+      "outputs": [
+        {
+          "udt": {
+            "name": "Pool"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Sells `tokens_in` for XLM. Fails if less than `min_out` stroops would arrive.",
+      "name": "sell",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "trader",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "token",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "tokens_in",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "min_out",
+          "type_": "i128"
+        }
+      ],
+      "outputs": [
+        "i128"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Number of launched tokens.",
+      "name": "count",
+      "inputs": [],
+      "outputs": [
+        "u32"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Pools in launch order, from index `start`, at most MAX_PAGE.",
+      "name": "pools",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "start",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "limit",
+          "type_": "u32"
+        }
+      ],
+      "outputs": [
+        {
+          "vec": {
+            "element_type": {
+              "udt": {
+                "name": "Pool"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Launches a token and its pool. `first_buy` (in stroops, may be 0) is the creator's\\nown buy, made in the same transaction before anyone else can trade.\\nThe token address depends on the creator and `salt`, so nobody can take it first.",
+      "name": "launch",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "creator",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "name",
+          "type_": "string"
+        },
+        {
+          "doc": "",
+          "name": "symbol",
+          "type_": "string"
+        },
+        {
+          "doc": "",
+          "name": "image",
+          "type_": "string"
+        },
+        {
+          "doc": "",
+          "name": "creator_fee_bps",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "salt",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "first_buy",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "min_out",
+          "type_": "i128"
+        }
+      ],
+      "outputs": [
+        "address"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "The constants of the curve: (supply, virtual XLM, pool fee bps, max creator fee bps).",
+      "name": "params",
+      "inputs": [],
+      "outputs": [
+        {
+          "tuple": {
+            "value_types": [
+              "i128",
+              "i128",
+              "u32",
+              "u32"
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Tokens `xlm_in` stroops would buy right now.",
+      "name": "quote_buy",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "token",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "xlm_in",
+          "type_": "i128"
+        }
+      ],
+      "outputs": [
+        "i128"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Stroops selling `tokens_in` would pay right now, after fees.",
+      "name": "quote_sell",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "token",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "tokens_in",
+          "type_": "i128"
+        }
+      ],
+      "outputs": [
+        "i128"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Hash of the token wasm launched by this contract.",
+      "name": "token_wasm",
+      "inputs": [],
+      "outputs": [
+        {
+          "bytes_n": {
+            "n": 32
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "`token_wasm`: hash of the uploaded launch token wasm. `xlm`: the native XLM asset contract.",
+      "name": "__constructor",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "token_wasm",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "xlm",
+          "type_": "address"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Lowers the creator fee. It can never go up.",
+      "name": "set_creator_fee",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "token",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "creator_fee_bps",
+          "type_": "u32"
+        }
+      ],
+      "outputs": []
+    }
+  }
+]
