@@ -118,6 +118,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     generate_index_page(&args.contracts_dir, &contracts, &output_dir)?;
 
+    fs::write(output_dir.join("style.css"), include_str!("../templates/style.css"))?;
+
     println!("Generated {} contract pages", contracts.len());
     Ok(())
 }
@@ -152,19 +154,40 @@ struct FunctionTemplate {
 }
 
 #[derive(serde::Serialize)]
-struct IndexTemplate {
-    contracts: Vec<ContractItem>,
+struct IndexData {
+    functions: Vec<String>,
+    imports: Vec<String>,
+    contracts: Vec<IndexContract>,
 }
 
 #[derive(serde::Serialize)]
-struct ContractItem {
+struct IndexContract {
     hash: String,
-    function_names: Vec<String>,
-    import_names: Vec<String>,
-    instances: Vec<String>,
-    source_repo: Option<String>,
     size: String,
+    size_bytes: u64,
     rssdkver: Option<String>,
+    source_repo: Option<String>,
+    functions: Vec<u32>,
+    imports: Vec<u32>,
+    instance_count: usize,
+}
+
+#[derive(Default)]
+struct Interner {
+    ids: HashMap<String, u32>,
+    names: Vec<String>,
+}
+
+impl Interner {
+    fn intern(&mut self, name: &str) -> u32 {
+        if let Some(id) = self.ids.get(name) {
+            return *id;
+        }
+        let id = self.names.len() as u32;
+        self.ids.insert(name.to_string(), id);
+        self.names.push(name.to_string());
+        id
+    }
 }
 
 fn generate_contract_page(wat_dir: &str, hash: &str, data: &ContractData, output_dir: &Path) -> Result<(), Box<dyn std::error::Error>> {
@@ -261,9 +284,16 @@ fn generate_index_page(contracts_dir: &str, contracts: &HashMap<String, Contract
     let mut tera = Tera::default();
     tera.add_raw_template("index.html", include_str!("../templates/index.html"))?;
 
+    let mut function_table = Interner::default();
+    let mut import_table = Interner::default();
     let mut contract_items = Vec::new();
-    
-    for (hash, data) in contracts {
+    let mut instances_by_hash = BTreeMap::new();
+
+    let mut hashes: Vec<&String> = contracts.keys().collect();
+    hashes.sort();
+
+    for hash in hashes {
+        let data = &contracts[hash];
         // Extract function names from spec
         let mut function_names = Vec::new();
         if let Some(spec_value) = &data.spec {
@@ -312,32 +342,57 @@ fn generate_index_page(contracts_dir: &str, contracts: &HashMap<String, Contract
         
         // Calculate contract size in human readable format
         let contract_path = Path::new(contracts_dir).join(format!("{}.wasm", hash));
-        let size = if contract_path.exists() {
-            let metadata = fs::metadata(&contract_path)?;
-            human_bytes(metadata.len() as f64)
+        let size_bytes = if contract_path.exists() {
+            fs::metadata(&contract_path)?.len()
         } else {
-            "0 B".to_string()
+            0
         };
+        let size = human_bytes(size_bytes as f64);
 
-        let import_names = data.imports.clone().unwrap_or_default();
+        let functions = function_names.iter().map(|n| function_table.intern(n)).collect();
+        let imports = data.imports.iter().flatten().map(|n| import_table.intern(n)).collect();
         let instances = data.instances.clone().unwrap_or_default();
-        contract_items.push(ContractItem {
+        let instance_count = instances.len();
+        if !instances.is_empty() {
+            instances_by_hash.insert(hash.clone(), instances);
+        }
+        contract_items.push(IndexContract {
             hash: hash.clone(),
-            function_names,
-            import_names,
-            instances,
-            source_repo,
             size,
+            size_bytes,
             rssdkver,
+            source_repo,
+            functions,
+            imports,
+            instance_count,
         });
     }
 
-    let template_data = IndexTemplate {
+    let total_contracts = contract_items.len();
+    let total_instances: usize = contract_items.iter().map(|c| c.instance_count).sum();
+
+    // The contract data is written to script files, rather than inlined into
+    // the page, so that the page renders immediately and the data is cached.
+    // Script files (rather than JSON loaded via fetch) also work when the
+    // site is opened from the local filesystem. The instance addresses are
+    // large, so they're in their own file that's only loaded when searching.
+    let index_data = IndexData {
+        functions: function_table.names,
+        imports: import_table.names,
         contracts: contract_items,
     };
+    fs::write(
+        output_dir.join("index-data.js"),
+        format!("window.INDEX_DATA={};\n", serde_json::to_string(&index_data)?),
+    )?;
+    fs::write(
+        output_dir.join("index-instances.js"),
+        format!("window.INDEX_INSTANCES={};\n", serde_json::to_string(&instances_by_hash)?),
+    )?;
 
     let mut context = Context::new();
-    context.insert("contracts", &template_data.contracts);
+    context.insert("total_contracts", &total_contracts);
+    context.insert("total_instances", &total_instances);
 
     let html = tera.render("index.html", &context)?;
 
