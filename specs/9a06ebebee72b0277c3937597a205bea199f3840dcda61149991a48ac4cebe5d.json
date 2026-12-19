@@ -1,0 +1,519 @@
+[
+  {
+    "udt_struct_v0": {
+      "doc": "The sources for one asset and how far they may disagree.",
+      "lib": "",
+      "name": "Feed",
+      "fields": [
+        {
+          "doc": "",
+          "name": "asset",
+          "type_": {
+            "udt": {
+              "name": "Asset"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "max_dev_bps",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "sources",
+          "type_": {
+            "vec": {
+              "element_type": {
+                "udt": {
+                  "name": "Source"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "udt_union_v0": {
+      "doc": "A SEP-40 asset key.",
+      "lib": "",
+      "name": "Asset",
+      "cases": [
+        {
+          "tuple_v0": {
+            "doc": "",
+            "name": "Stellar",
+            "type_": [
+              "address"
+            ]
+          }
+        },
+        {
+          "tuple_v0": {
+            "doc": "",
+            "name": "Other",
+            "type_": [
+              "symbol"
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "udt_union_v0": {
+      "doc": "One source of an asset's price.",
+      "lib": "",
+      "name": "Source",
+      "cases": [
+        {
+          "tuple_v0": {
+            "doc": "A SEP-40 feed: its address, the key it uses for this asset, and the\\noldest reading accepted, in seconds.",
+            "name": "Sep40",
+            "type_": [
+              "address",
+              {
+                "udt": {
+                  "name": "Asset"
+                }
+              },
+              "u64"
+            ]
+          }
+        },
+        {
+          "tuple_v0": {
+            "doc": "Chainlink's Data Feeds proxy: its address, the feed's data id, and the\\noldest round accepted, in seconds.",
+            "name": "Chainlink",
+            "type_": [
+              "address",
+              {
+                "bytes_n": {
+                  "n": 32
+                }
+              },
+              "u64"
+            ]
+          }
+        },
+        {
+          "tuple_v0": {
+            "doc": "RedStone's price feed for this one asset: its address, and the oldest\\nprice accepted, in seconds.",
+            "name": "RedStone",
+            "type_": [
+              "address",
+              "u64"
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "udt_union_v0": {
+      "doc": "What one source said.",
+      "lib": "",
+      "name": "Reading",
+      "cases": [
+        {
+          "tuple_v0": {
+            "doc": "Fresh, and counted towards the price: the price at `DECIMALS`, and its time.",
+            "name": "Fresh",
+            "type_": [
+              "i128",
+              "u64"
+            ]
+          }
+        },
+        {
+          "tuple_v0": {
+            "doc": "Fresh, but too far from the others to count.",
+            "name": "Outlier",
+            "type_": [
+              "i128",
+              "u64"
+            ]
+          }
+        },
+        {
+          "tuple_v0": {
+            "doc": "Older than this source's age limit, or dated in the future.",
+            "name": "Stale",
+            "type_": [
+              "i128",
+              "u64"
+            ]
+          }
+        },
+        {
+          "void_v0": {
+            "doc": "No usable answer: no data, an error, a price that is not positive, or a failed call.",
+            "name": "Missing"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "udt_union_v0": {
+      "doc": "The guard's decision for an asset.",
+      "lib": "",
+      "name": "Verdict",
+      "cases": [
+        {
+          "void_v0": {
+            "doc": "",
+            "name": "Accepted"
+          }
+        },
+        {
+          "void_v0": {
+            "doc": "",
+            "name": "TooFewFreshFeeds"
+          }
+        },
+        {
+          "void_v0": {
+            "doc": "",
+            "name": "FeedsDisagree"
+          }
+        },
+        {
+          "void_v0": {
+            "doc": "",
+            "name": "UnknownAsset"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "A SEP-40 price record: the price is `price / 10^decimals` in the base asset.",
+      "lib": "",
+      "name": "PriceData",
+      "fields": [
+        {
+          "doc": "",
+          "name": "price",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "timestamp",
+          "type_": "u64"
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "A read with its working shown: what each source said, in configuration\\norder, and what the guard decided.",
+      "lib": "",
+      "name": "Inspection",
+      "fields": [
+        {
+          "doc": "",
+          "name": "price",
+          "type_": {
+            "option": {
+              "value_type": "i128"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "readings",
+          "type_": {
+            "vec": {
+              "element_type": {
+                "udt": {
+                  "name": "Reading"
+                }
+              }
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "timestamp",
+          "type_": "u64"
+        },
+        {
+          "doc": "",
+          "name": "verdict",
+          "type_": {
+            "udt": {
+              "name": "Verdict"
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "udt_error_enum_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "ConfigError",
+      "cases": [
+        {
+          "doc": "",
+          "name": "NoFeeds",
+          "value": 1
+        },
+        {
+          "doc": "",
+          "name": "TooFewSources",
+          "value": 2
+        },
+        {
+          "doc": "",
+          "name": "TooManySources",
+          "value": 3
+        },
+        {
+          "doc": "",
+          "name": "BadMaxDeviation",
+          "value": 4
+        },
+        {
+          "doc": "",
+          "name": "DuplicateAsset",
+          "value": 5
+        },
+        {
+          "doc": "",
+          "name": "BadMaxAge",
+          "value": 6
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Prices are in US dollars.",
+      "name": "base",
+      "inputs": [],
+      "outputs": [
+        {
+          "udt": {
+            "name": "Asset"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "The sources configured for an asset.",
+      "name": "feed",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "asset",
+          "type_": {
+            "udt": {
+              "name": "Asset"
+            }
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "option": {
+            "value_type": {
+              "udt": {
+                "name": "Feed"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Answers only for the current period: the guard keeps no history.",
+      "name": "price",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "asset",
+          "type_": {
+            "udt": {
+              "name": "Asset"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "timestamp",
+          "type_": "u64"
+        }
+      ],
+      "outputs": [
+        {
+          "option": {
+            "value_type": {
+              "udt": {
+                "name": "PriceData"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "assets",
+      "inputs": [],
+      "outputs": [
+        {
+          "vec": {
+            "element_type": {
+              "udt": {
+                "name": "Asset"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "At most one record, the current one: the guard keeps no history.",
+      "name": "prices",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "asset",
+          "type_": {
+            "udt": {
+              "name": "Asset"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "records",
+          "type_": "u32"
+        }
+      ],
+      "outputs": [
+        {
+          "option": {
+            "value_type": {
+              "vec": {
+                "element_type": {
+                  "udt": {
+                    "name": "PriceData"
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Reads every source for `asset` and shows what each said and what the\\nguard decided. Never fails: a refusal is in `verdict`.",
+      "name": "inspect",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "asset",
+          "type_": {
+            "udt": {
+              "name": "Asset"
+            }
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "udt": {
+            "name": "Inspection"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "decimals",
+      "inputs": [],
+      "outputs": [
+        "u32"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "The guarded price, or `None` when the sources do not give one.",
+      "name": "lastprice",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "asset",
+          "type_": {
+            "udt": {
+              "name": "Asset"
+            }
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "option": {
+            "value_type": {
+              "udt": {
+                "name": "PriceData"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "resolution",
+      "inputs": [],
+      "outputs": [
+        "u32"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Fixes the guard's assets and their sources for good. Each asset needs\\ntwo to `MAX_SOURCES` sources, each with a non-zero age limit, and a\\ntolerance of 1 to `MAX_DEV_BPS_LIMIT` basis points.",
+      "name": "__constructor",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "feeds",
+          "type_": {
+            "vec": {
+              "element_type": {
+                "udt": {
+                  "name": "Feed"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "outputs": []
+    }
+  }
+]
