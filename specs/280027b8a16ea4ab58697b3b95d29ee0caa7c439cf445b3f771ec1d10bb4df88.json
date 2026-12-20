@@ -1,0 +1,1510 @@
+[
+  {
+    "udt_struct_v0": {
+      "doc": "What the dev says about the token, written once at launch and never changed.\\nLinks are stored as the dev typed them; wallets show them as plain text links.",
+      "lib": "",
+      "name": "Info",
+      "fields": [
+        {
+          "doc": "",
+          "name": "description",
+          "type_": "string"
+        },
+        {
+          "doc": "",
+          "name": "other",
+          "type_": "string"
+        },
+        {
+          "doc": "",
+          "name": "telegram",
+          "type_": "string"
+        },
+        {
+          "doc": "",
+          "name": "website",
+          "type_": "string"
+        },
+        {
+          "doc": "",
+          "name": "x",
+          "type_": "string"
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "A STEQ DEX pair: launch token against one quote asset, real reserves only.",
+      "lib": "",
+      "name": "Pair",
+      "fields": [
+        {
+          "doc": "",
+          "name": "created_at",
+          "type_": "u64"
+        },
+        {
+          "doc": "The token's dev and dev fee, copied from its launch.",
+          "name": "dev",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "dev_fee_bps",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "dev_fees",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "dev_fees_claimed",
+          "type_": "i128"
+        },
+        {
+          "doc": "Shares nobody owns: locked forever.",
+          "name": "locked",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "quote",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "quote_reserve",
+          "type_": "i128"
+        },
+        {
+          "doc": "All liquidity shares.",
+          "name": "shares",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "token",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "token_reserve",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "trades",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "volume",
+          "type_": "i128"
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "Pool",
+      "fields": [
+        {
+          "doc": "",
+          "name": "created_at",
+          "type_": "u64"
+        },
+        {
+          "doc": "",
+          "name": "dev",
+          "type_": "address"
+        },
+        {
+          "doc": "Dev fee in basis points, fixed at launch.",
+          "name": "dev_fee_bps",
+          "type_": "u32"
+        },
+        {
+          "doc": "Dev fees earned and not claimed yet (held by this contract until the dev claims).",
+          "name": "dev_fees",
+          "type_": "i128"
+        },
+        {
+          "doc": "Dev fees already claimed.",
+          "name": "dev_fees_claimed",
+          "type_": "i128"
+        },
+        {
+          "doc": "Where the dev fees go, if the dev redirected them (once, for good). None: to the dev.",
+          "name": "fee_to",
+          "type_": {
+            "option": {
+              "value_type": "address"
+            }
+          }
+        },
+        {
+          "doc": "True once the curve has moved into its STEQ DEX pair. From then on the curve holds\\nnothing (quote_reserve and token_reserve are 0) and trades go to the pair.",
+          "name": "graduated",
+          "type_": "bool"
+        },
+        {
+          "doc": "Index of this pool in launch order.",
+          "name": "index",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "name",
+          "type_": "string"
+        },
+        {
+          "doc": "The asset the pool trades against (XLM, USDC, EURC or USDT0), chosen at launch.",
+          "name": "quote",
+          "type_": "address"
+        },
+        {
+          "doc": "Real quote held for this pool (pool fees included).",
+          "name": "quote_reserve",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "symbol",
+          "type_": "string"
+        },
+        {
+          "doc": "",
+          "name": "token",
+          "type_": "address"
+        },
+        {
+          "doc": "Tokens left in the pool.",
+          "name": "token_reserve",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "trades",
+          "type_": "u32"
+        },
+        {
+          "doc": "Virtual quote reserve: worth START_USD at the oracle price at launch. The curve uses\\nvirtual_reserve + quote_reserve on its quote side.",
+          "name": "virtual_reserve",
+          "type_": "i128"
+        },
+        {
+          "doc": "Total quote traded, both sides.",
+          "name": "volume",
+          "type_": "i128"
+        }
+      ]
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "`swap` event: topics (\"swap\", token, trader). A trade on a STEQ DEX pair. Price after\\nit, in `quote`, is quote_reserve / token_reserve.",
+      "lib": "",
+      "name": "Swap",
+      "prefix_topics": [
+        "swap"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "token",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "trader",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "quote",
+          "type_": "address",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "buy",
+          "type_": "bool",
+          "location": "data"
+        },
+        {
+          "doc": "Quote paid in (buy) or received (sell), fees included for buys and excluded for sells.",
+          "name": "amount",
+          "type_": "i128",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "tokens",
+          "type_": "i128",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "dev_fee",
+          "type_": "i128",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "quote_reserve",
+          "type_": "i128",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "token_reserve",
+          "type_": "i128",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "udt_error_enum_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "Error",
+      "cases": [
+        {
+          "doc": "",
+          "name": "NotFound",
+          "value": 101
+        },
+        {
+          "doc": "",
+          "name": "BadAmount",
+          "value": 102
+        },
+        {
+          "doc": "",
+          "name": "FeeTooHigh",
+          "value": 103
+        },
+        {
+          "doc": "",
+          "name": "Slippage",
+          "value": 104
+        },
+        {
+          "doc": "",
+          "name": "PoolEmpty",
+          "value": 107
+        },
+        {
+          "doc": "",
+          "name": "LogoTooLarge",
+          "value": 108
+        },
+        {
+          "doc": "",
+          "name": "NotImage",
+          "value": 109
+        },
+        {
+          "doc": "",
+          "name": "LogoAlreadySet",
+          "value": 110
+        },
+        {
+          "doc": "",
+          "name": "InfoTooLong",
+          "value": 111
+        },
+        {
+          "doc": "",
+          "name": "NothingToClaim",
+          "value": 112
+        },
+        {
+          "doc": "",
+          "name": "BadSymbol",
+          "value": 113
+        },
+        {
+          "doc": "",
+          "name": "SymbolTaken",
+          "value": 114
+        },
+        {
+          "doc": "",
+          "name": "FirstBuyTooLarge",
+          "value": 115
+        },
+        {
+          "doc": "",
+          "name": "QuoteNotAllowed",
+          "value": 116
+        },
+        {
+          "doc": "",
+          "name": "OracleUnavailable",
+          "value": 117
+        },
+        {
+          "doc": "",
+          "name": "NotGraduated",
+          "value": 118
+        },
+        {
+          "doc": "",
+          "name": "PairExists",
+          "value": 119
+        },
+        {
+          "doc": "",
+          "name": "NoPair",
+          "value": 120
+        },
+        {
+          "doc": "",
+          "name": "TooLittleLiquidity",
+          "value": 121
+        },
+        {
+          "doc": "",
+          "name": "NotEnoughShares",
+          "value": 122
+        },
+        {
+          "doc": "",
+          "name": "BadRecipient",
+          "value": 123
+        },
+        {
+          "doc": "",
+          "name": "FeesAlreadyRedirected",
+          "value": 124
+        }
+      ]
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "`trade` event: topics (\"trade\", token, trader). Price after the trade, in the pool's\\nquote asset, is (virtual_reserve + quote_reserve) / token_reserve.",
+      "lib": "",
+      "name": "Trade",
+      "prefix_topics": [
+        "trade"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "token",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "trader",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "buy",
+          "type_": "bool",
+          "location": "data"
+        },
+        {
+          "doc": "Quote paid in (buy) or received (sell), fees included for buys and excluded for sells.",
+          "name": "amount",
+          "type_": "i128",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "tokens",
+          "type_": "i128",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "dev_fee",
+          "type_": "i128",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "quote_reserve",
+          "type_": "i128",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "token_reserve",
+          "type_": "i128",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "`claim` event: topics (\"claim\", token, dev). Dev fees paid, in the quote asset, to `to`\\n(the dev, or the wallet the dev chose).",
+      "lib": "",
+      "name": "Claimed",
+      "prefix_topics": [
+        "claimed"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "token",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "dev",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "to",
+          "type_": "address",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "`logo` event: topics (\"logo\", token), data the image size in bytes.",
+      "lib": "",
+      "name": "LogoSet",
+      "prefix_topics": [
+        "logo_set"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "token",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "size",
+          "type_": "u32",
+          "location": "data"
+        }
+      ],
+      "data_format": "single_value"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "`launch` event: topics (\"launch\", token, dev), data the new pool.",
+      "lib": "",
+      "name": "Launched",
+      "prefix_topics": [
+        "launched"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "token",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "dev",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "pool",
+          "type_": {
+            "udt": {
+              "name": "Pool"
+            }
+          },
+          "location": "data"
+        }
+      ],
+      "data_format": "single_value"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "`graduated` event: topics (\"graduated\", token). The curve moved into its STEQ DEX pair.",
+      "lib": "",
+      "name": "Graduated",
+      "prefix_topics": [
+        "graduated"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "token",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "quote",
+          "type_": "address",
+          "location": "data"
+        },
+        {
+          "doc": "Quote and tokens put into the pair, with shares locked forever.",
+          "name": "quote_amount",
+          "type_": "i128",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "token_amount",
+          "type_": "i128",
+          "location": "data"
+        },
+        {
+          "doc": "Tokens burned: what the curve held beyond what the pair needed at the curve's price.",
+          "name": "burned",
+          "type_": "i128",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "`liquidity` event: topics (\"liquidity\", token, owner). Shares added or taken out.",
+      "lib": "",
+      "name": "Liquidity",
+      "prefix_topics": [
+        "liquidity"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "token",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "owner",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "quote",
+          "type_": "address",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "add",
+          "type_": "bool",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "quote_amount",
+          "type_": "i128",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "token_amount",
+          "type_": "i128",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "shares",
+          "type_": "i128",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "`pair_claim` event: topics (\"pair_claim\", token, dev). Dev fees of one pair paid in its quote.",
+      "lib": "",
+      "name": "PairClaimed",
+      "prefix_topics": [
+        "pair_claimed"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "token",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "dev",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "the dev, or the wallet the dev redirected the fees to",
+          "name": "to",
+          "type_": "address",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "quote",
+          "type_": "address",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "`fee_to` event: topics (\"fee_to\", token, dev). The dev fees now go to `to`, for good.",
+      "lib": "",
+      "name": "FeesRedirected",
+      "prefix_topics": [
+        "fees_redirected"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "token",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "dev",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "to",
+          "type_": "address",
+          "location": "data"
+        }
+      ],
+      "data_format": "single_value"
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Buys tokens with `quote_in` of the pool's quote asset (fees included). Fails if fewer than `min_out` would arrive.",
+      "name": "buy",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "trader",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "token",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "quote_in",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "min_out",
+          "type_": "i128"
+        }
+      ],
+      "outputs": [
+        "i128"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "The description and links the dev wrote at launch, if any.",
+      "name": "info",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "token",
+          "type_": "address"
+        }
+      ],
+      "outputs": [
+        {
+          "option": {
+            "value_type": {
+              "udt": {
+                "name": "Info"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "The token's logo, if it has one.",
+      "name": "logo",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "token",
+          "type_": "address"
+        }
+      ],
+      "outputs": [
+        {
+          "option": {
+            "value_type": "bytes"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "pair",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "token",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "quote",
+          "type_": "address"
+        }
+      ],
+      "outputs": [
+        {
+          "udt": {
+            "name": "Pair"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "pool",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "token",
+          "type_": "address"
+        }
+      ],
+      "outputs": [
+        {
+          "udt": {
+            "name": "Pool"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Sells `tokens_in` for the pool's quote asset. Fails if less than `min_out` would arrive.",
+      "name": "sell",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "trader",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "token",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "tokens_in",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "min_out",
+          "type_": "i128"
+        }
+      ],
+      "outputs": [
+        "i128"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Trades on the STEQ DEX pair of `token` against `quote`. `buy`: pays `amount_in` of the\\nquote asset (fees included) for tokens; otherwise sells `amount_in` tokens for quote.\\nFails if less than `min_out` would arrive.",
+      "name": "swap",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "trader",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "token",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "quote",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "buy",
+          "type_": "bool"
+        },
+        {
+          "doc": "",
+          "name": "amount_in",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "min_out",
+          "type_": "i128"
+        }
+      ],
+      "outputs": [
+        "i128"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Pays the dev fees earned so far: the curve's and, once graduated, those of the\\ngraduation pair (same quote asset). They go to the dev, or to the wallet the dev\\nredirected them to with `redirect_fees`.",
+      "name": "claim",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "token",
+          "type_": "address"
+        }
+      ],
+      "outputs": [
+        "i128"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Number of launched tokens.",
+      "name": "count",
+      "inputs": [],
+      "outputs": [
+        "u32"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Pools in launch order, from index `start`, at most MAX_PAGE.",
+      "name": "pools",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "start",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "limit",
+          "type_": "u32"
+        }
+      ],
+      "outputs": [
+        {
+          "vec": {
+            "element_type": {
+              "udt": {
+                "name": "Pool"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Liquidity shares `owner` holds in a pair.",
+      "name": "share",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "token",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "quote",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "owner",
+          "type_": "address"
+        }
+      ],
+      "outputs": [
+        "i128"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Launches a token and its pool. `first_buy` (in the quote asset, may be 0) is the dev's\\nown buy, made in the same transaction before anyone else can trade.\\nThe token address depends on the dev and `salt`, so nobody can take it first.",
+      "name": "launch",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "dev",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "name",
+          "type_": "string"
+        },
+        {
+          "doc": "",
+          "name": "symbol",
+          "type_": "string"
+        },
+        {
+          "doc": "",
+          "name": "quote_asset",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "dev_fee_bps",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "logo",
+          "type_": "bytes"
+        },
+        {
+          "doc": "",
+          "name": "info",
+          "type_": {
+            "udt": {
+              "name": "Info"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "salt",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "first_buy",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "min_out",
+          "type_": "i128"
+        }
+      ],
+      "outputs": [
+        "address"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "The price oracle used to set each launch's starting value.",
+      "name": "oracle",
+      "inputs": [],
+      "outputs": [
+        "address"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "The constants: (supply, starting market value in USD, pool fee bps, max dev fee bps).",
+      "name": "params",
+      "inputs": [],
+      "outputs": [
+        {
+          "tuple": {
+            "value_types": [
+              "i128",
+              "i128",
+              "u32",
+              "u32"
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "The assets a pool may trade against, with their oracle symbols.",
+      "name": "quotes",
+      "inputs": [],
+      "outputs": [
+        {
+          "map": {
+            "key_type": "address",
+            "value_type": "symbol"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Every pair of a token, the graduation pair first. Empty before graduation.",
+      "name": "pairs_of",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "token",
+          "type_": "address"
+        }
+      ],
+      "outputs": [
+        {
+          "vec": {
+            "element_type": {
+              "udt": {
+                "name": "Pair"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Writes the logo of a token launched without one. Only its dev, and only once.",
+      "name": "set_logo",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "token",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "logo",
+          "type_": "bytes"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "The token launched with `symbol`, if any. Each symbol can be launched once.",
+      "name": "token_of",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "symbol",
+          "type_": "string"
+        }
+      ],
+      "outputs": [
+        {
+          "option": {
+            "value_type": "address"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Keeps a token's logo and info live for another ~31 days. Anyone may pay for it.",
+      "name": "bump_logo",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "token",
+          "type_": "address"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Tokens `quote_in` (in the pool's quote asset, fees included) would buy right now.",
+      "name": "quote_buy",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "token",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "quote_in",
+          "type_": "i128"
+        }
+      ],
+      "outputs": [
+        "i128"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Pays the dev fees of one pair, in its quote asset, to the token's dev (only the dev may\\nclaim) or, once redirected, to the chosen wallet (anyone may claim).",
+      "name": "claim_pair",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "token",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "quote",
+          "type_": "address"
+        }
+      ],
+      "outputs": [
+        "i128"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Graduation constants: (GRAD_MULT, MIN_LIQUIDITY).",
+      "name": "dex_params",
+      "inputs": [],
+      "outputs": [
+        {
+          "tuple": {
+            "value_types": [
+              "i128",
+              "i128"
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Quote selling `tokens_in` would pay right now, after fees.",
+      "name": "quote_sell",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "token",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "tokens_in",
+          "type_": "i128"
+        }
+      ],
+      "outputs": [
+        "i128"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "What a swap on a pair would pay right now, after fees.",
+      "name": "quote_swap",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "token",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "quote",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "buy",
+          "type_": "bool"
+        },
+        {
+          "doc": "",
+          "name": "amount_in",
+          "type_": "i128"
+        }
+      ],
+      "outputs": [
+        "i128"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "The part of `quote_in` a buy would use right now: all of it, except for the buy that\\nreaches a curve's graduation line, which is cut there.",
+      "name": "quote_used",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "token",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "quote_in",
+          "type_": "i128"
+        }
+      ],
+      "outputs": [
+        "i128"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Hash of the token wasm launched by this contract.",
+      "name": "token_wasm",
+      "inputs": [],
+      "outputs": [
+        {
+          "bytes_n": {
+            "n": 32
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Opens a new pair for a graduated token against another allowed quote asset, with the\\nowner's own tokens and quote. MIN_LIQUIDITY shares are locked forever; the owner gets the rest.",
+      "name": "create_pair",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "owner",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "token",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "quote",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "token_amount",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "quote_amount",
+          "type_": "i128"
+        }
+      ],
+      "outputs": [
+        "i128"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "`token_wasm`: hash of the uploaded launch token wasm. `oracle`: a SEP-40 price oracle\\n(Reflector). `quotes`: the assets a pool may trade against, each with its oracle symbol.\\nFixed for good: there is no admin to change them.",
+      "name": "__constructor",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "token_wasm",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "oracle",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "quotes",
+          "type_": {
+            "map": {
+              "key_type": "address",
+              "value_type": "symbol"
+            }
+          }
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Adds liquidity to a pair at its current ratio, using at most `max_token` tokens and\\n`max_quote` quote. Fails if fewer than `min_shares` shares would be made.",
+      "name": "add_liquidity",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "owner",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "token",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "quote",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "max_token",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "max_quote",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "min_shares",
+          "type_": "i128"
+        }
+      ],
+      "outputs": [
+        "i128"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Sends this token's dev fees to `to` from now on, for good: the curve's, every pair's,\\nand those not claimed yet. Only the dev, and only once; it can never be changed back.\\nThe dev stays the dev (logo and nothing else changes).",
+      "name": "redirect_fees",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "token",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "to",
+          "type_": "address"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Takes `shares` of the owner's own liquidity out of a pair, paying their part of both\\nreserves (fees earned included). Locked shares belong to nobody and never come out.",
+      "name": "remove_liquidity",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "owner",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "token",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "quote",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "shares",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "min_token",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "min_quote",
+          "type_": "i128"
+        }
+      ],
+      "outputs": [
+        {
+          "tuple": {
+            "value_types": [
+              "i128",
+              "i128"
+            ]
+          }
+        }
+      ]
+    }
+  }
+]
