@@ -119,6 +119,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     generate_index_page(&args.contracts_dir, &contracts, &output_dir)?;
 
     fs::write(output_dir.join("style.css"), include_str!("../templates/style.css"))?;
+    fs::write(output_dir.join("stellar-logo-black.png"), include_bytes!("../templates/stellar-logo-black.png"))?;
+    fs::write(output_dir.join("stellar-logo-white.png"), include_bytes!("../templates/stellar-logo-white.png"))?;
 
     println!("Generated {} contract pages", contracts.len());
     Ok(())
