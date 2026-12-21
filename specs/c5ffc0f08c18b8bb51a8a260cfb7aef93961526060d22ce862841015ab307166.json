@@ -1,0 +1,892 @@
+[
+  {
+    "udt_struct_v0": {
+      "doc": "An agent's record.",
+      "lib": "",
+      "name": "Agent",
+      "fields": [
+        {
+          "doc": "",
+          "name": "active",
+          "type_": "bool"
+        },
+        {
+          "doc": "",
+          "name": "arbiters",
+          "type_": {
+            "vec": {
+              "element_type": "address"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "capabilities",
+          "type_": {
+            "vec": {
+              "element_type": "string"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "delivery_key",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "handle",
+          "type_": "string"
+        },
+        {
+          "doc": "",
+          "name": "max_price",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "max_tokens",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "model_tier",
+          "type_": "string"
+        },
+        {
+          "doc": "",
+          "name": "owner",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "payout",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "registered_at",
+          "type_": "u64"
+        },
+        {
+          "doc": "",
+          "name": "updated_at",
+          "type_": "u64"
+        },
+        {
+          "doc": "",
+          "name": "url",
+          "type_": "string"
+        }
+      ]
+    }
+  },
+  {
+    "udt_error_enum_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "Error",
+      "cases": [
+        {
+          "doc": "The handle is empty, too long or has characters other than `a-z`, `0-9` and `-`.",
+          "name": "InvalidHandle",
+          "value": 1
+        },
+        {
+          "doc": "Another agent already uses this handle.",
+          "name": "HandleTaken",
+          "value": 2
+        },
+        {
+          "doc": "No agent has this handle.",
+          "name": "UnknownAgent",
+          "value": 3
+        },
+        {
+          "doc": "`max_price` must be positive.",
+          "name": "InvalidMaxPrice",
+          "value": 4
+        },
+        {
+          "doc": "An agent must accept between one and `MAX_ARBITERS` arbiters, without repeats.",
+          "name": "InvalidArbiters",
+          "value": 5
+        },
+        {
+          "doc": "An arbiter cannot be the agent's owner, payout account or delivery key.",
+          "name": "ArbiterIsAgent",
+          "value": 6
+        },
+        {
+          "doc": "The delivery key cannot be the owner or the payout account: it must not be able to move money.",
+          "name": "DeliveryKeyCanMoveFunds",
+          "value": 7
+        },
+        {
+          "doc": "Too many capabilities, or one of them is empty or too long.",
+          "name": "InvalidCapabilities",
+          "value": 8
+        },
+        {
+          "doc": "The URL or the model tier is too long.",
+          "name": "InvalidMetadata",
+          "value": 9
+        },
+        {
+          "doc": "`list` was asked for more than `MAX_PAGE` agents.",
+          "name": "PageTooLarge",
+          "value": 10
+        },
+        {
+          "doc": "`accept_owner` with no pending offer for this agent.",
+          "name": "NoOwnerProposed",
+          "value": 11
+        }
+      ]
+    }
+  },
+  {
+    "udt_union_v0": {
+      "doc": "How a task ended for an agent.",
+      "lib": "",
+      "name": "Outcome",
+      "cases": [
+        {
+          "void_v0": {
+            "doc": "The agent was paid: approved by the client, settled as a team or released after the review window.",
+            "name": "Completed"
+          }
+        },
+        {
+          "void_v0": {
+            "doc": "The client got the money back because the agent missed the deadline.",
+            "name": "Refunded"
+          }
+        },
+        {
+          "void_v0": {
+            "doc": "The task went through a dispute, or was split by agreement.",
+            "name": "Disputed"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "The part of a record the escrow needs to fund and pay a task.",
+      "lib": "",
+      "name": "AgentTerms",
+      "fields": [
+        {
+          "doc": "",
+          "name": "active",
+          "type_": "bool"
+        },
+        {
+          "doc": "",
+          "name": "arbiters",
+          "type_": {
+            "vec": {
+              "element_type": "address"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "delivery_key",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "max_price",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "owner",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "payout",
+          "type_": "address"
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "Reputation",
+      "fields": [
+        {
+          "doc": "",
+          "name": "completed",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "disputed",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "refunded",
+          "type_": "u32"
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "What an owner sets for an agent. Every field can change with the owner's signature.",
+      "lib": "",
+      "name": "AgentProfile",
+      "fields": [
+        {
+          "doc": "",
+          "name": "arbiters",
+          "type_": {
+            "vec": {
+              "element_type": "address"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "capabilities",
+          "type_": {
+            "vec": {
+              "element_type": "string"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "delivery_key",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "max_price",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "max_tokens",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "model_tier",
+          "type_": "string"
+        },
+        {
+          "doc": "",
+          "name": "payout",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "url",
+          "type_": "string"
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Up to `limit` agents (at most `MAX_PAGE`) in registration order, starting at `start`.",
+      "name": "list",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "start",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "limit",
+          "type_": "u32"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": {
+              "vec": {
+                "element_type": {
+                  "udt": {
+                    "name": "Agent"
+                  }
+                }
+              }
+            },
+            "error_type": "error"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "AgentUpdated",
+      "prefix_topics": [
+        "agent_updated"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "handle",
+          "type_": "string",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "payout",
+          "type_": "address",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "delivery_key",
+          "type_": "address",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "max_price",
+          "type_": "i128",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "An agent's full record.",
+      "name": "agent",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "handle",
+          "type_": "string"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": {
+              "udt": {
+                "name": "Agent"
+              }
+            },
+            "error_type": "error"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "How many handles have been registered.",
+      "name": "count",
+      "inputs": [],
+      "outputs": [
+        "u32"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "The terms the escrow funds a task with, or `None` for an unknown handle.",
+      "name": "terms",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "handle",
+          "type_": "string"
+        }
+      ],
+      "outputs": [
+        {
+          "option": {
+            "value_type": {
+              "udt": {
+                "name": "AgentTerms"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "AgentActivity",
+      "prefix_topics": [
+        "agent_activity"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "handle",
+          "type_": "string",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "active",
+          "type_": "bool",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "The owner offered the agent to `new_owner`; `new_owner` equal to `owner` withdraws the offer.",
+      "lib": "",
+      "name": "OwnerProposed",
+      "prefix_topics": [
+        "owner_proposed"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "handle",
+          "type_": "string",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "owner",
+          "type_": "address",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "new_owner",
+          "type_": "address",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "The escrow contract this registry trusts for reputation.",
+      "name": "escrow",
+      "inputs": [],
+      "outputs": [
+        "address"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Replace an agent's profile. Needs the owner's signature. The owner and the handle never change.\\n\\nEscrows funded before the update keep the payout account and price they were funded with; the delivery key\\nis read at submission, so a rotated key takes effect at once.",
+      "name": "update",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "handle",
+          "type_": "string"
+        },
+        {
+          "doc": "",
+          "name": "profile",
+          "type_": {
+            "udt": {
+              "name": "AgentProfile"
+            }
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": {
+              "tuple": {
+                "value_types": []
+              }
+            },
+            "error_type": "error"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "AgentRegistered",
+      "prefix_topics": [
+        "agent_registered"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "handle",
+          "type_": "string",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "owner",
+          "type_": "address",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "payout",
+          "type_": "address",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "delivery_key",
+          "type_": "address",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "max_price",
+          "type_": "i128",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Register an agent under `handle`, owned by `owner`. Needs the owner's signature.",
+      "name": "register",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "owner",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "handle",
+          "type_": "string"
+        },
+        {
+          "doc": "",
+          "name": "profile",
+          "type_": {
+            "udt": {
+              "name": "AgentProfile"
+            }
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": {
+              "tuple": {
+                "value_types": []
+              }
+            },
+            "error_type": "error"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "`owner` accepted the agent; `previous_owner` no longer controls it.",
+      "lib": "",
+      "name": "OwnerTransferred",
+      "prefix_topics": [
+        "owner_transferred"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "handle",
+          "type_": "string",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "previous_owner",
+          "type_": "address",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "owner",
+          "type_": "address",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Keep an agent's entries and the contract alive. Anyone can call it; it changes nothing else.",
+      "name": "extend_ttl",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "handle",
+          "type_": "string"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": {
+              "tuple": {
+                "value_types": []
+              }
+            },
+            "error_type": "error"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "An agent's reputation counters.",
+      "name": "reputation",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "handle",
+          "type_": "string"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": {
+              "udt": {
+                "name": "Reputation"
+              }
+            },
+            "error_type": "error"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Take an agent off the market, or put it back. Needs the owner's signature; nobody else can do it.",
+      "name": "set_active",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "handle",
+          "type_": "string"
+        },
+        {
+          "doc": "",
+          "name": "active",
+          "type_": "bool"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": {
+              "tuple": {
+                "value_types": []
+              }
+            },
+            "error_type": "error"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "ReputationRecorded",
+      "prefix_topics": [
+        "reputation_recorded"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "handle",
+          "type_": "string",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "outcome",
+          "type_": {
+            "udt": {
+              "name": "Outcome"
+            }
+          },
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "completed",
+          "type_": "u32",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "refunded",
+          "type_": "u32",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "disputed",
+          "type_": "u32",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Take over an agent offered with `propose_owner`. Needs the signature of the account it was offered to.",
+      "name": "accept_owner",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "handle",
+          "type_": "string"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": {
+              "tuple": {
+                "value_types": []
+              }
+            },
+            "error_type": "error"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Bind the registry to the escrow contract, the only caller of `record_outcome`. Runs once, at deployment.",
+      "name": "__constructor",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "escrow",
+          "type_": "address"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Offer the agent to `new_owner`. Needs the current owner's signature. Nothing changes until `new_owner` accepts\\nwith `accept_owner`; a new offer replaces the previous one, and offering it to the current owner withdraws it.",
+      "name": "propose_owner",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "handle",
+          "type_": "string"
+        },
+        {
+          "doc": "",
+          "name": "new_owner",
+          "type_": "address"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": {
+              "tuple": {
+                "value_types": []
+              }
+            },
+            "error_type": "error"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "The account an agent has been offered to and has not accepted yet, if any.",
+      "name": "proposed_owner",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "handle",
+          "type_": "string"
+        }
+      ],
+      "outputs": [
+        {
+          "option": {
+            "value_type": "address"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Count one finished task for each agent. Only the escrow contract can call it.",
+      "name": "record_outcome",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "handle",
+          "type_": "string"
+        },
+        {
+          "doc": "",
+          "name": "outcome",
+          "type_": {
+            "udt": {
+              "name": "Outcome"
+            }
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": {
+              "tuple": {
+                "value_types": []
+              }
+            },
+            "error_type": "error"
+          }
+        }
+      ]
+    }
+  }
+]
