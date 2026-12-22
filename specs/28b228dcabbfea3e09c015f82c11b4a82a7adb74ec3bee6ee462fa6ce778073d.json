@@ -1,0 +1,782 @@
+[
+  {
+    "event_v0": {
+      "doc": "A keeper buy passed the guard: the swap and its payment were paired.",
+      "lib": "",
+      "name": "Buy",
+      "prefix_topics": [
+        "buy"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "account",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "usdc_in",
+          "type_": "i128",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "out_min",
+          "type_": "i128",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "udt_error_enum_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "GuardError",
+      "cases": [
+        {
+          "doc": "The context is not the one call this rule allows.",
+          "name": "NotAllowed",
+          "value": 5200
+        },
+        {
+          "doc": "The call's arguments do not have the expected count or types.",
+          "name": "WrongArgs",
+          "value": 5201
+        },
+        {
+          "doc": "The swap or transfer is not from (or to) the expected account.",
+          "name": "WrongAccount",
+          "value": 5202
+        },
+        {
+          "doc": "The swap does not sell USDC for USTRY.",
+          "name": "WrongDirection",
+          "value": 5203
+        },
+        {
+          "doc": "The amount is below `MIN_BUY` or above the rule's per-buy maximum.",
+          "name": "AmountOutOfRange",
+          "value": 5204
+        },
+        {
+          "doc": "`out_min` is below the floor set by the price ceiling.",
+          "name": "MinOutTooLow",
+          "value": 5205
+        },
+        {
+          "doc": "The swap comes before `not_before`.",
+          "name": "TooEarly",
+          "value": 5206
+        },
+        {
+          "doc": "The transfer does not pay a swap accepted earlier in this ledger.",
+          "name": "UnpairedTransfer",
+          "value": 5207
+        },
+        {
+          "doc": "A signer of the rule did not sign.",
+          "name": "MissingSigner",
+          "value": 5208
+        },
+        {
+          "doc": "Checked arithmetic overflowed.",
+          "name": "MathOverflow",
+          "value": 5209
+        },
+        {
+          "doc": "The guard is not installed on this rule.",
+          "name": "NotInstalled",
+          "value": 5210
+        },
+        {
+          "doc": "The guard is already installed on this rule.",
+          "name": "AlreadyInstalled",
+          "value": 5211
+        },
+        {
+          "doc": "The rule's context type is not a call to the pool or to USDC.",
+          "name": "WrongRuleType",
+          "value": 5212
+        },
+        {
+          "doc": "Per-buy maximum, price ceiling or period is not positive, or the\\nper-buy maximum is below `MIN_BUY`.",
+          "name": "InvalidTerms",
+          "value": 5213
+        },
+        {
+          "doc": "A swap of this account was already accepted in this ledger.",
+          "name": "SwapInLedger",
+          "value": 5214
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "The configuration of a rule, if the guard is installed on it.",
+      "name": "rule",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "account",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "rule_id",
+          "type_": "u32"
+        }
+      ],
+      "outputs": [
+        {
+          "option": {
+            "value_type": {
+              "udt": {
+                "name": "RuleConfig"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Lifetime buy statistics of an account.",
+      "name": "stats",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "account",
+          "type_": "address"
+        }
+      ],
+      "outputs": [
+        {
+          "udt": {
+            "name": "GuardStats"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Checks one context of a keeper transaction. Fails closed: any context\\nthat is not exactly the allowed call panics.",
+      "name": "enforce",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "context",
+          "type_": {
+            "udt": {
+              "name": "Context"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "authenticated_signers",
+          "type_": {
+            "vec": {
+              "element_type": {
+                "udt": {
+                  "name": "Signer"
+                }
+              }
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "context_rule",
+          "type_": {
+            "udt": {
+              "name": "ContextRule"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "smart_account",
+          "type_": "address"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Installs the guard on a keeper rule. The role comes from the rule's\\ncontext type. If the account ever bought, the rule only accepts swaps\\nfrom `last_buy_ledger + period`, so a new grant cannot spend inside\\nthe window of an earlier one.",
+      "name": "install",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "params",
+          "type_": {
+            "udt": {
+              "name": "GuardParams"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "context_rule",
+          "type_": {
+            "udt": {
+              "name": "ContextRule"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "smart_account",
+          "type_": "address"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Changes the per-buy maximum and price ceiling of an installed rule.\\nNever changes `not_before`, the pending swap or the statistics.",
+      "name": "set_terms",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "account",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "rule_id",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "per_buy_max",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "max_price",
+          "type_": "i128"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Removes the guard from a rule and drops any unpaired swap of the\\naccount. Lifetime statistics are kept.",
+      "name": "uninstall",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "context_rule",
+          "type_": {
+            "udt": {
+              "name": "ContextRule"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "smart_account",
+          "type_": "address"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "udt_union_v0": {
+      "doc": "What a rule lets the agent do. Derived from the rule's context type at\\ninstall time and never chosen by the caller.",
+      "lib": "",
+      "name": "Role",
+      "cases": [
+        {
+          "void_v0": {
+            "doc": "The rule is `CallContract(pool)`: one `pool.swap` USDC -> USTRY.",
+            "name": "Swap"
+          }
+        },
+        {
+          "void_v0": {
+            "doc": "The rule is `CallContract(usdc)`: the USDC transfer that pays that\\nswap.",
+            "name": "Pay"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "Lifetime buy statistics of an account. Never deleted, so that a new\\ngrant after a revoke cannot reopen a spending window.",
+      "lib": "",
+      "name": "GuardStats",
+      "fields": [
+        {
+          "doc": "",
+          "name": "buys",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "last_buy_ledger",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "usdc_in",
+          "type_": "i128"
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "The stored configuration of one rule of one account.",
+      "lib": "",
+      "name": "RuleConfig",
+      "fields": [
+        {
+          "doc": "",
+          "name": "max_price",
+          "type_": "i128"
+        },
+        {
+          "doc": "No swap is accepted before this ledger.",
+          "name": "not_before",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "per_buy_max",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "pool",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "role",
+          "type_": {
+            "udt": {
+              "name": "Role"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "usdc",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "usdc_idx",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "ustry_idx",
+          "type_": "u32"
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "Install parameters, passed by the vault for both keeper rules.",
+      "lib": "",
+      "name": "GuardParams",
+      "fields": [
+        {
+          "doc": "Price ceiling: USDC base units per whole USTRY (7 decimals).",
+          "name": "max_price",
+          "type_": "i128"
+        },
+        {
+          "doc": "Largest USDC amount of one buy, in base units.",
+          "name": "per_buy_max",
+          "type_": "i128"
+        },
+        {
+          "doc": "Length of the spending window in ledgers, used to carry the window\\nof an earlier grant into a new one.",
+          "name": "period",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "pool",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "usdc",
+          "type_": "address"
+        },
+        {
+          "doc": "Index of USDC in the pool's token list.",
+          "name": "usdc_idx",
+          "type_": "u32"
+        },
+        {
+          "doc": "Index of USTRY in the pool's token list.",
+          "name": "ustry_idx",
+          "type_": "u32"
+        }
+      ]
+    }
+  },
+  {
+    "udt_union_v0": {
+      "doc": "Contract executable used for creating a new contract and used in\\n`CreateContractHostFnContext`.",
+      "lib": "",
+      "name": "ContractExecutable",
+      "cases": [
+        {
+          "tuple_v0": {
+            "doc": "Executable specified by the contract instance as a specific Wasm contract code entry identified by its Wasm sha256 hash.",
+            "name": "Wasm",
+            "type_": [
+              {
+                "bytes_n": {
+                  "n": 32
+                }
+              }
+            ]
+          }
+        },
+        {
+          "tuple_v0": {
+            "doc": "Executable reference via a persistent storage entry owned by this contract or another contract.",
+            "name": "ExternalRef",
+            "type_": [
+              {
+                "udt": {
+                  "name": "ContractExecutableRef"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "Executable referenced via a persistent storage entry owned by a contract,\\neither this contract or another contract.\\n\\nThe persistent storage entry owned by the `owner` has the `tag` as its key.",
+      "lib": "",
+      "name": "ContractExecutableRef",
+      "fields": [
+        {
+          "doc": "",
+          "name": "owner",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "tag",
+          "type_": "string"
+        }
+      ]
+    }
+  },
+  {
+    "udt_union_v0": {
+      "doc": "Context of a single authorized call performed by an address.\\n\\nCustom account contracts that implement `__check_auth` special function\\nreceive a list of `Context` values corresponding to all the calls that\\nneed to be authorized.",
+      "lib": "",
+      "name": "Context",
+      "cases": [
+        {
+          "tuple_v0": {
+            "doc": "Contract invocation.",
+            "name": "Contract",
+            "type_": [
+              {
+                "udt": {
+                  "name": "ContractContext"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "tuple_v0": {
+            "doc": "Contract that has a constructor with no arguments is created.",
+            "name": "CreateContractHostFn",
+            "type_": [
+              {
+                "udt": {
+                  "name": "CreateContractHostFnContext"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "tuple_v0": {
+            "doc": "Contract that has a constructor with 1 or more arguments is created.",
+            "name": "CreateContractWithCtorHostFn",
+            "type_": [
+              {
+                "udt": {
+                  "name": "CreateContractWithConstructorHostFnContext"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "Authorization context of a single contract call.\\n\\nThis struct corresponds to a `require_auth_for_args` call for an address\\nfrom `contract` function with `fn_name` name and `args` arguments.",
+      "lib": "",
+      "name": "ContractContext",
+      "fields": [
+        {
+          "doc": "",
+          "name": "args",
+          "type_": {
+            "vec": {
+              "element_type": "val"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "contract",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "fn_name",
+          "type_": "symbol"
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "Authorization context for `create_contract` host function that creates a\\nnew contract on behalf of authorizer address.",
+      "lib": "",
+      "name": "CreateContractHostFnContext",
+      "fields": [
+        {
+          "doc": "",
+          "name": "executable",
+          "type_": {
+            "udt": {
+              "name": "ContractExecutable"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "salt",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "Authorization context for `create_contract` host function that creates a\\nnew contract on behalf of authorizer address.\\nThis is the same as `CreateContractHostFnContext`, but also has\\ncontract constructor arguments.",
+      "lib": "",
+      "name": "CreateContractWithConstructorHostFnContext",
+      "fields": [
+        {
+          "doc": "",
+          "name": "constructor_args",
+          "type_": {
+            "vec": {
+              "element_type": "val"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "executable",
+          "type_": {
+            "udt": {
+              "name": "ContractExecutable"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "salt",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "udt_union_v0": {
+      "doc": "Represents different types of signers in the smart account system.",
+      "lib": "",
+      "name": "Signer",
+      "cases": [
+        {
+          "tuple_v0": {
+            "doc": "A delegated signer, any contract or account address, authenticated\\nthrough `require_auth_for_args((preimage,))`. Transaction simulation\\ndoes not return this nested authorization entry, because the call\\nhappens inside `__check_auth`. Clients add it manually: an entry for\\nthe delegated address whose root invocation is `__check_auth` on the\\nsmart account with the [`AuthDigestPreimage`] as its single argument.\\nSee `src/smart_account/test/auth_entries.rs` for a reference\\nconstruction.\\n\\nThe address must not be an account that delegates its authentication\\nback to this smart account, unless it is an account that authenticates\\nthrough [`do_check_auth`]; this signer can otherwise be authorized\\nwithout any signature. See [`validate_no_delegated_context_contract`].",
+            "name": "Delegated",
+            "type_": [
+              "address"
+            ]
+          }
+        },
+        {
+          "tuple_v0": {
+            "doc": "An external signer with custom verification logic.\\nContains the verifier contract address and the public key data.",
+            "name": "External",
+            "type_": [
+              "address",
+              "bytes"
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "A complete context rule defining authorization requirements.",
+      "lib": "",
+      "name": "ContextRule",
+      "fields": [
+        {
+          "doc": "The type of context this rule applies to.",
+          "name": "context_type",
+          "type_": {
+            "udt": {
+              "name": "ContextRuleType"
+            }
+          }
+        },
+        {
+          "doc": "Unique identifier for the context rule.",
+          "name": "id",
+          "type_": "u32"
+        },
+        {
+          "doc": "Human-readable name for the context rule.",
+          "name": "name",
+          "type_": "string"
+        },
+        {
+          "doc": "List of policy contracts that must be satisfied.",
+          "name": "policies",
+          "type_": {
+            "vec": {
+              "element_type": "address"
+            }
+          }
+        },
+        {
+          "doc": "Global registry IDs for each policy, positionally aligned with\\n`policies`.",
+          "name": "policy_ids",
+          "type_": {
+            "vec": {
+              "element_type": "u32"
+            }
+          }
+        },
+        {
+          "doc": "Global registry IDs for each signer, positionally aligned with\\n`signers`.",
+          "name": "signer_ids",
+          "type_": {
+            "vec": {
+              "element_type": "u32"
+            }
+          }
+        },
+        {
+          "doc": "List of signers authorized by this rule.",
+          "name": "signers",
+          "type_": {
+            "vec": {
+              "element_type": {
+                "udt": {
+                  "name": "Signer"
+                }
+              }
+            }
+          }
+        },
+        {
+          "doc": "Optional expiration ledger sequence for the rule.",
+          "name": "valid_until",
+          "type_": {
+            "option": {
+              "value_type": "u32"
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "udt_union_v0": {
+      "doc": "Types of contexts that can be authorized by smart account rules.",
+      "lib": "",
+      "name": "ContextRuleType",
+      "cases": [
+        {
+          "void_v0": {
+            "doc": "Default rules that can authorize any context.",
+            "name": "Default"
+          }
+        },
+        {
+          "tuple_v0": {
+            "doc": "Rules specific to calling a particular contract.",
+            "name": "CallContract",
+            "type_": [
+              "address"
+            ]
+          }
+        },
+        {
+          "tuple_v0": {
+            "doc": "Rules specific to creating a contract with a particular WASM hash.",
+            "name": "CreateContract",
+            "type_": [
+              {
+                "bytes_n": {
+                  "n": 32
+                }
+              }
+            ]
+          }
+        },
+        {
+          "tuple_v0": {
+            "doc": "Rules specific to creating a contract from the executable reference that\\n`owner` stores under `tag`.",
+            "name": "CreateContractExternalRef",
+            "type_": [
+              "address",
+              "string"
+            ]
+          }
+        }
+      ]
+    }
+  }
+]
