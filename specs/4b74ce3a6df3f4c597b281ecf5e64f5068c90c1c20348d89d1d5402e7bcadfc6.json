@@ -1,0 +1,1198 @@
+[
+  {
+    "function_v0": {
+      "doc": "USDC held in the lockbox for `financier`, collectable with `claim`.",
+      "name": "held",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "financier",
+          "type_": "address"
+        }
+      ],
+      "outputs": [
+        "i128"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "principal + fee - repaid of the open financing, or 0 with none open.",
+      "name": "owed",
+      "inputs": [],
+      "outputs": [
+        "i128"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "usdc",
+      "inputs": [],
+      "outputs": [
+        "address"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "The financier collects the USDC held for it after the token refused a\\npayout (D-039), paid to `to`: its own address, or another of its\\nchoosing if its own can't hold USDC for good. Pays what the lockbox\\nactually holds, up to the held amount; any rest stays held (an issuer\\nclawback can leave the lockbox short, D-045). Fails with\\nTransferFailed, keeping the funds held, if the token refuses, and with\\nInvalidRecipient if `to` is the lockbox itself (D-050).",
+      "name": "claim",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "financier",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "to",
+          "type_": "address"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "i128",
+            "error_type": {
+              "udt": {
+                "name": "Error"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "The business pays the financier from its own wallet, to close early or\\ncure a default. The lockbox balance is swept first, then at most what\\nis still owed is pulled into the lockbox and paid on to the financier\\n(or held for it, D-039). Returns the amount pulled from the business.",
+      "name": "repay",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "i128",
+            "error_type": {
+              "udt": {
+                "name": "Error"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Permissionless. Pays the lockbox balance to the financier, up to what\\nis owed. The destination comes from contract state, so any caller can\\nonly make the correct payout happen sooner. Returns the amount paid;\\nwith no open financing or an empty lockbox it does nothing.",
+      "name": "sweep",
+      "inputs": [],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "i128",
+            "error_type": {
+              "udt": {
+                "name": "Error"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Permissionless upkeep: extends the TTL of the contract instance and of\\ninvoice `id`'s entry, so neither is archived while it still matters.\\nAnyone (the indexer's keeper, a financier) can pay for it.",
+      "name": "extend",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "id",
+          "type_": "u64"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "void",
+            "error_type": {
+              "udt": {
+                "name": "Error"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "The financier named in the open request accepts it. The terms and the\\nrequest's `seq` are repeated, so the signature covers exactly the\\nrequest the financier checked: not a changed one, and not a later one\\nwith the same terms made after a revoke and withdraw (D-032). The\\nprincipal moves financier -> business directly and never touches the\\nlockbox balance.",
+      "name": "advance",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "id",
+          "type_": "u64"
+        },
+        {
+          "doc": "",
+          "name": "principal",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "fee",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "seq",
+          "type_": "u64"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "void",
+            "error_type": {
+              "udt": {
+                "name": "Error"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "The id the next invoice will get. Ids in `1..next_id()` are issued;\\na payment to any other id is an \"unknown id\" for the indexer.",
+      "name": "next_id",
+      "inputs": [],
+      "outputs": [
+        "u64"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "The financier closes the financing (forgiveness or off-chain\\nsettlement). The lockbox balance is swept to them first (or held for\\nthem if the token refuses, D-039). The invoice ends Released if\\nanything is still owed, Settled if not.",
+      "name": "release",
+      "inputs": [],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "void",
+            "error_type": {
+              "udt": {
+                "name": "Error"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "business",
+      "inputs": [],
+      "outputs": [
+        "address"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "The business takes money out of the lockbox. Locked while a financing\\nor an advance request is open; there is no other outflow path.",
+      "name": "withdraw",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "to",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "void",
+            "error_type": {
+              "udt": {
+                "name": "Error"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "How far the lockbox's USDC balance is below what it holds for\\nfinanciers. Zero unless the issuer clawed USDC back from the lockbox\\n(D-045); while it is non-zero, nothing is free to sweep or withdraw.",
+      "name": "shortfall",
+      "inputs": [],
+      "outputs": [
+        "i128"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "The open financing, if any.",
+      "name": "get_active",
+      "inputs": [],
+      "outputs": [
+        {
+          "option": {
+            "value_type": {
+              "udt": {
+                "name": "Financing"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "All USDC held for financiers. The business can withdraw only the\\nlockbox balance above this.",
+      "name": "held_total",
+      "inputs": [],
+      "outputs": [
+        "i128"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "The debtor's notice of assignment: \"I will pay invoice `id`, the\\ndocument with hash `reference`, to W(lockbox, id)\". Naming the\\nreference makes the debtor's signature cover the document itself, not\\njust a number (D-045). Calling it again is a no-op.",
+      "name": "acknowledge",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "id",
+          "type_": "u64"
+        },
+        {
+          "doc": "",
+          "name": "reference",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "void",
+            "error_type": {
+              "udt": {
+                "name": "Error"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "get_invoice",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "id",
+          "type_": "u64"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": {
+              "udt": {
+                "name": "Invoice"
+              }
+            },
+            "error_type": {
+              "udt": {
+                "name": "Error"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "The open advance request, if any.",
+      "name": "get_request",
+      "inputs": [],
+      "outputs": [
+        {
+          "option": {
+            "value_type": {
+              "udt": {
+                "name": "AdvanceRequest"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Runs once, at deployment by the factory.\\n`max_advance_bps` caps principal as a share of the invoice amount.",
+      "name": "__constructor",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "business",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "usdc",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "max_advance_bps",
+          "type_": "u32"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Withdraws an invoice that was never financed and is not the subject of\\nthe open advance request.",
+      "name": "cancel_invoice",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "id",
+          "type_": "u64"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "void",
+            "error_type": {
+              "udt": {
+                "name": "Error"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Registers an invoice and returns its id. Ids are sequential and never\\nreused. Its payment address is `W(lockbox, id)`. `reference` is the\\nSHA-256 of the invoice document; no two live invoices share one (D-045).",
+      "name": "create_invoice",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "due",
+          "type_": "u64"
+        },
+        {
+          "doc": "",
+          "name": "debtor",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "reference",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "u64",
+            "error_type": {
+              "udt": {
+                "name": "Error"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Withdraws the open advance request, unlocking `withdraw`.",
+      "name": "revoke_request",
+      "inputs": [],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "void",
+            "error_type": {
+              "udt": {
+                "name": "Error"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "max_advance_bps",
+      "inputs": [],
+      "outputs": [
+        "u32"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "The business asks `financier` to advance `principal` against invoice\\n`id` for a fixed `fee`. From here until the request is revoked or the\\nfinancing closes, `withdraw` is locked: anything paid in after the\\nfinancier's pre-advance check stays in the lockbox for them.",
+      "name": "request_advance",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "id",
+          "type_": "u64"
+        },
+        {
+          "doc": "",
+          "name": "financier",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "principal",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "fee",
+          "type_": "i128"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "void",
+            "error_type": {
+              "udt": {
+                "name": "Error"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "udt_error_enum_v0": {
+      "doc": "Stable error codes (spec v2, section 3). The UI and README show these as\\n`Error(Contract, #n) Name`; never renumber them. Codes 1-8 are from v1,\\n9-12 were added in v2, 13-18 during the build.",
+      "lib": "",
+      "name": "Error",
+      "cases": [
+        {
+          "doc": "An invoice id that was never issued.",
+          "name": "NotFound",
+          "value": 1
+        },
+        {
+          "doc": "The invoice is not Open (financed, settled, released or cancelled).",
+          "name": "NotOpen",
+          "value": 2
+        },
+        {
+          "doc": "Financing requested before the debtor acknowledged the invoice.",
+          "name": "NotAcknowledged",
+          "value": 3
+        },
+        {
+          "doc": "The invoice has been financed before; an id is never refinanced.",
+          "name": "AlreadyFinanced",
+          "value": 4
+        },
+        {
+          "doc": "A financing is open on this lockbox.",
+          "name": "FinancingOpen",
+          "value": 5
+        },
+        {
+          "doc": "Principal above `amount * MaxAdvanceBps / 10_000`, or principal + fee\\nabove the invoice amount (D-033).",
+          "name": "AdvanceTooLarge",
+          "value": 6
+        },
+        {
+          "doc": "Zero/negative amount, negative fee, withdraw above balance, bps > 10_000.",
+          "name": "InvalidAmount",
+          "value": 7
+        },
+        {
+          "doc": "repay/release with no open financing.",
+          "name": "NoActiveFinancing",
+          "value": 8
+        },
+        {
+          "doc": "advance/revoke_request with no open request.",
+          "name": "NoRequest",
+          "value": 9
+        },
+        {
+          "doc": "advance terms differ from the open request.",
+          "name": "RequestMismatch",
+          "value": 10
+        },
+        {
+          "doc": "Due date not in the future (at creation) or already reached (financing).",
+          "name": "PastDue",
+          "value": 11
+        },
+        {
+          "doc": "An advance request is open on this lockbox.",
+          "name": "RequestPending",
+          "value": 12
+        },
+        {
+          "doc": "The financier is the business, the lockbox itself or the invoice's\\ndebtor. Added after the spec (DECISIONS.md D-013, D-033).",
+          "name": "InvalidFinancier",
+          "value": 13
+        },
+        {
+          "doc": "The debtor is the business or the lockbox itself (D-033).",
+          "name": "InvalidDebtor",
+          "value": 14
+        },
+        {
+          "doc": "The USDC token refused a transfer: balance too low, no trustline or\\na frozen account. Replaces the token's own error, whose code would\\ncollide with these (D-033).",
+          "name": "TransferFailed",
+          "value": 15
+        },
+        {
+          "doc": "`claim` by a financier with nothing held for it (D-039).",
+          "name": "NothingHeld",
+          "value": 16
+        },
+        {
+          "doc": "`create_invoice` with a reference a live invoice already uses (D-045).",
+          "name": "DuplicateReference",
+          "value": 17
+        },
+        {
+          "doc": "`acknowledge` naming a reference other than the invoice's (D-045).",
+          "name": "ReferenceMismatch",
+          "value": 18
+        },
+        {
+          "doc": "`claim` paying to the lockbox itself, which would hand the financier's\\nUSDC to the business (D-050).",
+          "name": "InvalidRecipient",
+          "value": 19
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "Invoice",
+      "fields": [
+        {
+          "doc": "The debtor's on-chain notice of assignment: \"I will pay invoice id to W(lockbox, id)\".",
+          "name": "acknowledged",
+          "type_": "bool"
+        },
+        {
+          "doc": "Face value in USDC stroops (7 decimals).",
+          "name": "amount",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "debtor",
+          "type_": "address"
+        },
+        {
+          "doc": "Due date, unix seconds (ledger time).",
+          "name": "due",
+          "type_": "u64"
+        },
+        {
+          "doc": "Set once by `advance`; an id is never financed twice.",
+          "name": "ever_financed",
+          "type_": "bool"
+        },
+        {
+          "doc": "SHA-256 of the invoice document (or of the business's own reference\\ntext). Unique among the lockbox's live invoices, and named again by the\\ndebtor in `acknowledge`, so one receivable can't be issued, and\\nfinanced, under two ids (D-045).",
+          "name": "reference",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "status",
+          "type_": {
+            "udt": {
+              "name": "InvoiceStatus"
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "The single open financing of a lockbox.",
+      "lib": "",
+      "name": "Financing",
+      "fields": [
+        {
+          "doc": "Fixed at advance time: no interest, no oracle, no time math.",
+          "name": "fee",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "financier",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "invoice_id",
+          "type_": "u64"
+        },
+        {
+          "doc": "",
+          "name": "principal",
+          "type_": "i128"
+        },
+        {
+          "doc": "Total paid to the financier so far, from sweeps and repays.",
+          "name": "repaid",
+          "type_": "i128"
+        }
+      ]
+    }
+  },
+  {
+    "udt_enum_v0": {
+      "doc": "Financing lifecycle of an invoice. This is *not* payment status: whether\\nthe client has paid is derived off-chain by the indexer from SAC transfer\\nevents (`to_muxed_id`), because the contract only ever looks at its balance.",
+      "lib": "",
+      "name": "InvoiceStatus",
+      "cases": [
+        {
+          "doc": "Not financed. May or may not be paid.",
+          "name": "Open",
+          "value": 0
+        },
+        {
+          "doc": "A financing against this invoice is open.",
+          "name": "Financed",
+          "value": 1
+        },
+        {
+          "doc": "The financing was repaid in full (principal + fee).",
+          "name": "Settled",
+          "value": 2
+        },
+        {
+          "doc": "The financier closed the financing with something still owed.",
+          "name": "Released",
+          "value": 3
+        },
+        {
+          "doc": "Withdrawn by the business before it was ever financed.",
+          "name": "Cancelled",
+          "value": 4
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "Terms the business has asked a financier to advance against.",
+      "lib": "",
+      "name": "AdvanceRequest",
+      "fields": [
+        {
+          "doc": "",
+          "name": "fee",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "financier",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "invoice_id",
+          "type_": "u64"
+        },
+        {
+          "doc": "",
+          "name": "principal",
+          "type_": "i128"
+        },
+        {
+          "doc": "Number of this request on the lockbox (1, 2, ...), never reused.\\n`advance` must name it, so a financier's signature covers this exact\\nrequest and not a later one with the same terms (D-032).",
+          "name": "seq",
+          "type_": "u64"
+        }
+      ]
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "The token refused a payout to the financier, so the amount stays in the\\nlockbox, held for it, and still counts as repaid (D-039).",
+      "lib": "",
+      "name": "Held",
+      "prefix_topics": [
+        "held"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "financier",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128",
+          "location": "data"
+        },
+        {
+          "doc": "Everything now held for this financier.",
+          "name": "held",
+          "type_": "i128",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "A sweep that moved funds. `owed` is what remains after it.",
+      "lib": "",
+      "name": "Swept",
+      "prefix_topics": [
+        "swept"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "id",
+          "type_": "u64",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "paid",
+          "type_": "i128",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "repaid",
+          "type_": "i128",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "owed",
+          "type_": "i128",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "The business paid the financier from its own wallet. `repaid` is the\\nrunning total and `owed` what remains after it, as in `Swept`.",
+      "lib": "",
+      "name": "Repaid",
+      "prefix_topics": [
+        "repaid"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "id",
+          "type_": "u64",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "repaid",
+          "type_": "i128",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "owed",
+          "type_": "i128",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "The financier collected what was held for it, paid to `to`.",
+      "lib": "",
+      "name": "Claimed",
+      "prefix_topics": [
+        "claimed"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "financier",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "to",
+          "type_": "address",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128",
+          "location": "data"
+        },
+        {
+          "doc": "Still held for this financier: non-zero only when the lockbox held\\nless than that (an issuer clawback, D-045).",
+          "name": "held",
+          "type_": "i128",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "The financing was repaid in full.",
+      "lib": "",
+      "name": "Settled",
+      "prefix_topics": [
+        "settled"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "id",
+          "type_": "u64",
+          "location": "topic_list"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "Advanced",
+      "prefix_topics": [
+        "advanced"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "id",
+          "type_": "u64",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "financier",
+          "type_": "address",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "principal",
+          "type_": "i128",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "fee",
+          "type_": "i128",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "The financier closed the financing; `unpaid` is what they gave up.",
+      "lib": "",
+      "name": "Released",
+      "prefix_topics": [
+        "released"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "id",
+          "type_": "u64",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "repaid",
+          "type_": "i128",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "unpaid",
+          "type_": "i128",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "Withdrawn",
+      "prefix_topics": [
+        "withdrawn"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "to",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "Acknowledged",
+      "prefix_topics": [
+        "acknowledged"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "id",
+          "type_": "u64",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "debtor",
+          "type_": "address",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "InvoiceCreated",
+      "prefix_topics": [
+        "invoice_created"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "id",
+          "type_": "u64",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "due",
+          "type_": "u64",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "debtor",
+          "type_": "address",
+          "location": "data"
+        },
+        {
+          "doc": "SHA-256 of the invoice document (D-045).",
+          "name": "reference",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          },
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "RequestRevoked",
+      "prefix_topics": [
+        "request_revoked"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "id",
+          "type_": "u64",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "seq",
+          "type_": "u64",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "AdvanceRequested",
+      "prefix_topics": [
+        "advance_requested"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "id",
+          "type_": "u64",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "financier",
+          "type_": "address",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "principal",
+          "type_": "i128",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "fee",
+          "type_": "i128",
+          "location": "data"
+        },
+        {
+          "doc": "The request's sequence number, which `advance` must name (D-032).",
+          "name": "seq",
+          "type_": "u64",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "InvoiceCancelled",
+      "prefix_topics": [
+        "invoice_cancelled"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "id",
+          "type_": "u64",
+          "location": "topic_list"
+        }
+      ],
+      "data_format": "map"
+    }
+  }
+]

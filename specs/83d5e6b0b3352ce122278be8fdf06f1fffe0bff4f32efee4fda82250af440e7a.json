@@ -1,0 +1,838 @@
+[
+  {
+    "udt_error_enum_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "Error",
+      "cases": [
+        {
+          "doc": "",
+          "name": "InvalidAmount",
+          "value": 1
+        },
+        {
+          "doc": "",
+          "name": "InvoiceNotFound",
+          "value": 2
+        },
+        {
+          "doc": "",
+          "name": "InvoiceCancelled",
+          "value": 3
+        },
+        {
+          "doc": "",
+          "name": "AlreadyRecorded",
+          "value": 4
+        },
+        {
+          "doc": "",
+          "name": "CreditExceedsReceived",
+          "value": 5
+        },
+        {
+          "doc": "",
+          "name": "RefundExceedsRefundable",
+          "value": 6
+        },
+        {
+          "doc": "",
+          "name": "InsufficientBalance",
+          "value": 7
+        },
+        {
+          "doc": "",
+          "name": "ReservedId",
+          "value": 8
+        },
+        {
+          "doc": "",
+          "name": "NotIssuer",
+          "value": 9
+        },
+        {
+          "doc": "Held (escrow) invoices are paid on the pay page only, so the payer is known.",
+          "name": "PayOnPayPage",
+          "value": 10
+        },
+        {
+          "doc": "Only the wallet that paid a held invoice can pay more or release it early.",
+          "name": "NotPayer",
+          "value": 11
+        },
+        {
+          "doc": "",
+          "name": "AlreadyReleased",
+          "value": 12
+        },
+        {
+          "doc": "",
+          "name": "NothingHeld",
+          "value": 13
+        },
+        {
+          "doc": "The vault holds the money, but part of it is held in escrow for clients.",
+          "name": "FundsHeld",
+          "value": 14
+        },
+        {
+          "doc": "",
+          "name": "InvalidHoldDays",
+          "value": 15
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "Escrow state of a \"hold until approved\" invoice.",
+      "lib": "",
+      "name": "Escrow",
+      "fields": [
+        {
+          "doc": "Money currently held for this invoice.",
+          "name": "held",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "hold_days",
+          "type_": "u32"
+        },
+        {
+          "doc": "The wallet that paid (set on the first payment).",
+          "name": "payer",
+          "type_": {
+            "option": {
+              "value_type": "address"
+            }
+          }
+        },
+        {
+          "doc": "After this time anyone can release (0 = not paid yet).",
+          "name": "release_at",
+          "type_": "u64"
+        },
+        {
+          "doc": "",
+          "name": "released",
+          "type_": "bool"
+        }
+      ]
+    }
+  },
+  {
+    "udt_enum_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "Status",
+      "cases": [
+        {
+          "doc": "",
+          "name": "Open",
+          "value": 0
+        },
+        {
+          "doc": "",
+          "name": "Paid",
+          "value": 1
+        },
+        {
+          "doc": "",
+          "name": "Cancelled",
+          "value": 2
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "Totals",
+      "fields": [
+        {
+          "doc": "Token balance the vault holds right now.",
+          "name": "balance",
+          "type_": "i128"
+        },
+        {
+          "doc": "Sum of every credit applied to invoices (direct + reconciled).",
+          "name": "credited",
+          "type_": "i128"
+        },
+        {
+          "doc": "Sum of everything sent out (refunds + payouts).",
+          "name": "sent_out",
+          "type_": "i128"
+        },
+        {
+          "doc": "Money that arrived but is not assigned to any invoice\\n(e.g. a transfer to an unknown id). `balance + sent_out - credited`.",
+          "name": "unallocated",
+          "type_": "i128"
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "Invoice",
+      "fields": [
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "created_at",
+          "type_": "u64"
+        },
+        {
+          "doc": "",
+          "name": "label",
+          "type_": "string"
+        },
+        {
+          "doc": "",
+          "name": "paid",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "refunded",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "status",
+          "type_": {
+            "udt": {
+              "name": "Status"
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "Refunded",
+      "prefix_topics": [
+        "refunded"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "id",
+          "type_": "u64",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "to",
+          "type_": "address",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "PayoutSent",
+      "prefix_topics": [
+        "payout_sent"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "to",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "to_muxed_id",
+          "type_": {
+            "option": {
+              "value_type": "u64"
+            }
+          },
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "EscrowReleased",
+      "prefix_topics": [
+        "escrow_released"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "id",
+          "type_": "u64",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128",
+          "location": "data"
+        },
+        {
+          "doc": "true = the payer approved; false = the hold period ended.",
+          "name": "by_payer",
+          "type_": "bool",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "InvoiceCreated",
+      "prefix_topics": [
+        "invoice_created"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "id",
+          "type_": "u64",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "label",
+          "type_": "string",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "PaymentCredited",
+      "prefix_topics": [
+        "payment_credited"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "id",
+          "type_": "u64",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "paid_total",
+          "type_": "i128",
+          "location": "data"
+        },
+        {
+          "doc": "true = paid through `pay`, false = reconciled W-address transfer.",
+          "name": "direct",
+          "type_": "bool",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "InvoiceCancelled",
+      "prefix_topics": [
+        "invoice_cancelled"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "id",
+          "type_": "u64",
+          "location": "topic_list"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Pay an invoice directly: pulls `amount` from `from` and credits it\\nin the same transaction.",
+      "name": "pay",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "from",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "id",
+          "type_": "u64"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Total money held in escrow across all invoices.",
+      "name": "held",
+      "inputs": [],
+      "outputs": [
+        "i128"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "owner",
+      "inputs": [],
+      "outputs": [
+        "address"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "token",
+      "inputs": [],
+      "outputs": [
+        "address"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "escrow",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "id",
+          "type_": "u64"
+        }
+      ],
+      "outputs": [
+        {
+          "option": {
+            "value_type": {
+              "udt": {
+                "name": "Escrow"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "issuer",
+      "inputs": [],
+      "outputs": [
+        {
+          "option": {
+            "value_type": "address"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Move funds out, e.g. to the owner's wallet or to an anchor's\\nmuxed deposit address for a fiat cash-out.",
+      "name": "payout",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "to",
+          "type_": "muxed_address"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Send back money paid on an invoice. Allowed up to the overpaid part,\\nor everything paid if the invoice was cancelled.",
+      "name": "refund",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "id",
+          "type_": "u64"
+        },
+        {
+          "doc": "",
+          "name": "to",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "totals",
+      "inputs": [],
+      "outputs": [
+        {
+          "udt": {
+            "name": "Totals"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "next_id",
+      "inputs": [],
+      "outputs": [
+        "u64"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Release a held invoice's money to the vault owner. The payer can do it\\nany time; after the hold period anyone can.",
+      "name": "release",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "id",
+          "type_": "u64"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "reconciler",
+      "inputs": [],
+      "outputs": [
+        "address"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "refundable",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "id",
+          "type_": "u64"
+        }
+      ],
+      "outputs": [
+        "i128"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Owner sets (or clears, with None) the one key allowed to call `issue_invoice`.",
+      "name": "set_issuer",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "issuer",
+          "type_": {
+            "option": {
+              "value_type": "address"
+            }
+          }
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "get_invoice",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "id",
+          "type_": "u64"
+        }
+      ],
+      "outputs": [
+        {
+          "udt": {
+            "name": "Invoice"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "is_recorded",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "tx_hash",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "event_index",
+          "type_": "u32"
+        }
+      ],
+      "outputs": [
+        "bool"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "__constructor",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "owner",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "reconciler",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "token",
+          "type_": "address"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Create an invoice as the vault's issuer: a key the owner allowed to\\ncreate invoices only (e.g. the Ally Telegram bot). It can't move money.",
+      "name": "issue_invoice",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "issuer",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "label",
+          "type_": "string"
+        }
+      ],
+      "outputs": [
+        "u64"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "cancel_invoice",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "id",
+          "type_": "u64"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Create an invoice and return its id. The deposit address is the\\nvault's `C...` address muxed with this id (`W...`), built off-chain.",
+      "name": "create_invoice",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "label",
+          "type_": "string"
+        }
+      ],
+      "outputs": [
+        "u64"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Reconciler: credit a transfer that was sent to the invoice's\\nW-address. `tx_hash` + `event_index` identify the transfer event, so\\nthe same transfer can never be credited twice. Payments to cancelled\\ninvoices are still recorded (the money did arrive) so they can be\\nrefunded.",
+      "name": "record_payment",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "id",
+          "type_": "u64"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "tx_hash",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "event_index",
+          "type_": "u32"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "set_reconciler",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "reconciler",
+          "type_": "address"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Both the current and the new owner must sign.",
+      "name": "transfer_ownership",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "new_owner",
+          "type_": "address"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Create a \"hold until approved\" invoice. Payments to it are held in the\\nvault until the payer releases them, or `hold_days` after the first\\npayment. Until then the owner can only refund them to the payer.",
+      "name": "create_held_invoice",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "label",
+          "type_": "string"
+        },
+        {
+          "doc": "",
+          "name": "hold_days",
+          "type_": "u32"
+        }
+      ],
+      "outputs": [
+        "u64"
+      ]
+    }
+  }
+]
