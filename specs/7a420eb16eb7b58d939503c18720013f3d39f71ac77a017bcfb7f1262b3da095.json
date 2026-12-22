@@ -1,0 +1,998 @@
+[
+  {
+    "udt_error_enum_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "Error",
+      "cases": [
+        {
+          "doc": "The public key does not match the key this action needs.",
+          "name": "WrongKey",
+          "value": 1
+        },
+        {
+          "doc": "The new key is the same as a key the safe already uses.",
+          "name": "KeyInUse",
+          "value": 2
+        },
+        {
+          "doc": "No recovery is pending.",
+          "name": "NoRecovery",
+          "value": 3
+        },
+        {
+          "doc": "The recovery waiting period is not over.",
+          "name": "RecoveryNotReady",
+          "value": 4
+        },
+        {
+          "doc": "A recovery is already pending.",
+          "name": "RecoveryPending",
+          "value": 5
+        },
+        {
+          "doc": "No backup change is pending.",
+          "name": "NoBackupChange",
+          "value": 6
+        },
+        {
+          "doc": "The backup change waiting period is not over.",
+          "name": "BackupChangeNotReady",
+          "value": 7
+        },
+        {
+          "doc": "A backup change is already pending.",
+          "name": "BackupChangePending",
+          "value": 8
+        },
+        {
+          "doc": "The safe's record is missing a value its constructor writes. Can't\\nhappen on a safe created normally; named so it never fails silently.",
+          "name": "NotSetUp",
+          "value": 9
+        },
+        {
+          "doc": "The nonce can't go past 2^64 - 1.",
+          "name": "NonceOverflow",
+          "value": 10
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "SafeState",
+      "fields": [
+        {
+          "doc": "SHA-256 fingerprint of the backup ML-DSA-87 public key.",
+          "name": "backup_key",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        },
+        {
+          "doc": "Ledger time (seconds) from which the pending backup change can be finished. 0 if none.",
+          "name": "backup_ready_at",
+          "type_": "u64"
+        },
+        {
+          "doc": "SHA-256 fingerprint of the main ML-DSA-87 public key.",
+          "name": "main_key",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        },
+        {
+          "doc": "Number the next key-proof message must carry.",
+          "name": "nonce",
+          "type_": "u64"
+        },
+        {
+          "doc": "Fingerprint the pending backup change will switch the backup key to.",
+          "name": "pending_backup",
+          "type_": {
+            "option": {
+              "value_type": {
+                "bytes_n": {
+                  "n": 32
+                }
+              }
+            }
+          }
+        },
+        {
+          "doc": "Seconds a recovery must wait before it can be finished.",
+          "name": "recovery_delay",
+          "type_": "u64"
+        },
+        {
+          "doc": "Fingerprint the pending recovery will switch the main key to.",
+          "name": "recovery_key",
+          "type_": {
+            "option": {
+              "value_type": {
+                "bytes_n": {
+                  "n": 32
+                }
+              }
+            }
+          }
+        },
+        {
+          "doc": "Ledger time (seconds) from which the pending recovery can be finished. 0 if none.",
+          "name": "recovery_ready_at",
+          "type_": "u64"
+        }
+      ]
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "SafeCreated",
+      "prefix_topics": [
+        "safe_created"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "main_key",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          },
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "backup_key",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          },
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "recovery_delay",
+          "type_": "u64",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "The signature this account accepts: the full ML-DSA-87 public key (which\\nmust match the stored fingerprint) and the signature itself.",
+      "lib": "",
+      "name": "SafeSignature",
+      "fields": [
+        {
+          "doc": "",
+          "name": "public_key",
+          "type_": {
+            "bytes_n": {
+              "n": 2592
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "signature",
+          "type_": {
+            "bytes_n": {
+              "n": 4627
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "MainKeyRotated",
+      "prefix_topics": [
+        "main_key_rotated"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "main_key",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          },
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "RecoveryStarted",
+      "prefix_topics": [
+        "recovery_started"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "new_key",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          },
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "ready_at",
+          "type_": "u64",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "BackupKeyChanged",
+      "prefix_topics": [
+        "backup_key_changed"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "backup_key",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          },
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "RecoveryFinished",
+      "prefix_topics": [
+        "recovery_finished"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "main_key",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          },
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "RecoveryCancelled",
+      "prefix_topics": [
+        "recovery_cancelled"
+      ],
+      "params": [],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "BackupChangeStarted",
+      "prefix_topics": [
+        "backup_change_started"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "new_key",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          },
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "ready_at",
+          "type_": "u64",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "BackupChangeCancelled",
+      "prefix_topics": [
+        "backup_change_cancelled"
+      ],
+      "params": [],
+      "data_format": "map"
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "state",
+      "inputs": [],
+      "outputs": [
+        {
+          "udt": {
+            "name": "SafeState"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Lets the safe's record and the shared safe code live longer. Anyone can\\npay for it.",
+      "name": "extend",
+      "inputs": [],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Replaces the main key. Needs the safe's own authorization (so the\\ncurrent main key, through `__check_auth`) and the new key's signature\\nover `rotate_message`. Cancels any pending recovery.",
+      "name": "rotate",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "new_key",
+          "type_": {
+            "bytes_n": {
+              "n": 2592
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "new_sig",
+          "type_": {
+            "bytes_n": {
+              "n": 4627
+            }
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "void",
+            "error_type": {
+              "udt": {
+                "name": "Error"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "SHA-256 fingerprint of a public key, as the safe stores it.",
+      "name": "fingerprint",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "key",
+          "type_": {
+            "bytes_n": {
+              "n": 2592
+            }
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "bytes_n": {
+            "n": 32
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Runs for every authorization this account gives. Accepts only an\\nML-DSA-87 signature by the current main key over Soroban's payload,\\nwhich already binds the network, a nonce, an expiry ledger and the\\nexact calls being authorized. A bad signature traps the transaction.",
+      "name": "__check_auth",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "signature_payload",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "signature",
+          "type_": {
+            "udt": {
+              "name": "SafeSignature"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "auth_contexts",
+          "type_": {
+            "vec": {
+              "element_type": {
+                "udt": {
+                  "name": "Context"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "void",
+            "error_type": {
+              "udt": {
+                "name": "Error"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Creates the safe. Both keys must sign `setup_message`, which proves the\\nowner holds them before any funds arrive.",
+      "name": "__constructor",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "main_key",
+          "type_": {
+            "bytes_n": {
+              "n": 2592
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "main_sig",
+          "type_": {
+            "bytes_n": {
+              "n": 4627
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "backup_key",
+          "type_": {
+            "bytes_n": {
+              "n": 2592
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "backup_sig",
+          "type_": {
+            "bytes_n": {
+              "n": 4627
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "recovery_delay",
+          "type_": "u64"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Bytes the new backup key signs for `start_backup_change`, at the current nonce.",
+      "name": "backup_message",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "new_key",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        }
+      ],
+      "outputs": [
+        "bytes"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Bytes the new key signs for `rotate`, at the current nonce.",
+      "name": "rotate_message",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "new_key",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        }
+      ],
+      "outputs": [
+        "bytes"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "For an owner who lost the main key: the backup key and a new key both\\nsign `recovery_message`. The new key becomes the main key only after\\nthe recovery delay, and the main key can cancel until then.",
+      "name": "start_recovery",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "new_key",
+          "type_": {
+            "bytes_n": {
+              "n": 2592
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "new_sig",
+          "type_": {
+            "bytes_n": {
+              "n": 4627
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "backup_key",
+          "type_": {
+            "bytes_n": {
+              "n": 2592
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "backup_sig",
+          "type_": {
+            "bytes_n": {
+              "n": 4627
+            }
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "u64",
+            "error_type": {
+              "udt": {
+                "name": "Error"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Stops a pending recovery. Needs the safe's own authorization (the main key).",
+      "name": "cancel_recovery",
+      "inputs": [],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "void",
+            "error_type": {
+              "udt": {
+                "name": "Error"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Makes the recovered key the main key once the delay is over. Anyone can\\ncall it: the new key and the backup key already signed.",
+      "name": "finish_recovery",
+      "inputs": [],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "void",
+            "error_type": {
+              "udt": {
+                "name": "Error"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Bytes the backup key and the new key sign for `start_recovery`, at the current nonce.",
+      "name": "recovery_message",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "new_key",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        }
+      ],
+      "outputs": [
+        "bytes"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Starts replacing the backup key, for example if it may have been seen.\\nNeeds the safe's own authorization (the main key) and the new backup\\nkey's signature over `backup_message`. The new key takes over only\\nafter the recovery delay, and the current backup key can cancel until\\nthen (`cancel_backup_change`). Returns the time it can be finished.",
+      "name": "start_backup_change",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "new_key",
+          "type_": {
+            "bytes_n": {
+              "n": 2592
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "new_sig",
+          "type_": {
+            "bytes_n": {
+              "n": 4627
+            }
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "u64",
+            "error_type": {
+              "udt": {
+                "name": "Error"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Stops a pending backup change. Signed by the current backup key over\\n`cancel_backup_message`, so the owner who keeps the backup offline can\\nstop a change they didn't start, even if the main key was stolen.",
+      "name": "cancel_backup_change",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "backup_key",
+          "type_": {
+            "bytes_n": {
+              "n": 2592
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "backup_sig",
+          "type_": {
+            "bytes_n": {
+              "n": 4627
+            }
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "void",
+            "error_type": {
+              "udt": {
+                "name": "Error"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Makes the pending backup key the backup key once the delay is over.\\nAnyone can call it: the main key and the new backup key already signed.",
+      "name": "finish_backup_change",
+      "inputs": [],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "void",
+            "error_type": {
+              "udt": {
+                "name": "Error"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Bytes the current backup key signs for `cancel_backup_change`: they\\nname the pending key being cancelled, at the current nonce.",
+      "name": "cancel_backup_message",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "pending_key",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        }
+      ],
+      "outputs": [
+        "bytes"
+      ]
+    }
+  },
+  {
+    "udt_union_v0": {
+      "doc": "Contract executable used for creating a new contract and used in\\n`CreateContractHostFnContext`.",
+      "lib": "",
+      "name": "ContractExecutable",
+      "cases": [
+        {
+          "tuple_v0": {
+            "doc": "Executable specified by the contract instance as a specific Wasm contract code entry identified by its Wasm sha256 hash.",
+            "name": "Wasm",
+            "type_": [
+              {
+                "bytes_n": {
+                  "n": 32
+                }
+              }
+            ]
+          }
+        },
+        {
+          "tuple_v0": {
+            "doc": "Executable reference via a persistent storage entry owned by this contract or another contract.",
+            "name": "ExternalRef",
+            "type_": [
+              {
+                "udt": {
+                  "name": "ContractExecutableRef"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "Executable referenced via a persistent storage entry owned by a contract,\\neither this contract or another contract.\\n\\nThe persistent storage entry owned by the `owner` has the `tag` as its key.",
+      "lib": "",
+      "name": "ContractExecutableRef",
+      "fields": [
+        {
+          "doc": "",
+          "name": "owner",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "tag",
+          "type_": "string"
+        }
+      ]
+    }
+  },
+  {
+    "udt_union_v0": {
+      "doc": "Context of a single authorized call performed by an address.\\n\\nCustom account contracts that implement `__check_auth` special function\\nreceive a list of `Context` values corresponding to all the calls that\\nneed to be authorized.",
+      "lib": "",
+      "name": "Context",
+      "cases": [
+        {
+          "tuple_v0": {
+            "doc": "Contract invocation.",
+            "name": "Contract",
+            "type_": [
+              {
+                "udt": {
+                  "name": "ContractContext"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "tuple_v0": {
+            "doc": "Contract that has a constructor with no arguments is created.",
+            "name": "CreateContractHostFn",
+            "type_": [
+              {
+                "udt": {
+                  "name": "CreateContractHostFnContext"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "tuple_v0": {
+            "doc": "Contract that has a constructor with 1 or more arguments is created.",
+            "name": "CreateContractWithCtorHostFn",
+            "type_": [
+              {
+                "udt": {
+                  "name": "CreateContractWithConstructorHostFnContext"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "Authorization context of a single contract call.\\n\\nThis struct corresponds to a `require_auth_for_args` call for an address\\nfrom `contract` function with `fn_name` name and `args` arguments.",
+      "lib": "",
+      "name": "ContractContext",
+      "fields": [
+        {
+          "doc": "",
+          "name": "args",
+          "type_": {
+            "vec": {
+              "element_type": "val"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "contract",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "fn_name",
+          "type_": "symbol"
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "Authorization context for `create_contract` host function that creates a\\nnew contract on behalf of authorizer address.",
+      "lib": "",
+      "name": "CreateContractHostFnContext",
+      "fields": [
+        {
+          "doc": "",
+          "name": "executable",
+          "type_": {
+            "udt": {
+              "name": "ContractExecutable"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "salt",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "Authorization context for `create_contract` host function that creates a\\nnew contract on behalf of authorizer address.\\nThis is the same as `CreateContractHostFnContext`, but also has\\ncontract constructor arguments.",
+      "lib": "",
+      "name": "CreateContractWithConstructorHostFnContext",
+      "fields": [
+        {
+          "doc": "",
+          "name": "constructor_args",
+          "type_": {
+            "vec": {
+              "element_type": "val"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "executable",
+          "type_": {
+            "udt": {
+              "name": "ContractExecutable"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "salt",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        }
+      ]
+    }
+  }
+]
