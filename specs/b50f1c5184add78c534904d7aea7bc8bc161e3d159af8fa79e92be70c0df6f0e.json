@@ -1,0 +1,979 @@
+[
+  {
+    "udt_struct_v0": {
+      "doc": "One beneficiary of the will.",
+      "lib": "",
+      "name": "Heir",
+      "fields": [
+        {
+          "doc": "Share in basis points; all heirs together must sum to 10000.",
+          "name": "bps",
+          "type_": "u32"
+        },
+        {
+          "doc": "Optional ML-KEM-768 key the owner's app encrypts the sealed letter to.",
+          "name": "kem_pk",
+          "type_": {
+            "option": {
+              "value_type": {
+                "bytes_n": {
+                  "n": 1184
+                }
+              }
+            }
+          }
+        },
+        {
+          "doc": "Where this heir's share is paid when 2+ heirs split the vault.",
+          "name": "payout",
+          "type_": "address"
+        },
+        {
+          "doc": "ML-DSA-65 key the heir signs `open_claim` / `finish_claim` with.",
+          "name": "pk",
+          "type_": {
+            "bytes_n": {
+              "n": 1952
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "Paid",
+      "prefix_topics": [
+        "paid"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "token",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "heir_index",
+          "type_": "u32",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "to",
+          "type_": "address",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "udt_error_enum_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "Error",
+      "cases": [
+        {
+          "doc": "",
+          "name": "BadPeriod",
+          "value": 1
+        },
+        {
+          "doc": "",
+          "name": "NoHeir",
+          "value": 2
+        },
+        {
+          "doc": "",
+          "name": "ClaimAlreadyOpen",
+          "value": 3
+        },
+        {
+          "doc": "",
+          "name": "NoClaim",
+          "value": 4
+        },
+        {
+          "doc": "",
+          "name": "TimerRunning",
+          "value": 5
+        },
+        {
+          "doc": "",
+          "name": "BadAmount",
+          "value": 6
+        },
+        {
+          "doc": "",
+          "name": "SameKey",
+          "value": 7
+        },
+        {
+          "doc": "",
+          "name": "BadShareSum",
+          "value": 8
+        },
+        {
+          "doc": "",
+          "name": "TooManyHeirs",
+          "value": 9
+        },
+        {
+          "doc": "",
+          "name": "VaultClosed",
+          "value": 10
+        },
+        {
+          "doc": "",
+          "name": "NotAnHeir",
+          "value": 11
+        },
+        {
+          "doc": "",
+          "name": "LetterTooLarge",
+          "value": 12
+        },
+        {
+          "doc": "",
+          "name": "DuplicateHeir",
+          "value": 13
+        },
+        {
+          "doc": "",
+          "name": "VaultOpen",
+          "value": 14
+        }
+      ]
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "Spent",
+      "prefix_topics": [
+        "spent"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "token",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "to",
+          "type_": "address",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "Closed",
+      "prefix_topics": [
+        "closed"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "at",
+          "type_": "u64",
+          "location": "data"
+        }
+      ],
+      "data_format": "single_value"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "HeirsSet",
+      "prefix_topics": [
+        "heirs_set"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "heir_count",
+          "type_": "u32",
+          "location": "data"
+        }
+      ],
+      "data_format": "single_value"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "CheckedIn",
+      "prefix_topics": [
+        "checked_in"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "deadline",
+          "type_": "u64",
+          "location": "data"
+        }
+      ],
+      "data_format": "single_value"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "Deposited",
+      "prefix_topics": [
+        "deposited"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "token",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "from",
+          "type_": "address",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "LetterSet",
+      "prefix_topics": [
+        "letter_set"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "heir_index",
+          "type_": "u32",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "len",
+          "type_": "u32",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "hash",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          },
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "PeriodSet",
+      "prefix_topics": [
+        "period_set"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "period",
+          "type_": "u64",
+          "location": "data"
+        }
+      ],
+      "data_format": "single_value"
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "Snapshot of the vault for UIs. The owner key is reported as its sha256.",
+      "lib": "",
+      "name": "VaultState",
+      "fields": [
+        {
+          "doc": "",
+          "name": "claim_opened_at",
+          "type_": {
+            "option": {
+              "value_type": "u64"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "claim_opened_by",
+          "type_": {
+            "option": {
+              "value_type": "u32"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "claimable",
+          "type_": "bool"
+        },
+        {
+          "doc": "",
+          "name": "closed",
+          "type_": "bool"
+        },
+        {
+          "doc": "",
+          "name": "deadline",
+          "type_": "u64"
+        },
+        {
+          "doc": "",
+          "name": "demo",
+          "type_": "bool"
+        },
+        {
+          "doc": "",
+          "name": "heir_count",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "last_check_in",
+          "type_": "u64"
+        },
+        {
+          "doc": "",
+          "name": "nonce",
+          "type_": "u64"
+        },
+        {
+          "doc": "",
+          "name": "owner_key_hash",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "period",
+          "type_": "u64"
+        }
+      ]
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "ClaimOpened",
+      "prefix_topics": [
+        "claim_opened"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "heir_index",
+          "type_": "u32",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "claimable_at",
+          "type_": "u64",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "OwnerRotated",
+      "prefix_topics": [
+        "owner_rotated"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "owner_key_hash",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          },
+          "location": "data"
+        }
+      ],
+      "data_format": "single_value"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "ClaimFinished",
+      "prefix_topics": [
+        "claim_finished"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "new_owner_key_hash",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          },
+          "location": "data"
+        }
+      ],
+      "data_format": "single_value"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "LetterCleared",
+      "prefix_topics": [
+        "letter_cleared"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "heir_index",
+          "type_": "u32",
+          "location": "data"
+        }
+      ],
+      "data_format": "single_value"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "ClaimCancelled",
+      "prefix_topics": [
+        "claim_cancelled"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "at",
+          "type_": "u64",
+          "location": "data"
+        }
+      ],
+      "data_format": "single_value"
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "The full heir list, in index order.",
+      "name": "heirs",
+      "inputs": [],
+      "outputs": [
+        {
+          "vec": {
+            "element_type": {
+              "udt": {
+                "name": "Heir"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Owner sends `amount` of `token` from the vault to `to`.\\nSigns `spend(token, to, amount)`.",
+      "name": "spend",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "token",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "to",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "sig",
+          "type_": {
+            "bytes_n": {
+              "n": 3309
+            }
+          }
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Owner key hash, heirs count, timer, claim and nonce in one read.",
+      "name": "state",
+      "inputs": [],
+      "outputs": [
+        {
+          "udt": {
+            "name": "VaultState"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "The digest to sign for `action(args)` at the current nonce.",
+      "name": "digest",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "action",
+          "type_": "symbol"
+        },
+        {
+          "doc": "",
+          "name": "args",
+          "type_": {
+            "vec": {
+              "element_type": "val"
+            }
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "bytes_n": {
+            "n": 32
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "The sealed letter stored for heir `heir_index`, if any.",
+      "name": "letter",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "heir_index",
+          "type_": "u32"
+        }
+      ],
+      "outputs": [
+        {
+          "option": {
+            "value_type": "bytes"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Moves `assets` from `from` into the vault in one call. Needs `from`'s\\nStellar auth, no ML-DSA signature.",
+      "name": "deposit",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "from",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "assets",
+          "type_": {
+            "vec": {
+              "element_type": {
+                "tuple": {
+                  "value_types": [
+                    "address",
+                    "i128"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Keeps the vault, heir list and letters alive. Public and unauthenticated:\\nthe fee payer does a service to the heirs, who may need the storage to\\nsurvive a silence timer longer than Soroban's ~180-day entry TTL.",
+      "name": "refresh",
+      "inputs": [],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Owner proves they are alive; resets the silence timer and cancels any\\nopen claim. Signs `check_in()`.",
+      "name": "check_in",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "sig",
+          "type_": {
+            "bytes_n": {
+              "n": 3309
+            }
+          }
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "The current owner's full ML-DSA-65 public key.",
+      "name": "owner_pk",
+      "inputs": [],
+      "outputs": [
+        {
+          "bytes_n": {
+            "n": 1952
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Owner replaces the whole heir list (0 to 5 heirs, shares summing to\\n10000 bps). A sealed letter is kept only if the heir at its index has\\nthe same ML-DSA and ML-KEM keys as before. Signs\\n`set_heirs(heirs_commitment(heirs))`.",
+      "name": "set_heirs",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "heirs",
+          "type_": {
+            "vec": {
+              "element_type": {
+                "udt": {
+                  "name": "Heir"
+                }
+              }
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "sig",
+          "type_": {
+            "bytes_n": {
+              "n": 3309
+            }
+          }
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "After a multi-heir vault has closed, anyone can split whatever\\n`token` balance is left (e.g. funds sent later) by the same shares.",
+      "name": "distribute",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "token",
+          "type_": "address"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Heir `heir_index` opens a claim with their own key. It can be finished\\nonce the silence timer runs out; any owner action before then cancels\\nit. Heir signs `claim(heir_index)`.",
+      "name": "open_claim",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "heir_index",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "heir_sig",
+          "type_": {
+            "bytes_n": {
+              "n": 3309
+            }
+          }
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Owner stores an encrypted letter (opaque, at most 6144 bytes) for heir\\n`heir_index`. Signs `set_letter(heir_index, sha256(blob))`.",
+      "name": "set_letter",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "heir_index",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "blob",
+          "type_": "bytes"
+        },
+        {
+          "doc": "",
+          "name": "sig",
+          "type_": {
+            "bytes_n": {
+              "n": 3309
+            }
+          }
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Owner changes the silence period (30 days to 2 years; demo vaults\\nfrom 2 minutes). Signs `set_per(period)`.",
+      "name": "set_period",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "period",
+          "type_": "u64"
+        },
+        {
+          "doc": "",
+          "name": "sig",
+          "type_": {
+            "bytes_n": {
+              "n": 3309
+            }
+          }
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Owner cancels an open heir claim (and checks in). Signs `cancel()`.",
+      "name": "cancel_claim",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "sig",
+          "type_": {
+            "bytes_n": {
+              "n": 3309
+            }
+          }
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Owner deletes the letter for heir `heir_index`, if any.\\nSigns `clear_letter(heir_index)`.",
+      "name": "clear_letter",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "heir_index",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "sig",
+          "type_": {
+            "bytes_n": {
+              "n": 3309
+            }
+          }
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Any heir finishes an open claim after the timer has run out. Heir signs\\n`finish(heir_index)`.\\n\\n- One heir: their key becomes the owner key and the heir list is\\ncleared (`tokens` is ignored).\\n- Two or more heirs: each `tokens` balance is split by share to the\\npayout addresses and the vault closes. Anything left later can be\\npaid out with `distribute`.",
+      "name": "finish_claim",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "heir_index",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "tokens",
+          "type_": {
+            "vec": {
+              "element_type": "address"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "heir_sig",
+          "type_": {
+            "bytes_n": {
+              "n": 3309
+            }
+          }
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Owner rotates to `new_pk`. Old and new key both sign\\n`rotate(sha256(new_pk))`, so a typo in the new key cannot lock the vault.",
+      "name": "rotate_owner",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "new_pk",
+          "type_": {
+            "bytes_n": {
+              "n": 1952
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "sig",
+          "type_": {
+            "bytes_n": {
+              "n": 3309
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "new_sig",
+          "type_": {
+            "bytes_n": {
+              "n": 3309
+            }
+          }
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Creates the vault. `owner_sig` proves possession of `owner_pk` by\\nsigning `init(sha256(owner_pk), heirs_commitment(heirs), period, demo)`\\nat nonce 0. `heirs` may be empty.",
+      "name": "__constructor",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "owner_pk",
+          "type_": {
+            "bytes_n": {
+              "n": 1952
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "heirs",
+          "type_": {
+            "vec": {
+              "element_type": {
+                "udt": {
+                  "name": "Heir"
+                }
+              }
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "period",
+          "type_": "u64"
+        },
+        {
+          "doc": "",
+          "name": "demo",
+          "type_": "bool"
+        },
+        {
+          "doc": "",
+          "name": "owner_sig",
+          "type_": {
+            "bytes_n": {
+              "n": 3309
+            }
+          }
+        }
+      ],
+      "outputs": []
+    }
+  }
+]

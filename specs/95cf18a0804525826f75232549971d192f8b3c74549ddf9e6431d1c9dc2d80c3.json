@@ -1,0 +1,1328 @@
+[
+  {
+    "udt_struct_v0": {
+      "doc": "Where `dispatch` sends USDC: Circle CCTP V2 to an account on another chain.",
+      "lib": "",
+      "name": "Bridge",
+      "fields": [
+        {
+          "doc": "CCTP domain of the destination chain (Ethereum: 0).",
+          "name": "domain",
+          "type_": "u32"
+        },
+        {
+          "doc": "Most of each burn Circle may keep as a fast-transfer fee.",
+          "name": "max_fee_bps",
+          "type_": "u32"
+        },
+        {
+          "doc": "1000 = fast transfer, 2000 = standard.",
+          "name": "min_finality",
+          "type_": "u32"
+        },
+        {
+          "doc": "The account that receives the USDC there (the treasury Safe), left-padded to 32 bytes.",
+          "name": "mint_recipient",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        },
+        {
+          "doc": "Circle's TokenMessengerMinter on Stellar.",
+          "name": "token_messenger",
+          "type_": "address"
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "Config",
+      "fields": [
+        {
+          "doc": "",
+          "name": "asset",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "engine",
+          "type_": "address"
+        },
+        {
+          "doc": "SEP-40 feed of one unit's price, e.g. `Other(\"FSHARE\")`.",
+          "name": "feed",
+          "type_": {
+            "udt": {
+              "name": "Asset"
+            }
+          }
+        },
+        {
+          "doc": "Oldest acceptable price, in seconds. The partner publishes weekly and\\ntreats a NAV as stale after one missed week, so 14 days.",
+          "name": "max_age",
+          "type_": "u64"
+        },
+        {
+          "doc": "Tolerance between operator-reported fills and the oracle price.",
+          "name": "max_slippage_bps",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "operator",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "oracle",
+          "type_": "address"
+        },
+        {
+          "doc": "Decimals of the units (fund share: 6).",
+          "name": "unit_decimals",
+          "type_": "u32"
+        }
+      ]
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "Bridged",
+      "prefix_topics": [
+        "bridged"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "domain",
+          "type_": "u32",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "mint_recipient",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          },
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "max_fee",
+          "type_": "i128",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "BridgeSet",
+      "prefix_topics": [
+        "bridge_set"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "bridge",
+          "type_": {
+            "option": {
+              "value_type": {
+                "udt": {
+                  "name": "Bridge"
+                }
+              }
+            }
+          },
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "LimitsSet",
+      "prefix_topics": [
+        "limits_set"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "max_age",
+          "type_": "u64",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "max_slippage_bps",
+          "type_": "u32",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "Dispatched",
+      "prefix_topics": [
+        "dispatched"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "WrittenOff",
+      "prefix_topics": [
+        "written_off"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "OperatorSet",
+      "prefix_topics": [
+        "operator_set"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "operator",
+          "type_": "address",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "udt_error_enum_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "AdapterError",
+      "cases": [
+        {
+          "doc": "",
+          "name": "InvalidAmount",
+          "value": 6000
+        },
+        {
+          "doc": "",
+          "name": "InsufficientIdle",
+          "value": 6001
+        },
+        {
+          "doc": "",
+          "name": "ExceedsInTransit",
+          "value": 6002
+        },
+        {
+          "doc": "",
+          "name": "ExceedsUnits",
+          "value": 6003
+        },
+        {
+          "doc": "",
+          "name": "StalePrice",
+          "value": 6004
+        },
+        {
+          "doc": "",
+          "name": "NoPrice",
+          "value": 6005
+        },
+        {
+          "doc": "",
+          "name": "SlippageTooHigh",
+          "value": 6006
+        },
+        {
+          "doc": "",
+          "name": "Overflow",
+          "value": 6007
+        },
+        {
+          "doc": "",
+          "name": "InvalidConfig",
+          "value": 6008
+        },
+        {
+          "doc": "CCTP moves 6-decimal USDC: a burn must be a whole number of 10 stroops.",
+          "name": "NotBridgeable",
+          "value": 6009
+        },
+        {
+          "doc": "Redemptions are queued: idle USDC goes back to the vault first.",
+          "name": "QueueWaiting",
+          "value": 6010
+        },
+        {
+          "doc": "",
+          "name": "RenounceDisabled",
+          "value": 6011
+        },
+        {
+          "doc": "",
+          "name": "VaultNotPaused",
+          "value": 6012
+        },
+        {
+          "doc": "`receive_redemption` needs Circle's MessageTransmitter configured.",
+          "name": "NoTransmitter",
+          "value": 6013
+        },
+        {
+          "doc": "The CCTP message minted nothing to the adapter (wrong mint recipient).",
+          "name": "NothingReceived",
+          "value": 6014
+        },
+        {
+          "doc": "More than the USDC held unbooked, or than the idle USDC to hold.",
+          "name": "ExceedsUnbooked",
+          "value": 6015
+        },
+        {
+          "doc": "The fill would take the window's realised fill loss past\\n`loss_budget_bps` of the position's value.",
+          "name": "LossBudgetExceeded",
+          "value": 6016
+        },
+        {
+          "doc": "`dispatch` refused while the vault is paused.",
+          "name": "VaultPaused",
+          "value": 6017
+        },
+        {
+          "doc": "`confirm_subscription` for an order already booked.",
+          "name": "OrderBooked",
+          "value": 6018
+        }
+      ]
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "ReceivedHeld",
+      "prefix_topics": [
+        "received_held"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "usdc",
+          "type_": "i128",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "LossBudgetSet",
+      "prefix_topics": [
+        "loss_budget_set"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "loss_budget_bps",
+          "type_": "u32",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "Unbooked USDC booked against units (`book_received`).",
+      "lib": "",
+      "name": "ReceivedBooked",
+      "prefix_topics": [
+        "received_booked"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "units",
+          "type_": "i128",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "usdc",
+          "type_": "i128",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "TransmitterSet",
+      "prefix_topics": [
+        "transmitter_set"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "transmitter",
+          "type_": {
+            "option": {
+              "value_type": "address"
+            }
+          },
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "UnitsWrittenOff",
+      "prefix_topics": [
+        "units_written_off"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "units",
+          "type_": "i128",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "TransitCancelled",
+      "prefix_topics": [
+        "transit_cancelled"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "Unbooked USDC released to idle by the owner (`release_unbooked`).",
+      "lib": "",
+      "name": "UnbookedReleased",
+      "prefix_topics": [
+        "unbooked_released"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "usdc",
+          "type_": "i128",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "RedemptionSettled",
+      "prefix_topics": [
+        "redemption_settled"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "units",
+          "type_": "i128",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "usdc",
+          "type_": "i128",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "Proceeds minted to the adapter through CCTP (`receive_redemption`).\\n`booked` is false when the price could not be read: the USDC is held\\nunbooked until `book_received`. `message_hash` is the SHA-256 of the CCTP\\nmessage, to match each booking with its burn on Ethereum.",
+      "lib": "",
+      "name": "RedemptionReceived",
+      "prefix_topics": [
+        "redemption_received"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "units",
+          "type_": "i128",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "usdc",
+          "type_": "i128",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "booked",
+          "type_": "bool",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "message_hash",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          },
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "SubscriptionConfirmed",
+      "prefix_topics": [
+        "subscription_confirmed"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "order",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          },
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "usdc",
+          "type_": "i128",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "units",
+          "type_": "i128",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "asset",
+      "inputs": [],
+      "outputs": [
+        "address"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "units",
+      "inputs": [],
+      "outputs": [
+        "i128"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "bridge",
+      "inputs": [],
+      "outputs": [
+        {
+          "option": {
+            "value_type": {
+              "udt": {
+                "name": "Bridge"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "config",
+      "inputs": [],
+      "outputs": [
+        {
+          "udt": {
+            "name": "Config"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "USDC is already on the adapter (sent by the vault); it stays idle\\nuntil the operator dispatches it.",
+      "name": "deposit",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Fill differences still being released into `total_value`.",
+      "name": "deferred",
+      "inputs": [],
+      "outputs": [
+        "i128"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Sends idle USDC on its way to the fund: burned through CCTP to the\\nconfigured account when a bridge is set, else to the operator. Either\\nway it is in transit until `confirm_subscription` books the units.",
+      "name": "dispatch",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "unbooked",
+      "inputs": [],
+      "outputs": [
+        "i128"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "withdraw",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "to",
+          "type_": "address"
+        }
+      ],
+      "outputs": [
+        "i128"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "available",
+      "inputs": [],
+      "outputs": [
+        "i128"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Returns `Some(Address)` if ownership is set, or `None` if ownership has\\nbeen renounced.\\n\\n# Arguments\\n\\n* `e` - Access to the Soroban environment.",
+      "name": "get_owner",
+      "inputs": [],
+      "outputs": [
+        {
+          "option": {
+            "value_type": "address"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Value the counted losses are measured on (0 when none is counted).",
+      "name": "loss_base",
+      "inputs": [],
+      "outputs": [
+        "i128"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "value_for",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "side",
+          "type_": {
+            "udt": {
+              "name": "Side"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "max_age",
+          "type_": "u64"
+        }
+      ],
+      "outputs": [
+        "i128"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "in_transit",
+      "inputs": [],
+      "outputs": [
+        "i128"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Sets or clears the CCTP route `dispatch` burns to. Owner only: the\\nrecipient decides where the vault's capital goes, so production puts\\nthis behind the owner multisig.",
+      "name": "set_bridge",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "bridge",
+          "type_": {
+            "option": {
+              "value_type": {
+                "udt": {
+                  "name": "Bridge"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "set_limits",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "max_age",
+          "type_": "u64"
+        },
+        {
+          "doc": "",
+          "name": "max_slippage_bps",
+          "type_": "u32"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "The current fill-loss window: (start, loss booked in it).",
+      "name": "loss_window",
+      "inputs": [],
+      "outputs": [
+        {
+          "tuple": {
+            "value_types": [
+              "u64",
+              "i128"
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "total_value",
+      "inputs": [],
+      "outputs": [
+        "i128"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "transmitter",
+      "inputs": [],
+      "outputs": [
+        {
+          "option": {
+            "value_type": "address"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Loss of the previous window, still charged against the budget until\\nit ended a full window ago.",
+      "name": "loss_carried",
+      "inputs": [],
+      "outputs": [
+        "i128"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Whether `order` was booked by `confirm_subscription`.",
+      "name": "order_booked",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "order",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        }
+      ],
+      "outputs": [
+        "bool"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "set_operator",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "operator",
+          "type_": "address"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "__constructor",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "owner",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "config",
+          "type_": {
+            "udt": {
+              "name": "Config"
+            }
+          }
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Books unbooked USDC against the `units` it paid for, within the fill\\nbound: units go down, the USDC becomes idle.",
+      "name": "book_received",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "units",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "usdc",
+          "type_": "i128"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Owner, vault paused: sets idle USDC aside as unbooked. For proceeds\\nthat reached the adapter outside `receive_redemption` (a burn relayed\\nby a third party) while their units are still booked: counted twice\\nuntil then. The operator then books them with `book_received`.",
+      "name": "hold_received",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "usdc",
+          "type_": "i128"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Returns USDC that could not be invested back to the adapter.",
+      "name": "cancel_transit",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Base the carried loss was measured on (0 when nothing is carried).",
+      "name": "loss_prev_base",
+      "inputs": [],
+      "outputs": [
+        "i128"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "loss_budget_bps",
+      "inputs": [],
+      "outputs": [
+        "u32"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Most the fills may lose against the oracle in a 7-day window, in bps\\nof the position's value, at most `MAX_LOSS_BUDGET_BPS`.",
+      "name": "set_loss_budget",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "loss_budget_bps",
+          "type_": "u32"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Sets or clears Circle's MessageTransmitter, which `receive_redemption`\\ncalls to mint redemption proceeds straight to the adapter.",
+      "name": "set_transmitter",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "transmitter",
+          "type_": {
+            "option": {
+              "value_type": "address"
+            }
+          }
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Removes booked units the Safe does not hold (a fill booked by a\\nstolen operator key, a reconciliation gap): `total_value` falls at\\nonce, shared by every holder, instead of the fills' 1% band and the\\nloss budget taking weeks to undo it. Vault paused only, like every\\nother write-off.",
+      "name": "write_off_units",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "units",
+          "type_": "i128"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Accepts a pending ownership transfer.\\n\\n# Arguments\\n\\n* `e` - Access to the Soroban environment.\\n\\n# Errors\\n\\n* [`crate::role_transfer::RoleTransferError::NoPendingTransfer`] - If\\nthere is no pending transfer to accept.\\n\\n# Events\\n\\n* topics - `[\"ownership_transfer_completed\"]`\\n* data - `[new_owner: Address]`",
+      "name": "accept_ownership",
+      "inputs": [],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Owner, vault paused: turns unbooked USDC back into idle USDC, for\\nproceeds that cannot be booked (no units left, or a written-off\\nrecovery). Value moves up by `usdc` at once, hence the pause. Without\\nit, unbooked USDC is outside the books and `remove_adapter` would\\nstrand it.",
+      "name": "release_unbooked",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "usdc",
+          "type_": "i128"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Pays `usdc` from the operator into the adapter and removes the `units`\\nit redeemed, atomically.",
+      "name": "settle_redemption",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "units",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "usdc",
+          "type_": "i128"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Recognises a loss on USDC sent to the operator that will not come\\nback (failed bridge, lost order): removes it from `total_value` so the\\nloss is shared by every holder now instead of the last ones out.",
+      "name": "write_off_transit",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Completes the CCTP transfer of redemption proceeds and removes the\\n`units` they paid for, atomically. The burn on Ethereum names the\\nadapter (its 32-byte contract id) as both `mintRecipient` and\\n`destinationCaller`: the USDC can only be minted by this call, never\\nrelayed by a third party, so it is never on the adapter while the units\\nit replaces are still booked, and never on an operator account.\\n\\nWhat is booked is the adapter's balance change across the mint (net of\\nany CCTP fee, already in 7 decimals), not a reported amount, and it must\\nbe within `max_slippage_bps` of the oracle value of `units`.",
+      "name": "receive_redemption",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "units",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "message",
+          "type_": "bytes"
+        },
+        {
+          "doc": "",
+          "name": "attestation",
+          "type_": "bytes"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Disabled: every contract needs its owner (pause, configuration,\\nwrite-offs); renouncing would freeze it.",
+      "name": "renounce_ownership",
+      "inputs": [],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Initiates a 2-step ownership transfer to a new address.\\n\\nRequires authorization from the current owner. The new owner must later\\ncall `accept_ownership()` to complete the transfer.\\n\\n# Arguments\\n\\n* `e` - Access to the Soroban environment.\\n* `new_owner` - The proposed new owner.\\n* `live_until_ledger` - Ledger number until which the new owner can\\naccept. A value of `0` cancels any pending transfer.\\n\\n# Errors\\n\\n* [`OwnableError::OwnerNotSet`] - If the owner is not set.\\n* [`crate::role_transfer::RoleTransferError::NoPendingTransfer`] - If\\ntrying to cancel a transfer that doesn't exist.\\n* [`crate::role_transfer::RoleTransferError::InvalidLiveUntilLedger`] -\\nIf the specified ledger is in the past.\\n* [`crate::role_transfer::RoleTransferError::InvalidPendingAccount`] -\\nIf the specified pending account is not the same as the provided `new`\\naddress.\\n\\n# Notes\\n\\n* Authorization for the current owner is required.",
+      "name": "transfer_ownership",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "new_owner",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "live_until_ledger",
+          "type_": "u32"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Books `units` received for `usdc` of the in-transit amount, for the\\nfund order `order` (its hash on Ethereum). An order is booked once:\\na retried booking after a crash cannot add units with nothing behind\\nthem (`OrderBooked`).",
+      "name": "confirm_subscription",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "usdc",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "units",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "order",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "udt_union_v0": {
+      "doc": "Which side of the vault a valuation is for: deposits are valued high\\n(`Entry`), exits low (`Exit`), so a wrong price cannot move value from the\\nholders who stay to those who come or go.",
+      "lib": "",
+      "name": "Side",
+      "cases": [
+        {
+          "void_v0": {
+            "doc": "",
+            "name": "Exit"
+          }
+        },
+        {
+          "void_v0": {
+            "doc": "",
+            "name": "Entry"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "udt_union_v0": {
+      "doc": "SEP-40 asset identifier.",
+      "lib": "",
+      "name": "Asset",
+      "cases": [
+        {
+          "tuple_v0": {
+            "doc": "",
+            "name": "Stellar",
+            "type_": [
+              "address"
+            ]
+          }
+        },
+        {
+          "tuple_v0": {
+            "doc": "",
+            "name": "Other",
+            "type_": [
+              "symbol"
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "udt_error_enum_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "RoleTransferError",
+      "cases": [
+        {
+          "doc": "",
+          "name": "NoPendingTransfer",
+          "value": 2200
+        },
+        {
+          "doc": "",
+          "name": "InvalidLiveUntilLedger",
+          "value": 2201
+        },
+        {
+          "doc": "",
+          "name": "InvalidPendingAccount",
+          "value": 2202
+        },
+        {
+          "doc": "",
+          "name": "TransferExpired",
+          "value": 2203
+        }
+      ]
+    }
+  },
+  {
+    "udt_error_enum_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "OwnableError",
+      "cases": [
+        {
+          "doc": "",
+          "name": "OwnerNotSet",
+          "value": 2100
+        },
+        {
+          "doc": "",
+          "name": "TransferInProgress",
+          "value": 2101
+        },
+        {
+          "doc": "",
+          "name": "OwnerAlreadySet",
+          "value": 2102
+        }
+      ]
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "Event emitted when an ownership transfer is initiated.",
+      "lib": "",
+      "name": "OwnershipTransfer",
+      "prefix_topics": [
+        "ownership_transfer"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "old_owner",
+          "type_": "address",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "new_owner",
+          "type_": "address",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "live_until_ledger",
+          "type_": "u32",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "Event emitted when an ownership transfer is completed.",
+      "lib": "",
+      "name": "OwnershipTransferCompleted",
+      "prefix_topics": [
+        "ownership_transfer_completed"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "new_owner",
+          "type_": "address",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  }
+]
