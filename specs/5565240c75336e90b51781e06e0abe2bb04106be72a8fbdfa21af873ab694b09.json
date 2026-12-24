@@ -1,0 +1,934 @@
+[
+  {
+    "function_v0": {
+      "doc": "Pays an open invoice from a connected Stellar wallet.",
+      "name": "pay",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "from",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "id",
+          "type_": "u64"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "config",
+      "inputs": [],
+      "outputs": [
+        {
+          "udt": {
+            "name": "Config"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "totals",
+      "inputs": [],
+      "outputs": [
+        {
+          "udt": {
+            "name": "Totals"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "invoice",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "id",
+          "type_": "u64"
+        }
+      ],
+      "outputs": [
+        {
+          "udt": {
+            "name": "Invoice"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "The id the next invoice will get.",
+      "name": "next_id",
+      "inputs": [],
+      "outputs": [
+        "u64"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "operator",
+      "inputs": [],
+      "outputs": [
+        {
+          "option": {
+            "value_type": "address"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Moves settled money out. Only `available` can leave this way: surplus\\nstays for refunds and unassigned money stays until it is matched.",
+      "name": "withdraw",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "to",
+          "type_": "muxed_address"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Credits `amount` from the unassigned pool to invoice `id`.\\n\\nUsed for transfers to the invoice's W address (the relayer reads\\n`to_muxed_id` from the transfer event) and for manually matching a\\ntransfer that arrived without an id. `reference` identifies the external\\npayment (e.g. sha256 of tx hash and event index); each reference can be\\nattributed once.",
+      "name": "attribute",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "by",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "id",
+          "type_": "u64"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "reference",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Hands ownership to a new address (e.g. a passkey smart account). Both\\nthe current and the new owner must sign.",
+      "name": "set_owner",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "new_owner",
+          "type_": "address"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Money in the contract that belongs to no invoice yet.",
+      "name": "unassigned",
+      "inputs": [],
+      "outputs": [
+        "i128"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Returns an invoice's surplus to the chain it came from, over CCTP, to\\nthe refund route the payer put in the hook. Burns the largest amount\\nCCTP can carry (a multiple of 10 units); any 7th-decimal dust stays as\\nsurplus. Returns the amount burned.",
+      "name": "refund_cctp",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "by",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "id",
+          "type_": "u64"
+        },
+        {
+          "doc": "",
+          "name": "max_fee",
+          "type_": "i128"
+        }
+      ],
+      "outputs": [
+        "i128"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Receives a Circle CCTP message addressed to this contract and credits\\nthe invoice named in its hook. Anyone may call it.\\n\\nThe mint is always accepted: if the hook is missing or names an unknown\\nor void invoice, the money stays in the unassigned pool instead of the\\nmessage being rejected (a rejected message would strand the funds).\\nReturns the credited invoice id, if any.",
+      "name": "settle_cctp",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "message",
+          "type_": "bytes"
+        },
+        {
+          "doc": "",
+          "name": "attestation",
+          "type_": "bytes"
+        }
+      ],
+      "outputs": [
+        {
+          "option": {
+            "value_type": "u64"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Sets or clears the operator: a delegated signer (e.g. the relayer or a\\nclerk) that may attribute payments and issue refunds, but cannot create\\ninvoices or withdraw.",
+      "name": "set_operator",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "operator",
+          "type_": {
+            "option": {
+              "value_type": "address"
+            }
+          }
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Cancels an invoice that has received nothing.",
+      "name": "void_invoice",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "id",
+          "type_": "u64"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Deploys a receivables contract for one business.\\n\\n`token` is the USDC Stellar Asset Contract; `transmitter` and\\n`token_messenger` are Circle's CCTP contracts on this network;\\n`local_domain` is Stellar's CCTP domain (27).",
+      "name": "__constructor",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "owner",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "token",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "transmitter",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "token_messenger",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "local_domain",
+          "type_": "u32"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Whether an external payment reference was already attributed.",
+      "name": "is_attributed",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "reference",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        }
+      ],
+      "outputs": [
+        "bool"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Issues an invoice. Its W address is this contract muxed with the returned id.",
+      "name": "create_invoice",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "due",
+          "type_": "u64"
+        },
+        {
+          "doc": "",
+          "name": "reference",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        }
+      ],
+      "outputs": [
+        "u64"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Returns up to the invoice's surplus to a Stellar address (G, M, C or W).",
+      "name": "refund_stellar",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "by",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "id",
+          "type_": "u64"
+        },
+        {
+          "doc": "",
+          "name": "to",
+          "type_": "muxed_address"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "udt_error_enum_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "Error",
+      "cases": [
+        {
+          "doc": "",
+          "name": "InvoiceNotFound",
+          "value": 1
+        },
+        {
+          "doc": "",
+          "name": "InvalidAmount",
+          "value": 2
+        },
+        {
+          "doc": "",
+          "name": "InvoiceNotPayable",
+          "value": 3
+        },
+        {
+          "doc": "",
+          "name": "AlreadyAttributed",
+          "value": 4
+        },
+        {
+          "doc": "",
+          "name": "ExceedsUnassigned",
+          "value": 5
+        },
+        {
+          "doc": "",
+          "name": "ExceedsAvailable",
+          "value": 6
+        },
+        {
+          "doc": "",
+          "name": "InvoiceHasPayments",
+          "value": 7
+        },
+        {
+          "doc": "",
+          "name": "NoSurplus",
+          "value": 8
+        },
+        {
+          "doc": "",
+          "name": "NoRefundRoute",
+          "value": 9
+        },
+        {
+          "doc": "",
+          "name": "WrongDestinationDomain",
+          "value": 10
+        },
+        {
+          "doc": "",
+          "name": "WrongDestinationCaller",
+          "value": 11
+        },
+        {
+          "doc": "",
+          "name": "WrongMintRecipient",
+          "value": 12
+        },
+        {
+          "doc": "",
+          "name": "MalformedMessage",
+          "value": 13
+        },
+        {
+          "doc": "",
+          "name": "NothingMinted",
+          "value": 14
+        },
+        {
+          "doc": "",
+          "name": "NotAuthorized",
+          "value": 15
+        },
+        {
+          "doc": "",
+          "name": "MessageRejected",
+          "value": 16
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "Config",
+      "fields": [
+        {
+          "doc": "CCTP domain of this network (27 for Stellar).",
+          "name": "local_domain",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "owner",
+          "type_": "address"
+        },
+        {
+          "doc": "The USDC token contract (Stellar Asset Contract).",
+          "name": "token",
+          "type_": "address"
+        },
+        {
+          "doc": "Circle CCTP TokenMessengerMinter on this network.",
+          "name": "token_messenger",
+          "type_": "address"
+        },
+        {
+          "doc": "Circle CCTP MessageTransmitter on this network.",
+          "name": "transmitter",
+          "type_": "address"
+        }
+      ]
+    }
+  },
+  {
+    "udt_union_v0": {
+      "doc": "Where a payment came from.",
+      "lib": "",
+      "name": "Source",
+      "cases": [
+        {
+          "void_v0": {
+            "doc": "`pay`, called by a Stellar wallet.",
+            "name": "Direct"
+          }
+        },
+        {
+          "void_v0": {
+            "doc": "`settle_cctp`, a Circle CCTP message from another chain.",
+            "name": "Cctp"
+          }
+        },
+        {
+          "void_v0": {
+            "doc": "`attribute`, a transfer to the invoice's W address or a manual match.",
+            "name": "Attributed"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "udt_union_v0": {
+      "doc": "Lifecycle of an invoice.",
+      "lib": "",
+      "name": "Status",
+      "cases": [
+        {
+          "void_v0": {
+            "doc": "Issued, nothing received yet.",
+            "name": "Open"
+          }
+        },
+        {
+          "void_v0": {
+            "doc": "Some money received, less than the amount due.",
+            "name": "Partial"
+          }
+        },
+        {
+          "void_v0": {
+            "doc": "Exactly the amount due received (or surplus already returned).",
+            "name": "Paid"
+          }
+        },
+        {
+          "void_v0": {
+            "doc": "More than the amount due received; the surplus is held for refund.",
+            "name": "Overpaid"
+          }
+        },
+        {
+          "void_v0": {
+            "doc": "Cancelled before any payment.",
+            "name": "Void"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "Totals",
+      "fields": [
+        {
+          "doc": "Money applied to invoices and not yet withdrawn by the owner.",
+          "name": "available",
+          "type_": "i128"
+        },
+        {
+          "doc": "Sum of all invoice surpluses awaiting refund.",
+          "name": "held",
+          "type_": "i128"
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "Invoice",
+      "fields": [
+        {
+          "doc": "Amount due, in token units (7 decimals for USDC).",
+          "name": "amount",
+          "type_": "i128"
+        },
+        {
+          "doc": "Part of `received` applied to `amount` (never above `amount`).",
+          "name": "applied",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "created_at",
+          "type_": "u64"
+        },
+        {
+          "doc": "Unix seconds; informational.",
+          "name": "due",
+          "type_": "u64"
+        },
+        {
+          "doc": "Whether a CCTP refund route was learned from a cross-chain payment.",
+          "name": "has_refund_route",
+          "type_": "bool"
+        },
+        {
+          "doc": "Total received for this invoice.",
+          "name": "received",
+          "type_": "i128"
+        },
+        {
+          "doc": "Hash of the off-chain invoice document or number. No personal data on-chain.",
+          "name": "reference",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        },
+        {
+          "doc": "CCTP domain to refund an overpayment to (valid if `has_refund_route`).",
+          "name": "refund_domain",
+          "type_": "u32"
+        },
+        {
+          "doc": "Recipient on `refund_domain`, as CCTP bytes32 (valid if `has_refund_route`).",
+          "name": "refund_to",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        },
+        {
+          "doc": "Surplus already returned to the payer.",
+          "name": "refunded",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "status",
+          "type_": {
+            "udt": {
+              "name": "Status"
+            }
+          }
+        },
+        {
+          "doc": "Part of `received` above `amount`, held for refund.",
+          "name": "surplus",
+          "type_": "i128"
+        }
+      ]
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "Withdrawn",
+      "prefix_topics": [
+        "withdrawn"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "to",
+          "type_": "address",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "CctpSettled",
+      "prefix_topics": [
+        "cctp_settled"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "nonce",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          },
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "source_domain",
+          "type_": "u32",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "message_sender",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          },
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "minted",
+          "type_": "i128",
+          "location": "data"
+        },
+        {
+          "doc": "`Some(id)` if credited to an invoice, `None` if left unassigned.",
+          "name": "invoice",
+          "type_": {
+            "option": {
+              "value_type": "u64"
+            }
+          },
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "OperatorSet",
+      "prefix_topics": [
+        "operator_set"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "operator",
+          "type_": {
+            "option": {
+              "value_type": "address"
+            }
+          },
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "InvoiceVoided",
+      "prefix_topics": [
+        "invoice_voided"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "id",
+          "type_": "u64",
+          "location": "topic_list"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "InvoiceCreated",
+      "prefix_topics": [
+        "invoice_created"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "id",
+          "type_": "u64",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "due",
+          "type_": "u64",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "reference",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          },
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "PaymentCredited",
+      "prefix_topics": [
+        "payment_credited"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "id",
+          "type_": "u64",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "source",
+          "type_": {
+            "udt": {
+              "name": "Source"
+            }
+          },
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "applied",
+          "type_": "i128",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "surplus",
+          "type_": "i128",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "status",
+          "type_": {
+            "udt": {
+              "name": "Status"
+            }
+          },
+          "location": "data"
+        },
+        {
+          "doc": "Source-specific reference: Stellar payer payload for `Direct`, CCTP nonce\\nfor `Cctp`, external tx reference for `Attributed`.",
+          "name": "reference",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          },
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "SurplusRefunded",
+      "prefix_topics": [
+        "surplus_refunded"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "id",
+          "type_": "u64",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128",
+          "location": "data"
+        },
+        {
+          "doc": "CCTP destination domain, or `None` for a refund on Stellar.",
+          "name": "domain",
+          "type_": {
+            "option": {
+              "value_type": "u32"
+            }
+          },
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "recipient",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          },
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  }
+]
