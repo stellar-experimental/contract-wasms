@@ -1,0 +1,712 @@
+[
+  {
+    "udt_struct_v0": {
+      "doc": "Venue execution kind inside `SwapLeg`.\\n- `0`: Aquarius constant-product or concentrated-liquidity pool\\n`swap(user, in_idx, out_idx, in_amount: u128, out_min: u128) -> u128`\\n- `1`: SushiSwap V3 pool direct\\n`get_oracle_hints() -> OracleHints`, `swap(sender, recipient, zero_for_one, amount_in: i128, sqrt_limit: U256, hints)`",
+      "lib": "",
+      "name": "SwapLeg",
+      "fields": [
+        {
+          "doc": "",
+          "name": "amount_in",
+          "type_": "u128"
+        },
+        {
+          "doc": "`0` = Aquarius (`CLMM` / `CPAMM`), `1` = `SUSHI_V3` direct pool.",
+          "name": "kind",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "min_out",
+          "type_": "u128"
+        },
+        {
+          "doc": "",
+          "name": "pool",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "token_in",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "token_out",
+          "type_": "address"
+        },
+        {
+          "doc": "`true` => `token0 -> token1` (`SellXlm`: XLM -> USDC); `false` => `token1 -> token0` (`BuyXlm`: USDC -> XLM).",
+          "name": "zero_for_one",
+          "type_": "bool"
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "C82 #4b v2: Compressed waterfall leg carrying optional tight `sqrt_price_limit_x96` for\\n`SUSHI_V3` (`kind == 1`), eliminating both `2x tok_out.balance()` AND `quote_exact_input()`\\ndouble tick traversal in `wf_swap_v2`.",
+      "lib": "",
+      "name": "SwapLegV2",
+      "fields": [
+        {
+          "doc": "",
+          "name": "amount_in",
+          "type_": "u128"
+        },
+        {
+          "doc": "`0` = Aquarius (`CLMM` / `CPAMM`), `1` = `SUSHI_V3` direct pool.",
+          "name": "kind",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "min_out",
+          "type_": "u128"
+        },
+        {
+          "doc": "",
+          "name": "pool",
+          "type_": "address"
+        },
+        {
+          "doc": "Tight `sqrt_price_limit_x96` for `SUSHI_V3` (`kind == 1`); ignored for Aquarius (`kind == 0`).\\nWhen `0`, falls back to `MIN_SQRT_RATIO + 1` / `MAX_SQRT_RATIO - 1`.",
+          "name": "sqrt_limit_x96",
+          "type_": "u256"
+        },
+        {
+          "doc": "",
+          "name": "zero_for_one",
+          "type_": "bool"
+        }
+      ]
+    }
+  },
+  {
+    "udt_union_v0": {
+      "doc": "v3 Unified multi-pool & zero-residual multi-hop batch leg for `batch_sweep_v3`:\\n- `AquaDirect`: direct Aquarius CLMM/CPAMM `swap` wrapped in `try_invoke_contract`.\\n- `SushiDirect`: direct `SUSHI_V3` swap with tight `sqrt_limit_x96` (0 `balance()` calls).\\n- `AquaChainedTry`: sub-frame-isolated N-hop chained swap via external Aquarius Router\\n(`swap_chained`), wrapped in `try_invoke_contract` so any hop slippage rolls back ALL hops\\natomically with **0 residual intermediate altcoin** (`sUSD`/`AQUA`/`EURC`) while other legs fill.\\n- `DirectTwoHopFok`: ultra-lean zero-third-party direct strict-FOK 2-hop (`pool1 -> pool2`)\\ntransiting through router `self_addr` (no user trustline required for `token_mid`!),\\nenforcing mathematically `0` residual `token_mid` and `final_out >= min_out`.",
+      "lib": "",
+      "name": "BatchLegV3",
+      "cases": [
+        {
+          "tuple_v0": {
+            "doc": "`(pool, zero_for_one, amount_in, min_out)`",
+            "name": "AquaDirect",
+            "type_": [
+              "address",
+              "bool",
+              "u128",
+              "u128"
+            ]
+          }
+        },
+        {
+          "tuple_v0": {
+            "doc": "`(pool, zero_for_one, amount_in, min_out, sqrt_limit_x96)`",
+            "name": "SushiDirect",
+            "type_": [
+              "address",
+              "bool",
+              "u128",
+              "u128",
+              "u256"
+            ]
+          }
+        },
+        {
+          "tuple_v0": {
+            "doc": "`(aqua_router, swaps_chain, token_in, amount_in, min_out)`",
+            "name": "AquaChainedTry",
+            "type_": [
+              "address",
+              {
+                "vec": {
+                  "element_type": {
+                    "udt": {
+                      "name": "AquaChainHop"
+                    }
+                  }
+                }
+              },
+              "address",
+              "u128",
+              "u128"
+            ]
+          }
+        },
+        {
+          "tuple_v0": {
+            "doc": "`(token_in, token_mid, token_out, pool1, zfo1, pool2, zfo2, amount_in, min_out)`",
+            "name": "DirectTwoHopFok",
+            "type_": [
+              "address",
+              "address",
+              "address",
+              "address",
+              "bool",
+              "address",
+              "bool",
+              "u128",
+              "u128"
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "udt_error_enum_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "RouterError",
+      "cases": [
+        {
+          "doc": "",
+          "name": "AlreadyInitialized",
+          "value": 1
+        },
+        {
+          "doc": "",
+          "name": "Unauthorized",
+          "value": 2
+        },
+        {
+          "doc": "",
+          "name": "EmptyLegs",
+          "value": 3
+        },
+        {
+          "doc": "",
+          "name": "InvalidAmount",
+          "value": 4
+        },
+        {
+          "doc": "",
+          "name": "SlippageExceeded",
+          "value": 5
+        },
+        {
+          "doc": "",
+          "name": "AllLegsFailed",
+          "value": 6
+        },
+        {
+          "doc": "",
+          "name": "InsufficientProfit",
+          "value": 7
+        },
+        {
+          "doc": "",
+          "name": "InvalidKind",
+          "value": 8
+        },
+        {
+          "doc": "",
+          "name": "ResidualIntermediate",
+          "value": 9
+        },
+        {
+          "doc": "",
+          "name": "EmptyChain",
+          "value": 10
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "Single hop descriptor matching Aquarius mainnet router (`CBQDHNBF...::swap_chained`) ABI:\\n`(tokens: Vec<Address>, pool_index: BytesN<32>, token_out: Address)`.",
+      "lib": "",
+      "name": "AquaChainHop",
+      "fields": [
+        {
+          "doc": "",
+          "name": "pool_index",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "token_out",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "tokens",
+          "type_": {
+            "vec": {
+              "element_type": "address"
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "Returned bitmask + aggregate output summary for `wf_swap`.",
+      "lib": "",
+      "name": "WaterfallResult",
+      "fields": [
+        {
+          "doc": "Number of legs filled (`>= 1`).",
+          "name": "filled_count",
+          "type_": "u32"
+        },
+        {
+          "doc": "Bit `i` set if `legs[i]` succeeded.",
+          "name": "filled_mask",
+          "type_": "u32"
+        },
+        {
+          "doc": "Sum of exact net `token_out` amounts received across filled legs.",
+          "name": "total_out",
+          "type_": "u128"
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "One-time immutable owner lock (called immediately on deployment by `master`).",
+      "name": "init",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "owner",
+          "type_": "address"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "void",
+            "error_type": {
+              "udt": {
+                "name": "RouterError"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "owner",
+      "inputs": [],
+      "outputs": [
+        {
+          "option": {
+            "value_type": "address"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Zero-inventory-risk atomic 2-leg DEX-DEX cyclic arbitrage (`token_a -> token_b -> token_a`).\\nEnforces `post_bal(token_a) >= pre_bal(token_a) + min_profit` strictly on-chain; reverts\\natomically otherwise. Leg 2 automatically consumes the EXACT output received from Leg 1.",
+      "name": "cyc_arb",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "user",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "token_a",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "token_b",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "kind1",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "pool1",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "zfo1",
+          "type_": "bool"
+        },
+        {
+          "doc": "",
+          "name": "kind2",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "pool2",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "zfo2",
+          "type_": "bool"
+        },
+        {
+          "doc": "",
+          "name": "amount_in",
+          "type_": "u128"
+        },
+        {
+          "doc": "",
+          "name": "min_profit",
+          "type_": "u128"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "u128",
+            "error_type": {
+              "udt": {
+                "name": "RouterError"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "version",
+      "inputs": [],
+      "outputs": [
+        "u32"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Atomic multi-venue waterfall / sweep executor.\\n- `sweep_all == false`: tries `legs[0]`, on slippage trap rolls back ONLY that leg and\\nfalls through to `legs[1]`, `legs[2]`, stopping after the first succeeding leg.\\n- `sweep_all == true`: executes EVERY leg whose strict `min_out` still holds.\\n- Reverts the entire transaction (`AllLegsFailed`) if zero legs succeed.",
+      "name": "wf_swap",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "user",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "legs",
+          "type_": {
+            "vec": {
+              "element_type": {
+                "udt": {
+                  "name": "SwapLeg"
+                }
+              }
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "sweep_all",
+          "type_": "bool"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": {
+              "udt": {
+                "name": "WaterfallResult"
+              }
+            },
+            "error_type": {
+              "udt": {
+                "name": "RouterError"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "ABI-compatible direct `SUSHI_V3_POOL::swap` with v2 compression (0 `tok_out.balance()` invokes;\\nenforces strict FOK `min_out` directly from `SwapResult` returned by `SUSHI_V3_POOL::swap`).",
+      "name": "sushi_swap",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "user",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "pool",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "token_out",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "zero_for_one",
+          "type_": "bool"
+        },
+        {
+          "doc": "",
+          "name": "amount_in",
+          "type_": "u128"
+        },
+        {
+          "doc": "",
+          "name": "min_out",
+          "type_": "u128"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "u128",
+            "error_type": {
+              "udt": {
+                "name": "RouterError"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "v2 Compressed atomic multi-venue waterfall (`SUSHI_V3` + `AQUA_CLMM`/`AQUA_CPAMM`).\\nEliminates `quote_exact_input()` double tick traversal AND `2x tok_out.balance()` calls\\non `SUSHI_V3` legs using tight `sqrt_price_limit_x96` + direct `SwapResult` parsing!",
+      "name": "wf_swap_v2",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "user",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "legs",
+          "type_": {
+            "vec": {
+              "element_type": {
+                "udt": {
+                  "name": "SwapLegV2"
+                }
+              }
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "sweep_all",
+          "type_": "bool"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": {
+              "udt": {
+                "name": "WaterfallResult"
+              }
+            },
+            "error_type": {
+              "udt": {
+                "name": "RouterError"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "v2 Lean `SUSHI_V3_POOL::swap` without unused `token_out` argument and with optional tight\\n`sqrt_limit_x96` (0 = default min/max).",
+      "name": "sushi_swap_v2",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "user",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "pool",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "zero_for_one",
+          "type_": "bool"
+        },
+        {
+          "doc": "",
+          "name": "amount_in",
+          "type_": "u128"
+        },
+        {
+          "doc": "",
+          "name": "min_out",
+          "type_": "u128"
+        },
+        {
+          "doc": "",
+          "name": "sqrt_limit_x96",
+          "type_": "u256"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "u128",
+            "error_type": {
+              "udt": {
+                "name": "RouterError"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "v3 Unified multi-pool & zero-residual multi-hop atomic batch executor.\\nExecutes direct Aquarius (`CLMM`/`CPAMM`), direct `SUSHI_V3` (tight `sqrt_limit_x96`),\\nsub-frame-isolated N-hop Aquarius Router `swap_chained` (`AquaChainedTry`), and\\nzero-third-party direct strict-FOK 2-hop (`DirectTwoHopFok`) in a SINGLE Soroban tx.\\n- `sweep_all == true`: sweeps EVERY profitable leg whose strict `min_out` holds (2-3x surge\\nfee leverage like `GAOYFQYM`'s 6-route atomic sweep!).\\n- `sweep_all == false`: stops after first succeeding leg (fallback waterfall).\\n- Enforces `filled_count >= 1` AND `total_out >= min_total_out`, reverting atomically otherwise.",
+      "name": "batch_sweep_v3",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "user",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "legs",
+          "type_": {
+            "vec": {
+              "element_type": {
+                "udt": {
+                  "name": "BatchLegV3"
+                }
+              }
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "sweep_all",
+          "type_": "bool"
+        },
+        {
+          "doc": "",
+          "name": "min_total_out",
+          "type_": "u128"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": {
+              "udt": {
+                "name": "WaterfallResult"
+              }
+            },
+            "error_type": {
+              "udt": {
+                "name": "RouterError"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "v3 Standalone zero-third-party direct strict-FOK 2-hop (`pool1 -> pool2`) with `0` residual\\nintermediate token and zero user trustline requirement for `token_mid`.",
+      "name": "direct_two_hop_v3",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "user",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "token_in",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "token_mid",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "token_out",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "pool1",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "zfo1",
+          "type_": "bool"
+        },
+        {
+          "doc": "",
+          "name": "pool2",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "zfo2",
+          "type_": "bool"
+        },
+        {
+          "doc": "",
+          "name": "amount_in",
+          "type_": "u128"
+        },
+        {
+          "doc": "",
+          "name": "min_out",
+          "type_": "u128"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "u128",
+            "error_type": {
+              "udt": {
+                "name": "RouterError"
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+]
