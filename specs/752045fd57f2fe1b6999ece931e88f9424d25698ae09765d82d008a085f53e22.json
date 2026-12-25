@@ -1,0 +1,324 @@
+[
+  {
+    "udt_struct_v0": {
+      "doc": "Everything a treasury needs to be useful on the first ledger it exists in.",
+      "lib": "",
+      "name": "Setup",
+      "fields": [
+        {
+          "doc": "A second approver: empty = none, one entry = that address.\\n(A `Vec` rather than an `Option`, like every optional part of this struct.)",
+          "name": "approver",
+          "type_": {
+            "vec": {
+              "element_type": "address"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "ask_above",
+          "type_": "i128"
+        },
+        {
+          "doc": "Hold a payment above `ask_above` for the owner's approval\\xe2\\x80\\xa6",
+          "name": "ask_enabled",
+          "type_": "bool"
+        },
+        {
+          "doc": "\\xe2\\x80\\xa6and/or a payment to an address the owner has not approved.",
+          "name": "ask_new_payee",
+          "type_": "bool"
+        },
+        {
+          "doc": "A budget for each agent key that starts with the treasury (may be empty; the treasury\\nbounds how many it keeps).",
+          "name": "budgets",
+          "type_": {
+            "vec": {
+              "element_type": {
+                "udt": {
+                  "name": "AgentBudget"
+                }
+              }
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "daily_limit",
+          "type_": "i128"
+        },
+        {
+          "doc": "Amount of `token` deposited from the owner into the treasury (0 = unfunded). Refused\\nas a whole if it exceeds the token's deposit cap.",
+          "name": "fund",
+          "type_": "i128"
+        },
+        {
+          "doc": "Most the agents may move per UTC calendar month (0 = no monthly limit).",
+          "name": "monthly_limit",
+          "type_": "i128"
+        },
+        {
+          "doc": "Owner of the funds: becomes the treasury's admin, the one key that spends without a\\nbudget.",
+          "name": "owner",
+          "type_": "address"
+        },
+        {
+          "doc": "Monthly caps on individual payees (may be empty). A cap does not approve its payee.",
+          "name": "payee_caps",
+          "type_": {
+            "vec": {
+              "element_type": {
+                "udt": {
+                  "name": "PayeeCap"
+                }
+              }
+            }
+          }
+        },
+        {
+          "doc": "Payees approved from the start (may be empty).",
+          "name": "payees",
+          "type_": {
+            "vec": {
+              "element_type": "address"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "per_task_limit",
+          "type_": "i128"
+        },
+        {
+          "doc": "Record the treasury under the owner in the registry (cross-device recovery).",
+          "name": "register",
+          "type_": "bool"
+        },
+        {
+          "doc": "Caller-chosen; the treasury address is derived from the factory, the owner and this.",
+          "name": "salt",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        },
+        {
+          "doc": "SEP-41 / SAC token the treasury holds and spends.",
+          "name": "token",
+          "type_": "address"
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "A monthly ceiling on what one payee may receive.",
+      "lib": "",
+      "name": "PayeeCap",
+      "fields": [
+        {
+          "doc": "",
+          "name": "cap",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "payee",
+          "type_": "address"
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "A token the factory accepts and the deposit cap its treasuries are born with\\n(0 = uncapped), in the token's own units.",
+      "lib": "",
+      "name": "TokenCap",
+      "fields": [
+        {
+          "doc": "",
+          "name": "cap",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "token",
+          "type_": "address"
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "A time-bound, spend-capped credential for one agent key, optionally narrowed to payees.",
+      "lib": "",
+      "name": "AgentBudget",
+      "fields": [
+        {
+          "doc": "",
+          "name": "agent",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "limit",
+          "type_": "i128"
+        },
+        {
+          "doc": "Empty = any payee the treasury accepts.",
+          "name": "payees",
+          "type_": {
+            "vec": {
+              "element_type": "address"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "valid_until",
+          "type_": "u64"
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Deploy a treasury and set it up \\xe2\\x80\\x94 one owner signature for the whole thing.\\n\\nAny refusal (an incoherent policy in the constructor, an invalid budget, an unfunded\\nowner, a fund above the cap) aborts the entire transaction: no half-configured\\ntreasury can exist.",
+      "name": "create",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "s",
+          "type_": {
+            "udt": {
+              "name": "Setup"
+            }
+          }
+        }
+      ],
+      "outputs": [
+        "address"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "The tokens a treasury from this factory may hold.",
+      "name": "tokens",
+      "inputs": [],
+      "outputs": [
+        {
+          "vec": {
+            "element_type": "address"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "registry",
+      "inputs": [],
+      "outputs": [
+        "address"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "The deposit cap a treasury of `token` is born with (0 = uncapped), or `None` for a\\ntoken this factory does not accept.",
+      "name": "deposit_cap",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "token",
+          "type_": "address"
+        }
+      ],
+      "outputs": [
+        {
+          "option": {
+            "value_type": "i128"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Pins the treasury code, the registry and the accepted tokens with their deposit caps.\\nImmutable after deploy (no setters): a factory that could be re-pointed would be a way\\nto hand users different code, and one whose caps could be raised would make the beta\\nbound a promise only.",
+      "name": "__constructor",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "treasury_wasm",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "registry",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "caps",
+          "type_": {
+            "vec": {
+              "element_type": {
+                "udt": {
+                  "name": "TokenCap"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "treasury_wasm",
+      "inputs": [],
+      "outputs": [
+        {
+          "bytes_n": {
+            "n": 32
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Where `owner`'s treasury for `salt` is, or will be: the address `create` deploys to.\\nIt depends on the owner, so nobody else's `create` can land on it.",
+      "name": "treasury_address",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "owner",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "salt",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        }
+      ],
+      "outputs": [
+        "address"
+      ]
+    }
+  }
+]

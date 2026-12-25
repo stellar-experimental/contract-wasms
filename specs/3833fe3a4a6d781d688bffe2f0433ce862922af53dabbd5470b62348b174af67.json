@@ -1,0 +1,1495 @@
+[
+  {
+    "udt_struct_v0": {
+      "doc": "A payment that passed every limit and is waiting for a yes or a no. Nothing is reserved\\nfor it and no limit is charged until it is released.",
+      "lib": "",
+      "name": "Hold",
+      "fields": [
+        {
+          "doc": "",
+          "name": "agent",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "created",
+          "type_": "u64"
+        },
+        {
+          "doc": "After this (UNIX seconds) it can only be declined.",
+          "name": "expires",
+          "type_": "u64"
+        },
+        {
+          "doc": "`to` was not an approved payee when the payment was asked for.",
+          "name": "new_payee",
+          "type_": "bool"
+        },
+        {
+          "doc": "",
+          "name": "task_id",
+          "type_": "u64"
+        },
+        {
+          "doc": "",
+          "name": "to",
+          "type_": "address"
+        }
+      ]
+    }
+  },
+  {
+    "udt_error_enum_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "Error",
+      "cases": [
+        {
+          "doc": "",
+          "name": "InvalidAmount",
+          "value": 1
+        },
+        {
+          "doc": "",
+          "name": "PayeeNotWhitelisted",
+          "value": 2
+        },
+        {
+          "doc": "",
+          "name": "ExceedsTaskLimit",
+          "value": 3
+        },
+        {
+          "doc": "",
+          "name": "ExceedsDailyLimit",
+          "value": 4
+        },
+        {
+          "doc": "",
+          "name": "BelowReputationThreshold",
+          "value": 5
+        },
+        {
+          "doc": "",
+          "name": "InsufficientFreeBalance",
+          "value": 6
+        },
+        {
+          "doc": "",
+          "name": "EscrowNotFound",
+          "value": 7
+        },
+        {
+          "doc": "",
+          "name": "DeadlineNotReached",
+          "value": 8
+        },
+        {
+          "doc": "",
+          "name": "Paused",
+          "value": 9
+        },
+        {
+          "doc": "The agent's own budget would be exceeded (v4: the Leash's cap).",
+          "name": "ExceedsSessionLimit",
+          "value": 10
+        },
+        {
+          "doc": "",
+          "name": "InvalidLimits",
+          "value": 11
+        },
+        {
+          "doc": "",
+          "name": "InvalidDeadline",
+          "value": 12
+        },
+        {
+          "doc": "",
+          "name": "ExceedsPayeeCap",
+          "value": 14
+        },
+        {
+          "doc": "",
+          "name": "ExceedsMonthlyLimit",
+          "value": 15
+        },
+        {
+          "doc": "",
+          "name": "ExceedsDepositCap",
+          "value": 16
+        },
+        {
+          "doc": "The agent's budget names its payees, and this is not one of them.",
+          "name": "PayeeOutsideTaskBudget",
+          "value": 17
+        },
+        {
+          "doc": "",
+          "name": "HoldNotFound",
+          "value": 18
+        },
+        {
+          "doc": "Too many payments are waiting for the owner (in all, or from this agent).",
+          "name": "TooManyHolds",
+          "value": 19
+        },
+        {
+          "doc": "The caller may not do this: not the owner, or an approver reaching past its role.",
+          "name": "NotAuthorized",
+          "value": 20
+        },
+        {
+          "doc": "The caller has no budget on this treasury, or it has run out its time.",
+          "name": "NoActiveBudget",
+          "value": 21
+        },
+        {
+          "doc": "",
+          "name": "TooManyAgents",
+          "value": 22
+        },
+        {
+          "doc": "The held payment waited longer than a held payment may.",
+          "name": "HoldExpired",
+          "value": 23
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "`agent` asks the treasury to pay `amount` to `to` for `task_id`.\\n\\nThe contract enforces the policy and refuses any violation on-chain \\xe2\\x80\\x94 in this order:\\npaused (#9), amount (#1), a live budget for this agent (#21), an accepted payee\\n(#2 / #5), the per-payment cap (#3), the agent's budget (#10) and its payee list\\n(#17), the rolling 24h limit (#4), the payee's monthly cap (#14), the monthly limit\\n(#15), the free balance (#6).\\n\\nA payment that passes all of that is sent \\xe2\\x80\\x94 unless the owner asked to be asked\\n(`set_approval`): above the threshold, or to an address not yet approved, it is held\\ninstead and `Payment::Held(id)` comes back. A held payment reserves nothing and is\\ncharged to no limit; everything is checked again when it is released.\\n\\nThe owner pays through here too, as `agent`, inside the same limits and with no\\nbudget \\xe2\\x80\\x94 and is never asked to approve their own payment: nothing of the owner's is\\nheld, and a payee the owner has not approved is refused, since approving it (or\\nwithdrawing) is the owner's t",
+      "name": "pay",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "agent",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "task_id",
+          "type_": "u64"
+        },
+        {
+          "doc": "",
+          "name": "to",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": {
+              "udt": {
+                "name": "Payment"
+              }
+            },
+            "error_type": "error"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "One agent's credential: time-bound, spend-capped, and optionally narrowed to named payees.\\nSetting it again for the same agent replaces it and starts `spent` from zero.",
+      "lib": "",
+      "name": "Budget",
+      "fields": [
+        {
+          "doc": "",
+          "name": "limit",
+          "type_": "i128"
+        },
+        {
+          "doc": "The payees this agent may pay. Empty = any payee the treasury accepts.",
+          "name": "payees",
+          "type_": {
+            "vec": {
+              "element_type": "address"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "spent",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "valid_until",
+          "type_": "u64"
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "Config",
+      "fields": [
+        {
+          "doc": "Owner of the funds; the only one who can change the policy.",
+          "name": "admin",
+          "type_": "address"
+        },
+        {
+          "doc": "Always the owner in v5; the field stays so the struct reads as v4's did. v4 let a\\nsecond key spend with no budget of its own (the \"root agent\"); in v5 every key but the\\nowner's spends under a budget the owner gave it and can take away.",
+          "name": "agent",
+          "type_": "address"
+        },
+        {
+          "doc": "Max total spend allowed inside any rolling 24-hour window, across every agent. A\\npayment counts for 24 to 25 hours: never less than the day, sometimes up to an hour\\nmore.",
+          "name": "daily_limit",
+          "type_": "i128"
+        },
+        {
+          "doc": "Max spend allowed in a SINGLE payment (a per-PAYMENT cap, checked per call).\\n`TaskSpent` accumulates spend per `task_id` for attribution only \\xe2\\x80\\x94 it is NOT\\ncapped against this limit, so several sub-cap payments to the same task_id are\\nallowed; the real cumulative bound is the rolling 24h `daily_limit`.",
+          "name": "per_task_limit",
+          "type_": "i128"
+        },
+        {
+          "doc": "SEP-41 / SAC token the treasury holds and spends (e.g. USDC).",
+          "name": "token",
+          "type_": "address"
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "An outcome-bound payment: `amount` is reserved (locked) in the treasury for\\n`payee` against `task_id`, releasable on approval or refundable after `deadline`\\n(UNIX seconds). The funds never leave until release \\xe2\\x80\\x94 refund just unlocks them.",
+      "lib": "",
+      "name": "Escrow",
+      "fields": [
+        {
+          "doc": "Who committed it \\xe2\\x80\\x94 the only agent that may refund it after the deadline.",
+          "name": "agent",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "deadline",
+          "type_": "u64"
+        },
+        {
+          "doc": "",
+          "name": "payee",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "task_id",
+          "type_": "u64"
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Keep the treasury and what the owner wrote into it alive. Anyone may call it (and\\npays for it): it extends the contract's own entry and code, and each listed approved\\npayee, payee cap and open escrow to the longest lifetime the network grants. It\\nchanges nothing else \\xe2\\x80\\x94 it cannot create an entry that is not there.",
+      "name": "bump",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "payees",
+          "type_": {
+            "vec": {
+              "element_type": "address"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "escrows",
+          "type_": {
+            "vec": {
+              "element_type": "u64"
+            }
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "void",
+            "error_type": "error"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "udt_union_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "DataKey",
+      "cases": [
+        {
+          "void_v0": {
+            "doc": "",
+            "name": "Config"
+          }
+        },
+        {
+          "tuple_v0": {
+            "doc": "",
+            "name": "Payee",
+            "type_": [
+              "address"
+            ]
+          }
+        },
+        {
+          "tuple_v0": {
+            "doc": "Spend bucketed per hour (`timestamp / 3600`) \\xe2\\x80\\x94 the rolling 24h window sums\\nthe last 25 buckets. Old buckets are simply never read again; persistent\\nmin-TTL far exceeds 24h, so an in-window bucket can never be archived.",
+            "name": "HourSpent",
+            "type_": [
+              "u64"
+            ]
+          }
+        },
+        {
+          "tuple_v0": {
+            "doc": "",
+            "name": "TaskSpent",
+            "type_": [
+              "u64"
+            ]
+          }
+        },
+        {
+          "void_v0": {
+            "doc": "",
+            "name": "RepRegistry"
+          }
+        },
+        {
+          "void_v0": {
+            "doc": "",
+            "name": "MinReputation"
+          }
+        },
+        {
+          "void_v0": {
+            "doc": "Poseidon Merkle root over the payee set a compliance proof is checked against.",
+            "name": "WhitelistRoot"
+          }
+        },
+        {
+          "tuple_v0": {
+            "doc": "",
+            "name": "EscrowEntry",
+            "type_": [
+              "u64"
+            ]
+          }
+        },
+        {
+          "void_v0": {
+            "doc": "",
+            "name": "NextEscrowId"
+          }
+        },
+        {
+          "void_v0": {
+            "doc": "",
+            "name": "Locked"
+          }
+        },
+        {
+          "void_v0": {
+            "doc": "",
+            "name": "Paused"
+          }
+        },
+        {
+          "void_v0": {
+            "doc": "Most this treasury may hold after a `deposit`. Set once in the constructor, no setter.",
+            "name": "DepositCap"
+          }
+        },
+        {
+          "void_v0": {
+            "doc": "Most the agents may move in one UTC calendar month (0 / absent = no monthly limit).",
+            "name": "MonthlyLimit"
+          }
+        },
+        {
+          "tuple_v0": {
+            "doc": "Agent-moved value per month, keyed by `month_of(timestamp)`.",
+            "name": "MonthSpent",
+            "type_": [
+              "u32"
+            ]
+          }
+        },
+        {
+          "tuple_v0": {
+            "doc": "Most one payee may receive per UTC calendar month (absent = only the other limits).",
+            "name": "PayeeCap",
+            "type_": [
+              "address"
+            ]
+          }
+        },
+        {
+          "tuple_v0": {
+            "doc": "",
+            "name": "PayeeSpent",
+            "type_": [
+              "address",
+              "u32"
+            ]
+          }
+        },
+        {
+          "tuple_v0": {
+            "doc": "One agent's budget.",
+            "name": "Budget",
+            "type_": [
+              "address"
+            ]
+          }
+        },
+        {
+          "void_v0": {
+            "doc": "Every agent that has a budget entry, at most `MAX_AGENTS`.",
+            "name": "Agents"
+          }
+        },
+        {
+          "void_v0": {
+            "doc": "",
+            "name": "Approval"
+          }
+        },
+        {
+          "void_v0": {
+            "doc": "",
+            "name": "Approver"
+          }
+        },
+        {
+          "tuple_v0": {
+            "doc": "",
+            "name": "Hold",
+            "type_": [
+              "u64"
+            ]
+          }
+        },
+        {
+          "void_v0": {
+            "doc": "",
+            "name": "NextHoldId"
+          }
+        },
+        {
+          "void_v0": {
+            "doc": "The holds that have not been released or declined, at most `MAX_OPEN_HOLDS`.",
+            "name": "OpenHolds"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "What the treasury keeps in its instance to list the open holds without an indexer.",
+      "lib": "",
+      "name": "HoldRef",
+      "fields": [
+        {
+          "doc": "",
+          "name": "agent",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "expires",
+          "type_": "u64"
+        },
+        {
+          "doc": "",
+          "name": "id",
+          "type_": "u64"
+        }
+      ]
+    }
+  },
+  {
+    "udt_union_v0": {
+      "doc": "What `pay` did with a payment the policy allows.",
+      "lib": "",
+      "name": "Payment",
+      "cases": [
+        {
+          "void_v0": {
+            "doc": "Sent.",
+            "name": "Paid"
+          }
+        },
+        {
+          "tuple_v0": {
+            "doc": "Recorded under this id; it moves when the owner (or the approver) releases it.",
+            "name": "Held",
+            "type_": [
+              "u64"
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "The payments waiting for an answer (ids, who asked, until when). May still list a\\nhold whose time has passed: it leaves the list when the next payment is held, when it\\nis declined, or when its agent's budget is revoked. Compare `expires` with the ledger\\ntime before offering one for release.",
+      "name": "holds",
+      "inputs": [],
+      "outputs": [
+        {
+          "vec": {
+            "element_type": {
+              "udt": {
+                "name": "HoldRef"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "When the owner wants to be asked. Off by default: a v5 treasury nobody has configured\\nbehaves like a v4 one.",
+      "lib": "",
+      "name": "Approval",
+      "fields": [
+        {
+          "doc": "The threshold, in the treasury's token. 0 with `ask_enabled` = ask for every payment.",
+          "name": "ask_above",
+          "type_": "i128"
+        },
+        {
+          "doc": "Hold a payment above `ask_above`.",
+          "name": "ask_enabled",
+          "type_": "bool"
+        },
+        {
+          "doc": "Hold a payment to an address the owner has not approved, instead of refusing it (#2).",
+          "name": "ask_new_payee",
+          "type_": "bool"
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Every agent with a budget entry, including ones whose time has run out (callers\\ncompare `valid_until` to now; the contract itself ignores an expired budget).",
+      "name": "agents",
+      "inputs": [],
+      "outputs": [
+        {
+          "vec": {
+            "element_type": "address"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "`agent`'s stored budget, if any \\xe2\\x80\\x94 including an expired one.",
+      "name": "budget",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "agent",
+          "type_": "address"
+        }
+      ],
+      "outputs": [
+        {
+          "option": {
+            "value_type": {
+              "udt": {
+                "name": "Budget"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Total funds currently reserved by open escrows (treasury balance minus this\\nis the spendable free balance).",
+      "name": "locked",
+      "inputs": [],
+      "outputs": [
+        "i128"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "balance",
+      "inputs": [],
+      "outputs": [
+        "i128"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Fund the treasury from `from`, refusing anything that would take its balance above the\\ndeposit cap. The cap is the beta's exposure bound while the code is unaudited.\\n\\nA plain token transfer to the treasury's address does not pass through here \\xe2\\x80\\x94 no\\ncontract can refuse incoming SAC transfers \\xe2\\x80\\x94 so the cap binds the app, the factory and\\nevery client that funds through `deposit`, not a sender determined to go around it.",
+      "name": "deposit",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "from",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "void",
+            "error_type": "error"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "version",
+      "inputs": [],
+      "outputs": [
+        "u32"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "approval",
+      "inputs": [],
+      "outputs": [
+        {
+          "udt": {
+            "name": "Approval"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "approver",
+      "inputs": [],
+      "outputs": [
+        {
+          "option": {
+            "value_type": "address"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "get_hold",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "id",
+          "type_": "u64"
+        }
+      ],
+      "outputs": [
+        {
+          "option": {
+            "value_type": {
+              "udt": {
+                "name": "Hold"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "is_payee",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "payee",
+          "type_": "address"
+        }
+      ],
+      "outputs": [
+        "bool"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Freeze spending \\xe2\\x80\\x94 the owner or the approver. Stopping is the safe direction, so the\\nsecond person on a team may do it; starting again is the owner's (`set_paused`).",
+      "name": "pause_by",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "by",
+          "type_": "address"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "void",
+            "error_type": "error"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Approve a payee. Admin-only.",
+      "name": "add_payee",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "payee",
+          "type_": "address"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Spend inside the rolling 24-hour window (the \"daily\" allowance).",
+      "name": "day_spent",
+      "inputs": [],
+      "outputs": [
+        "i128"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "is_paused",
+      "inputs": [],
+      "outputs": [
+        "bool"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "The monthly cap on `payee`, or 0 when it has none.",
+      "name": "payee_cap",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "payee",
+          "type_": "address"
+        }
+      ],
+      "outputs": [
+        "i128"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "get_config",
+      "inputs": [],
+      "outputs": [
+        {
+          "udt": {
+            "name": "Config"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "get_escrow",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "id",
+          "type_": "u64"
+        }
+      ],
+      "outputs": [
+        {
+          "option": {
+            "value_type": {
+              "udt": {
+                "name": "Escrow"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Take every agent's budget away and drop every held payment \\xe2\\x80\\x94 one signature that\\nleaves only the owner able to move anything. Admin-only; works while paused.",
+      "name": "revoke_all",
+      "inputs": [],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Give `agent` a budget: it may move up to `limit` until `valid_until`, to `payees`\\nonly when the list is not empty (each must still be a payee the treasury accepts).\\nAdmin-only. Setting it again for the same agent replaces the budget and starts its\\nspend from zero (rotation); other agents are untouched.\\n\\nThe owner has no budget and cannot be given one, and the approver cannot be an agent:\\nthe one who answers a question must not be the one who asks it.",
+      "name": "set_budget",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "agent",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "valid_until",
+          "type_": "u64"
+        },
+        {
+          "doc": "",
+          "name": "limit",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "payees",
+          "type_": {
+            "vec": {
+              "element_type": "address"
+            }
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "void",
+            "error_type": "error"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Update the spending limits, effective immediately. Admin-only. If the new\\ndaily limit is below what the window already holds, spending resumes once\\nthe window drains \\xe2\\x80\\x94 that is the intended behaviour.",
+      "name": "set_limits",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "daily_limit",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "per_task_limit",
+          "type_": "i128"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "void",
+            "error_type": "error"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Freeze/unfreeze spending (pay, approve_hold, create_escrow, release_escrow).\\nAdmin-only. Exit paths \\xe2\\x80\\x94 refund_escrow, admin_withdraw, declining a hold, revoking a\\nbudget, and every admin setter \\xe2\\x80\\x94 keep working while paused, so an incident can always\\nbe unwound.",
+      "name": "set_paused",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "paused",
+          "type_": "bool"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Cumulative spend recorded against `task_id` \\xe2\\x80\\x94 an attribution ledger, not a cap.\\n(The per-call limit is `Config.per_task_limit`; the cumulative bound is the daily window.)",
+      "name": "task_spent",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "task_id",
+          "type_": "u64"
+        }
+      ],
+      "outputs": [
+        "i128"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "The current UTC calendar month as `year * 12 + (month - 1)` \\xe2\\x80\\x94 the key every monthly\\nfigure is stored under, so clients never re-derive the calendar themselves.",
+      "name": "this_month",
+      "inputs": [],
+      "outputs": [
+        "u32"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Most this treasury takes in through `deposit` (0 = uncapped). Fixed at deploy.",
+      "name": "deposit_cap",
+      "inputs": [],
+      "outputs": [
+        "i128"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Agent-moved value in `month` (see `this_month`), escrow commitments included.",
+      "name": "month_spent",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "month",
+          "type_": "u32"
+        }
+      ],
+      "outputs": [
+        "i128"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "What `payee` has been paid (or had committed in escrow) in `month`.",
+      "name": "payee_spent",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "payee",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "month",
+          "type_": "u32"
+        }
+      ],
+      "outputs": [
+        "i128"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Release a held payment: `by` is the owner or the approver. Every limit is checked\\nagain now and the payment is charged now, to the budget of the agent that asked \\xe2\\x80\\x94 so\\na release can fail on a limit exactly as the payment would, and the agent must still\\nhold a live budget.\\n\\nA payment that was held because its payee was new can be released by the owner only \\xe2\\x80\\x94\\nwhatever has happened to that address since: the question was the owner's.\\n`add_payee` (owner only) approves the address as well, so the next payment to it is\\nnot a new payee's; without it this one payment goes and the address stays unapproved.\\n\\nNobody releases their own request.",
+      "name": "approve_hold",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "by",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "id",
+          "type_": "u64"
+        },
+        {
+          "doc": "",
+          "name": "add_payee",
+          "type_": "bool"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "void",
+            "error_type": "error"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Say no to a held payment: nothing is paid and nothing was charged. `by` is the owner,\\nthe approver, or the agent that asked (withdrawing its own request). Works while\\npaused, and on an expired hold.",
+      "name": "decline_hold",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "by",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "id",
+          "type_": "u64"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "void",
+            "error_type": "error"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Total agent-moved value inside the closed UTC day `period_id`\\n(`period_id = timestamp / 86400`) \\xe2\\x80\\x94 the figure a compliance proof commits to.\\n\\nDeliberately NOT `day_spent`: the rolling window answers \"how much allowance is\\nleft right now\" and changes every hour, so a proof could never bind to it. This\\nsums the 24 fixed buckets of one calendar day, giving a value that is final once\\nthe day closes. (The buckets are not extended: about four months on, reading a day\\nneeds its entries restored first \\xe2\\x80\\x94 the value does not change, the read costs more.)\\n\\n\"Moved\" includes escrow commitments, not just settled payments \\xe2\\x80\\x94 `create_escrow`\\ncharges the same buckets, because locking the balance is the agent exercising its\\nbudget whether or not the funds ever leave. A held payment is in it only once it is\\nreleased, on the day of the release.",
+      "name": "period_spent",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "period_id",
+          "type_": "u64"
+        }
+      ],
+      "outputs": [
+        "i128"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Remove a payee from the approved set. Admin-only.",
+      "name": "remove_payee",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "payee",
+          "type_": "address"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Choose when a payment waits for a yes: above an amount (`ask_enabled` + `ask_above`,\\nwhere 0 asks for every payment), and/or when it goes to an address not yet approved\\n(`ask_new_payee`; without it such a payment is refused, as in v4). Admin-only.\\n\\nThe threshold sits *inside* the limits: a payment a limit refuses is still refused,\\nnever held. And it is a threshold on one payment, not on a sum: an agent can make\\nseveral payments just under it, and what bounds those is what always did \\xe2\\x80\\x94 its\\nbudget, the daily limit, the monthly limit and the payee caps.",
+      "name": "set_approval",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "ask_enabled",
+          "type_": "bool"
+        },
+        {
+          "doc": "",
+          "name": "ask_above",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "ask_new_payee",
+          "type_": "bool"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "void",
+            "error_type": "error"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Name a second address that may release held payments to approved payees, decline\\nthem, and pause. Admin-only. It can do nothing else: not withdraw, not approve a new\\npayee, not change a limit, not add or remove an agent, not resume after a pause.\\n\\nIt has to be somebody else: not the owner (who can already do all of it), and not an\\nagent \\xe2\\x80\\x94 an approver that also spends would be answering its fellow agents' questions\\nwith a key that sits on an agent's machine.",
+      "name": "set_approver",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "approver",
+          "type_": "address"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "void",
+            "error_type": "error"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Atomic init at deploy time (no front-runnable `initialize`).\\nLimits are validated here so a treasury can never exist with a policy\\nthat contradicts itself (e.g. per-payment above daily).\\n\\n`deposit_cap` (0 = none) is fixed for the treasury's life: nothing can raise it, so a\\nfactory that pins one hands out treasuries the owner cannot over-fund through `deposit`.\\n\\nThere is one key without a budget, the owner's. v4's constructor also took a \"root\\nagent\"; v5 has none to take.",
+      "name": "__constructor",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "admin",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "token",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "daily_limit",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "per_task_limit",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "deposit_cap",
+          "type_": "i128"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "`agent` reserves `amount` for `payee` against a future-delivered task. The funds\\nstay in the treasury (locked, not transferred) until the owner releases them or they\\nare refunded after `deadline`. Subject to the same payee gate and limits as a direct\\npayment, all charged here, at commitment time (see the reasoning inline below).\\n\\nNothing leaves the treasury without the owner's own `release_escrow`, so an escrow is\\nnever held for approval \\xe2\\x80\\x94 and its payee must already be one the treasury accepts.\\n\\nThe deadline can be at most as far out as the network keeps an entry alive, less a\\nweek: an escrow must never be archived while the lock still counts it.",
+      "name": "create_escrow",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "agent",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "task_id",
+          "type_": "u64"
+        },
+        {
+          "doc": "",
+          "name": "payee",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "deadline",
+          "type_": "u64"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "u64",
+            "error_type": "error"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "monthly_limit",
+      "inputs": [],
+      "outputs": [
+        "i128"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "After the deadline, the agent that committed an escrow reclaims it \\xe2\\x80\\x94 the lock is\\nreleased back to the treasury's free balance. No transfer, no spend recorded,\\nand the agent's budget is NOT restored (conservative: the cap bounds what an agent\\nmay commit). Deliberately works while paused (exit path).",
+      "name": "refund_escrow",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "id",
+          "type_": "u64"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "void",
+            "error_type": "error"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Take `agent`'s budget away, now, together with every payment of its that is waiting\\nfor approval. Admin-only; deliberately works while paused (incident response).",
+      "name": "revoke_budget",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "agent",
+          "type_": "address"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Most `payee` may receive per UTC calendar month. Admin-only; 0 removes the cap. The cap\\ndoes not approve the payee \\xe2\\x80\\x94 it narrows what an approved (or reputation-gated) payee\\ncan be paid. Capping the agent's own float address is what bounds money that has left\\nthe treasury's protection.",
+      "name": "set_payee_cap",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "payee",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "cap",
+          "type_": "i128"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "void",
+            "error_type": "error"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Owner reclaims free (unlocked) funds with their own signature. Deliberately\\nexempt from pause, the payee gate, and the rolling window: those bound\\n*delegated* agent spending, and the exit path must work exactly when limits\\nare exhausted or spending is frozen. Escrow-locked funds stay locked (the\\ncommitment to payees survives; refund is the escape hatch for those).",
+      "name": "admin_withdraw",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "to",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "void",
+            "error_type": "error"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Remove the second approver. Admin-only; works while paused.",
+      "name": "clear_approver",
+      "inputs": [],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Admin (the owner / hirer) approves delivery \\xe2\\x86\\x92 release the locked funds to the\\npayee. The rolling window was already charged when the escrow was created, so\\nrelease does not check or charge it again; the spend is accounted per task\\nexactly like a direct `pay`.",
+      "name": "release_escrow",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "id",
+          "type_": "u64"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "void",
+            "error_type": "error"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "The payee-set Merkle root this treasury publishes, or `None` if the owner never\\ndeclared one (in which case no compliance proof can be checked against it).",
+      "name": "whitelist_root",
+      "inputs": [],
+      "outputs": [
+        {
+          "option": {
+            "value_type": {
+              "bytes_n": {
+                "n": 32
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Most the agents may move per UTC calendar month, across every payee. Admin-only;\\n0 removes the monthly limit. Like the daily limit, lowering it below what the month\\nalready holds simply stops spending until the month turns.",
+      "name": "set_monthly_limit",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "limit",
+          "type_": "i128"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "void",
+            "error_type": "error"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Publish the Merkle root of the payee set that compliance proofs are checked\\nagainst. Admin-only: the root IS the owner's policy statement, so an agent that\\ncould write it would be choosing the payee set its own proof is verified against.\\n\\nThe root is not derived from `DataKey::Payee` \\xe2\\x80\\x94 the whitelist is a key-per-payee\\nmap with no on-chain enumeration, and the circuit's Poseidon hash has no host\\nimplementation to rebuild it with. The owner computes it off-chain and anchors it\\nhere; the event makes every change auditable.",
+      "name": "set_whitelist_root",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "root",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Admin unilaterally cancels an open escrow \\xe2\\x80\\x94 the lock returns to the free\\nbalance, nothing is paid, no deadline needed. This is the incident-response\\npath: a compromised agent could otherwise tie up the treasury in escrows it\\nalone can refund. Deliberately works while paused (exit path); the agent's budget is\\nNOT restored (consistent with refund).",
+      "name": "admin_cancel_escrow",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "id",
+          "type_": "u64"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "void",
+            "error_type": "error"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "The active reputation gate, if any: `(registry, min_reputation)`.",
+      "name": "get_reputation_policy",
+      "inputs": [],
+      "outputs": [
+        {
+          "option": {
+            "value_type": {
+              "tuple": {
+                "value_types": [
+                  "address",
+                  "i128"
+                ]
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Set (or update) the reputation gate. Admin-only. With `min_reputation > 0`,\\na payee that is NOT on the whitelist can still be paid when its score from\\n`registry` is >= `min_reputation` \\xe2\\x80\\x94 turning the static allowlist into an\\nearned-trust gate. Set `min_reputation = 0` to disable (whitelist-only).",
+      "name": "set_reputation_policy",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "registry",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "min_reputation",
+          "type_": "i128"
+        }
+      ],
+      "outputs": []
+    }
+  }
+]
