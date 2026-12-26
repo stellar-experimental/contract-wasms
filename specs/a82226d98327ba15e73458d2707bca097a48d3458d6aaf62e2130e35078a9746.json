@@ -1,0 +1,969 @@
+[
+  {
+    "udt_struct_v0": {
+      "doc": "What the plan remembers about one subscription.",
+      "lib": "",
+      "name": "Bill",
+      "fields": [
+        {
+          "doc": "The latest charge and when it was made. 0 and 0 before the first.",
+          "name": "amount",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "at",
+          "type_": "u64"
+        },
+        {
+          "doc": "When the period that charge pays for began. The next charge falls\\ndue one period after this.",
+          "name": "from",
+          "type_": "u64"
+        },
+        {
+          "doc": "Whether part of that charge is still set aside: it can be undone, or\\nit pays for time that has not passed yet.",
+          "name": "held",
+          "type_": "bool"
+        },
+        {
+          "doc": "Nothing is billed before this time.",
+          "name": "paused_until",
+          "type_": "u64"
+        },
+        {
+          "doc": "How much of that charge has been freed for the merchant so far.",
+          "name": "released",
+          "type_": "i128"
+        },
+        {
+          "doc": "Whether that charge can be taken back whole within the window.",
+          "name": "undoable",
+          "type_": "bool"
+        }
+      ]
+    }
+  },
+  {
+    "udt_error_enum_v0": {
+      "doc": "Numbered from 101, clear of Berth's own errors, which pass through this contract unchanged.",
+      "lib": "",
+      "name": "Error",
+      "cases": [
+        {
+          "doc": "The terms make no sense: a price or period of zero, or a refund window longer than the period.",
+          "name": "BadTerms",
+          "value": 101
+        },
+        {
+          "doc": "The subscription pays another merchant or in another token, or does not exist.",
+          "name": "NotThisPlan",
+          "value": 102
+        },
+        {
+          "doc": "This subscriber was billed less than a period ago, or is still in the trial.",
+          "name": "NotDue",
+          "value": 103
+        },
+        {
+          "doc": "The subscriber paused until a later time.",
+          "name": "Paused",
+          "value": 104
+        },
+        {
+          "doc": "There is no charge to undo.",
+          "name": "NothingToUndo",
+          "value": 105
+        },
+        {
+          "doc": "The time to undo the latest charge has passed.",
+          "name": "TooLate",
+          "value": 106
+        },
+        {
+          "doc": "The merchant account does not hold enough to give back what subscribers could still ask for.",
+          "name": "FloatTooLow",
+          "value": 107
+        },
+        {
+          "doc": "That much is not free yet: it can still be undone, or it pays for time that has not passed.",
+          "name": "HeldBack",
+          "value": 108
+        },
+        {
+          "doc": "The plan is closed.",
+          "name": "Closed",
+          "value": 109
+        },
+        {
+          "doc": "The pause is longer than the plan allows, or the plan allows none.",
+          "name": "PauseTooLong",
+          "value": 110
+        },
+        {
+          "doc": "The charge is still within its time to undo.",
+          "name": "TooEarly",
+          "value": 111
+        },
+        {
+          "doc": "This paying account has undone as many charges as the plan allows. It can still cancel.",
+          "name": "UndoUsed",
+          "value": 112
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "What the plan remembers about one paying account, across all the\\nsubscriptions it ever had here.",
+      "lib": "",
+      "name": "Payer",
+      "fields": [
+        {
+          "doc": "When its trial began: the start of the first subscription of that\\naccount the plan saw. A later subscription gets no second trial.",
+          "name": "trial_from",
+          "type_": "u64"
+        },
+        {
+          "doc": "How many charges it has undone.",
+          "name": "undos",
+          "type_": "u32"
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "What the plan promises. Only `price`, `next_price`, `next_from` and\\n`closed` ever change, and only as the functions below allow.",
+      "lib": "",
+      "name": "Terms",
+      "fields": [
+        {
+          "doc": "The merchant account in it. This contract is its owner.",
+          "name": "account",
+          "type_": "u64"
+        },
+        {
+          "doc": "The Berth contract the plan bills through.",
+          "name": "berth",
+          "type_": "address"
+        },
+        {
+          "doc": "A closed plan bills nobody. Undoing, cancelling and taking income out still work.",
+          "name": "closed",
+          "type_": "bool"
+        },
+        {
+          "doc": "The longest pause a subscriber can ask for, in seconds. 0: no pauses.",
+          "name": "max_pause",
+          "type_": "u64"
+        },
+        {
+          "doc": "How many charges one paying account can undo whole. After that its\\ncharges are returned by time only, as a cancellation is.",
+          "name": "max_undos",
+          "type_": "u32"
+        },
+        {
+          "doc": "Who announces prices and takes the income out. Never who charges.",
+          "name": "merchant",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "next_from",
+          "type_": "u64"
+        },
+        {
+          "doc": "A higher price that has been announced, and from when. 0 and 0: none.",
+          "name": "next_price",
+          "type_": "i128"
+        },
+        {
+          "doc": "Seconds between announcing a higher price and charging it.",
+          "name": "notice",
+          "type_": "u64"
+        },
+        {
+          "doc": "Seconds between two charges of one subscriber, at least.",
+          "name": "period",
+          "type_": "u64"
+        },
+        {
+          "doc": "What one period costs.",
+          "name": "price",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "token",
+          "type_": "address"
+        },
+        {
+          "doc": "Seconds after subscribing in which nothing is billed. A paying\\naccount gets it once.",
+          "name": "trial",
+          "type_": "u64"
+        },
+        {
+          "doc": "Seconds after a charge in which the subscriber can undo it.",
+          "name": "window",
+          "type_": "u64"
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "What the plan has done since it was made. Only the functions of this\\ncontract change these numbers, each when it does the thing counted, so a\\nmerchant cannot write a better history than the one that happened.",
+      "lib": "",
+      "name": "Record",
+      "fields": [
+        {
+          "doc": "Subscriptions cancelled with part of the charge returned.",
+          "name": "cancelled",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "charged",
+          "type_": "i128"
+        },
+        {
+          "doc": "Charges made, and their sum.",
+          "name": "charges",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "price_cuts",
+          "type_": "u32"
+        },
+        {
+          "doc": "Higher prices announced, and lower prices set.",
+          "name": "price_rises",
+          "type_": "u32"
+        },
+        {
+          "doc": "Everything returned to subscribers, by undoing and by cancelling.",
+          "name": "refunded",
+          "type_": "i128"
+        },
+        {
+          "doc": "When the plan was made, as a Unix time.",
+          "name": "since",
+          "type_": "u64"
+        },
+        {
+          "doc": "Charges taken back whole within the time to undo.",
+          "name": "undone",
+          "type_": "u32"
+        }
+      ]
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "A subscriber was billed. `caller` is whoever asked; it gains nothing.",
+      "lib": "",
+      "name": "Billed",
+      "prefix_topics": [
+        "billed"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "payer",
+          "type_": "u64",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "number",
+          "type_": "u32",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128",
+          "location": "data"
+        },
+        {
+          "doc": "Until when the subscriber can undo it.",
+          "name": "undo_until",
+          "type_": "u64",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "A subscriber took the latest charge back and left.",
+      "lib": "",
+      "name": "Undone",
+      "prefix_topics": [
+        "undone"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "payer",
+          "type_": "u64",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "number",
+          "type_": "u32",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "PaidOut",
+      "prefix_topics": [
+        "paid_out"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "to",
+          "type_": "address",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "A subscriber cancelled. `refund` went back to their account for the\\npart of the period not used; `kept` is what the merchant earned of\\nthat charge.",
+      "lib": "",
+      "name": "Cancelled",
+      "prefix_topics": [
+        "cancelled"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "payer",
+          "type_": "u64",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "number",
+          "type_": "u32",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "refund",
+          "type_": "i128",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "kept",
+          "type_": "i128",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "PausedUntil",
+      "prefix_topics": [
+        "paused_until"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "payer",
+          "type_": "u64",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "number",
+          "type_": "u32",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "until",
+          "type_": "u64",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "A new price. `from` is when it can first be charged.",
+      "lib": "",
+      "name": "PriceAnnounced",
+      "prefix_topics": [
+        "price_announced"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "price",
+          "type_": "i128",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "from",
+          "type_": "u64",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "When this subscription can next be billed, as a Unix time.",
+      "name": "due",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "payer",
+          "type_": "u64"
+        },
+        {
+          "doc": "",
+          "name": "number",
+          "type_": "u32"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "u64",
+            "error_type": {
+              "udt": {
+                "name": "Error"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Bills one subscription the plan's price. Anyone can call this, and\\nit does the same whoever does: nothing is taken before it is due,\\nnothing but the price, and the subscriber's own limit still holds.\\n\\nA charge pays for one period. Made on time or late by less than a\\nperiod, it pays for the period that began when it fell due, so a\\nslow biller does not move the schedule. Made later than that, it\\npays for the period that begins now: time nobody charged for is not\\ncharged afterwards.",
+      "name": "bill",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "payer",
+          "type_": "u64"
+        },
+        {
+          "doc": "",
+          "name": "number",
+          "type_": "u32"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "i128",
+            "error_type": {
+              "udt": {
+                "name": "Error"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "What the merchant can take out now: what the merchant account holds\\nbeyond everything set aside.",
+      "name": "free",
+      "inputs": [],
+      "outputs": [
+        "i128"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "How much is set aside for subscribers: charges that can still be\\nundone, and the part of each charge not yet freed for the merchant.",
+      "name": "held",
+      "inputs": [],
+      "outputs": [
+        "i128"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Takes the latest charge back, all of it, and ends the subscription.\\nSigned by the owner of the paying account, within the plan's window.\\nA paying account can do this as often as the plan says and no\\nmore; after that it can still `cancel`.",
+      "name": "undo",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "payer",
+          "type_": "u64"
+        },
+        {
+          "doc": "",
+          "name": "number",
+          "type_": "u32"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "i128",
+            "error_type": {
+              "udt": {
+                "name": "Error"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Stops billing for good. Signed by the merchant. Subscribers can\\nstill undo and cancel, and the merchant can still take out what is free.",
+      "name": "close",
+      "inputs": [],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Records that this paying account has begun its trial, from the start\\nof this subscription. Anyone can call it, and a merchant calls it\\nbefore serving a new subscriber: an account that leaves during the\\ntrial and subscribes again then gets no second one. The first `bill`\\nrecords the same. It changes nothing for an account already seen.",
+      "name": "enter",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "payer",
+          "type_": "u64"
+        },
+        {
+          "doc": "",
+          "name": "number",
+          "type_": "u32"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "u64",
+            "error_type": {
+              "udt": {
+                "name": "Error"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Nothing is billed for this subscription until `until`. Signed by the\\nowner of the paying account. `until` in the past ends a pause. A pause\\nis counted from the moment the next charge falls due, not from now, so\\npausing again and again cannot put that charge off for longer than\\nthe plan's longest pause.",
+      "name": "pause",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "payer",
+          "type_": "u64"
+        },
+        {
+          "doc": "",
+          "name": "number",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "until",
+          "type_": "u64"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "void",
+            "error_type": {
+              "udt": {
+                "name": "Error"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "What the plan remembers about a paying account, if it has seen it.",
+      "name": "payer",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "payer",
+          "type_": "u64"
+        }
+      ],
+      "outputs": [
+        {
+          "option": {
+            "value_type": {
+              "udt": {
+                "name": "Payer"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "The terms as they stand, with an announced price moved in once its time has come.",
+      "name": "terms",
+      "inputs": [],
+      "outputs": [
+        {
+          "udt": {
+            "name": "Terms"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Ends the subscription at any moment and returns what the latest\\ncharge paid for and was not used: all of it while it can be undone,\\nafterwards the share for the rest of the period, rounded up to the\\nsubscriber's side. Signed by the owner of the paying account; the\\nmerchant is not asked. The money goes to the paying account in\\nBerth, from where its owner can withdraw it. Returns the refund.",
+      "name": "cancel",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "payer",
+          "type_": "u64"
+        },
+        {
+          "doc": "",
+          "name": "number",
+          "type_": "u32"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "i128",
+            "error_type": {
+              "udt": {
+                "name": "Error"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "What the plan has done since it was made.",
+      "name": "record",
+      "inputs": [],
+      "outputs": [
+        {
+          "udt": {
+            "name": "Record"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "What the plan remembers about a subscription.",
+      "name": "bill_of",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "payer",
+          "type_": "u64"
+        },
+        {
+          "doc": "",
+          "name": "number",
+          "type_": "u32"
+        }
+      ],
+      "outputs": [
+        {
+          "udt": {
+            "name": "Bill"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Pays `amount` of the plan's income out of Berth to `to`. Signed by\\nthe merchant. Only what is not set aside can leave: a charge that can\\nstill be undone stays whole, and after that the part not yet freed.",
+      "name": "pay_out",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "to",
+          "type_": "muxed_address"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "void",
+            "error_type": {
+              "udt": {
+                "name": "Error"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Frees what a charge has earned so far, so the merchant can take it\\nout: nothing while it can be undone, then a share that grows with\\ntime until the period is over. Anyone can call it; the next `bill`\\nof the same subscription frees the rest.",
+      "name": "release",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "payer",
+          "type_": "u64"
+        },
+        {
+          "doc": "",
+          "name": "number",
+          "type_": "u32"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "void",
+            "error_type": {
+              "udt": {
+                "name": "Error"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "`cancel`, with the refund sent out of Berth to the address that owns\\nthe paying account, in the same transaction: for a subscriber whose\\nmoney came from a wallet and should go back to it. Signed by that\\nowner. Returns the refund.",
+      "name": "cancel_out",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "payer",
+          "type_": "u64"
+        },
+        {
+          "doc": "",
+          "name": "number",
+          "type_": "u32"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "i128",
+            "error_type": {
+              "udt": {
+                "name": "Error"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "What the subscriber would get back by cancelling now: all of the\\nlatest charge while it can be undone, afterwards the share of it\\nthat pays for the rest of the period, rounded up.",
+      "name": "refund_now",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "payer",
+          "type_": "u64"
+        },
+        {
+          "doc": "",
+          "name": "number",
+          "type_": "u32"
+        }
+      ],
+      "outputs": [
+        "i128"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "`release` for several subscriptions in one call. One that can still\\nbe undone is passed over.",
+      "name": "release_all",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "subscriptions",
+          "type_": {
+            "vec": {
+              "element_type": {
+                "tuple": {
+                  "value_types": [
+                    "u64",
+                    "u32"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Opens the merchant account in `berth`, owned by this contract, and\\nfixes the terms. `merchant` announces prices and takes the income out.",
+      "name": "__constructor",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "berth",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "token",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "merchant",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "price",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "period",
+          "type_": "u64"
+        },
+        {
+          "doc": "",
+          "name": "trial",
+          "type_": "u64"
+        },
+        {
+          "doc": "",
+          "name": "window",
+          "type_": "u64"
+        },
+        {
+          "doc": "",
+          "name": "notice",
+          "type_": "u64"
+        },
+        {
+          "doc": "",
+          "name": "max_pause",
+          "type_": "u64"
+        },
+        {
+          "doc": "",
+          "name": "max_undos",
+          "type_": "u32"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "void",
+            "error_type": {
+              "udt": {
+                "name": "Error"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Sets the price. A lower price holds at once. A higher one is only\\nannounced: it is charged from `notice` seconds after this call, and\\nuntil then the old price stands. Signed by the merchant.",
+      "name": "announce_price",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "price",
+          "type_": "i128"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "u64",
+            "error_type": {
+              "udt": {
+                "name": "Error"
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+]
