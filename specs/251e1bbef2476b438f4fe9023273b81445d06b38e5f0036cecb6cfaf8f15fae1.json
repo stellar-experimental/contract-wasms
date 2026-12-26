@@ -1,0 +1,400 @@
+[
+  {
+    "udt_struct_v0": {
+      "doc": "One paid check of one seller endpoint.",
+      "lib": "",
+      "name": "Check",
+      "fields": [
+        {
+          "doc": "Amount the seller asked for, in the asset's smallest unit.",
+          "name": "amount",
+          "type_": "i128"
+        },
+        {
+          "doc": "Ledger close time when the check was recorded.",
+          "name": "checked_at",
+          "type_": "u64"
+        },
+        {
+          "doc": "",
+          "name": "outcome",
+          "type_": {
+            "udt": {
+              "name": "Outcome"
+            }
+          }
+        },
+        {
+          "doc": "Hash of the settlement transaction; all zeros when nothing settled.",
+          "name": "payment_tx",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        },
+        {
+          "doc": "Whether the seller returned a settlement receipt with the response.",
+          "name": "receipt",
+          "type_": "bool"
+        },
+        {
+          "doc": "SHA-256 of the endpoint URL that was bought.",
+          "name": "resource",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "udt_error_enum_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "Error",
+      "cases": [
+        {
+          "doc": "A settled outcome needs a transaction hash, and an unsettled one must not carry one.",
+          "name": "PaymentTxMismatch",
+          "value": 1
+        },
+        {
+          "doc": "",
+          "name": "NegativeAmount",
+          "value": 2
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "Running status of a seller.",
+      "lib": "",
+      "name": "Status",
+      "fields": [
+        {
+          "doc": "",
+          "name": "charged_not_delivered",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "delivered",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "last",
+          "type_": {
+            "udt": {
+              "name": "Check"
+            }
+          }
+        },
+        {
+          "doc": "Close time of the most recent delivery; 0 if there has been none.",
+          "name": "last_delivered_at",
+          "type_": "u64"
+        },
+        {
+          "doc": "",
+          "name": "not_charged",
+          "type_": "u32"
+        }
+      ]
+    }
+  },
+  {
+    "udt_enum_v0": {
+      "doc": "What a paid check found.",
+      "lib": "",
+      "name": "Outcome",
+      "cases": [
+        {
+          "doc": "The payment settled and a valid response came back.",
+          "name": "Delivered",
+          "value": 1
+        },
+        {
+          "doc": "The payment settled and the seller returned nothing usable.",
+          "name": "ChargedNotDelivered",
+          "value": 2
+        },
+        {
+          "doc": "The seller refused or failed before any payment settled.",
+          "name": "NotCharged",
+          "value": 3
+        }
+      ]
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "Checked",
+      "prefix_topics": [
+        "checked"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "pay_to",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "host",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          },
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "outcome",
+          "type_": {
+            "udt": {
+              "name": "Outcome"
+            }
+          },
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "payment_tx",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          },
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "admin",
+      "inputs": [],
+      "outputs": [
+        "address"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Status of a payee across all of its hosts, or None if it was never checked.",
+      "name": "payee",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "pay_to",
+          "type_": "address"
+        }
+      ],
+      "outputs": [
+        {
+          "option": {
+            "value_type": {
+              "udt": {
+                "name": "Status"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Record one paid check. Only the admin (the checker) can write.",
+      "name": "record",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "pay_to",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "host",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "resource",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "outcome",
+          "type_": {
+            "udt": {
+              "name": "Outcome"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "receipt",
+          "type_": "bool"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "payment_tx",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "void",
+            "error_type": {
+              "udt": {
+                "name": "Error"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Status of one host run by `pay_to`, or None if it was never checked.",
+      "name": "seller",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "pay_to",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "host",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "option": {
+            "value_type": {
+              "udt": {
+                "name": "Status"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Hand the writer role to another address.",
+      "name": "set_admin",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "new_admin",
+          "type_": "address"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "__constructor",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "admin",
+          "type_": "address"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "True only if the latest check of this host delivered, no more than\\n`max_age_secs` ago. Unknown, stale and failed sellers all answer false.",
+      "name": "is_delivering",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "pay_to",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "host",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "max_age_secs",
+          "type_": "u64"
+        }
+      ],
+      "outputs": [
+        "bool"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Same rule for callers that know only the payment address, such as a\\nwallet policy contract: the payee's latest check, on any host, delivered.",
+      "name": "payee_is_delivering",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "pay_to",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "max_age_secs",
+          "type_": "u64"
+        }
+      ],
+      "outputs": [
+        "bool"
+      ]
+    }
+  }
+]
