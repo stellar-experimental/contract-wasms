@@ -1,0 +1,299 @@
+[
+  {
+    "udt_error_enum_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "ForwarderError",
+      "cases": [
+        {
+          "doc": "",
+          "name": "NotInitialized",
+          "value": 1
+        },
+        {
+          "doc": "",
+          "name": "AlreadyInitialized",
+          "value": 2
+        },
+        {
+          "doc": "",
+          "name": "InvalidGasFee",
+          "value": 3
+        },
+        {
+          "doc": "",
+          "name": "InvalidTarget",
+          "value": 4
+        },
+        {
+          "doc": "",
+          "name": "InvalidGasToken",
+          "value": 5
+        },
+        {
+          "doc": "",
+          "name": "InvalidAccount",
+          "value": 6
+        },
+        {
+          "doc": "",
+          "name": "InvalidRelayer",
+          "value": 7
+        },
+        {
+          "doc": "",
+          "name": "InvalidAdmin",
+          "value": 8
+        }
+      ]
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "GasRelayedEvent",
+      "prefix_topics": [
+        "gas_relayed"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "account",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "relayer",
+          "type_": "address",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "gas_token",
+          "type_": "address",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "gas_fee",
+          "type_": "i128",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Upgrade forwarder WASM \\xe2\\x80\\x94 1-arg XLM standard, requires admin authorization.",
+      "name": "upgrade",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "new_wasm_hash",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "void",
+            "error_type": {
+              "udt": {
+                "name": "ForwarderError"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Return contract schema version.",
+      "name": "version",
+      "inputs": [],
+      "outputs": [
+        "u32"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Return the configured admin address.",
+      "name": "get_admin",
+      "inputs": [],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "address",
+            "error_type": {
+              "udt": {
+                "name": "ForwarderError"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Update admin address \\xe2\\x80\\x94 requires current admin authorization.",
+      "name": "set_admin",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "new_admin",
+          "type_": "address"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "void",
+            "error_type": {
+              "udt": {
+                "name": "ForwarderError"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Extend instance TTL \\xe2\\x80\\x94 permissionless.",
+      "name": "extend_ttl",
+      "inputs": [],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "void",
+            "error_type": {
+              "udt": {
+                "name": "ForwarderError"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Legacy initialize entrypoint (always returns `AlreadyInitialized` when constructed via `__constructor`).",
+      "name": "initialize",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "admin",
+          "type_": "address"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "void",
+            "error_type": {
+              "udt": {
+                "name": "ForwarderError"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Protocol 22+ atomic constructor executed during CreateContractV2 \\xe2\\x80\\x94 eliminates any\\ndeploy-to-initialize front-running window.",
+      "name": "__constructor",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "admin",
+          "type_": "address"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "void",
+            "error_type": {
+              "udt": {
+                "name": "ForwarderError"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Atomic token-as-gas relay wrapper isolated from AgentFactory so downstream\\ncontracts can call `AgentFactory::get_domain_node` without Soroban reentrancy.\\nExecutes the inner invocation first and deducts capped `gas_fee` in `gas_token`\\nimmediately afterward in the same atomic transaction (supporting 0-balance starts).\\nNote: `target == gas_token` is intentionally allowed for direct USDC/XLM transfers.",
+      "name": "execute_with_token_gas",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "account",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "relayer",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "gas_token",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "gas_fee",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "target",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "fn_name",
+          "type_": "symbol"
+        },
+        {
+          "doc": "",
+          "name": "fn_args",
+          "type_": {
+            "vec": {
+              "element_type": "val"
+            }
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "val",
+            "error_type": {
+              "udt": {
+                "name": "ForwarderError"
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+]
