@@ -1,0 +1,257 @@
+[
+  {
+    "udt_struct_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "Setup",
+      "fields": [
+        {
+          "doc": "On Solana, the USDC account that sweeps fill: the advance.",
+          "name": "float",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        },
+        {
+          "doc": "Circle's TokenMessengerMinter on Stellar, which sends USDC to Solana.",
+          "name": "messenger",
+          "type_": "address"
+        },
+        {
+          "doc": "May stop new payments, and let them in again. Nothing else.",
+          "name": "pauser",
+          "type_": "address"
+        },
+        {
+          "doc": "The only addresses that may pay during the trial.",
+          "name": "payers",
+          "type_": {
+            "vec": {
+              "element_type": "address"
+            }
+          }
+        },
+        {
+          "doc": "On Solana, the only caller Circle may accept for a sweep: our program's own address.",
+          "name": "presenter",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        },
+        {
+          "doc": "Our program on Solana, the only one whose word counts.",
+          "name": "program",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        },
+        {
+          "doc": "Circle's MessageTransmitter on Stellar, the only one that hands us what Circle signed.",
+          "name": "transmitter",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "usdc",
+          "type_": "address"
+        }
+      ]
+    }
+  },
+  {
+    "udt_error_enum_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "Refusal",
+      "cases": [
+        {
+          "doc": "",
+          "name": "NotAllowed",
+          "value": 1
+        },
+        {
+          "doc": "",
+          "name": "Paused",
+          "value": 2
+        },
+        {
+          "doc": "",
+          "name": "BadAmount",
+          "value": 3
+        },
+        {
+          "doc": "",
+          "name": "BadLevels",
+          "value": 4
+        },
+        {
+          "doc": "Not our program's word, or not about the payments kept here.",
+          "name": "NotAProof",
+          "value": 5
+        },
+        {
+          "doc": "This payment is over, or was never made.",
+          "name": "NotWaiting",
+          "value": 6
+        },
+        {
+          "doc": "Nothing worth sending yet.",
+          "name": "TooLittle",
+          "value": 7
+        },
+        {
+          "doc": "Circle would keep more of a sweep than `FEE_SHARE` allows.",
+          "name": "TooDear",
+          "value": 8
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Pays `amount` for one Fade entry of that cost, with these reward levels (see `Payment`).\\nReturns the payment's number.",
+      "name": "pay",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "payer",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "levels",
+          "type_": {
+            "vec": {
+              "element_type": {
+                "tuple": {
+                  "value_types": [
+                    "u32",
+                    "u32"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "u32",
+            "error_type": {
+              "udt": {
+                "name": "Refusal"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Stops new payments, or lets them in again. What was paid already goes on as before.",
+      "name": "pause",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "paused",
+          "type_": "bool"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Sends to our program on Solana whatever no waiting payment brought. Anybody may ask.\\nReturns the amount.",
+      "name": "sweep",
+      "inputs": [],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "i128",
+            "error_type": {
+              "udt": {
+                "name": "Refusal"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "__constructor",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "setup",
+          "type_": {
+            "udt": {
+              "name": "Setup"
+            }
+          }
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Circle hands over what our program on Solana said of our payments, numbers big-endian:\\n- 1, a number (4 bytes), 64 bits (8), a hash (32): the entries of these payments are open, the\\nlowest bit standing for that number. The hash is that of their own, one after the other;\\n- 2, a number (4), a hash (32): that payment's entry was never opened, and never will be.\\n\\nWhoever presented the message, it does this once. Refused, it can be presented again.",
+      "name": "handle_recv_finalized_message",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "source_domain",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "sender",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "finality_threshold_executed",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "message_body",
+          "type_": "bytes"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "bool",
+            "error_type": {
+              "udt": {
+                "name": "Refusal"
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+]
