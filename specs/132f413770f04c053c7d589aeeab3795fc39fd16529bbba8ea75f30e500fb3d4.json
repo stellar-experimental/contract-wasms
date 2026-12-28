@@ -1,0 +1,789 @@
+[
+  {
+    "udt_struct_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "Pass",
+      "fields": [
+        {
+          "doc": "Calls started with this pass. Also the number of the latest one.",
+          "name": "calls",
+          "type_": "u32"
+        },
+        {
+          "doc": "Seconds set aside for the live call.",
+          "name": "set_aside",
+          "type_": "u32"
+        },
+        {
+          "doc": "Stellar's clock when the live call's money was set aside. The phone rings after this.",
+          "name": "started_at",
+          "type_": {
+            "option": {
+              "value_type": "u64"
+            }
+          }
+        },
+        {
+          "doc": "Seconds paid for with this pass, over all its calls.",
+          "name": "used",
+          "type_": "u32"
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "Pool",
+      "fields": [
+        {
+          "doc": "The phone service. The only address calls can pay.",
+          "name": "collector",
+          "type_": "address"
+        },
+        {
+          "doc": "Money no call is using.",
+          "name": "free",
+          "type_": "i128"
+        },
+        {
+          "doc": "Money set aside for calls going on now.",
+          "name": "held",
+          "type_": "i128"
+        },
+        {
+          "doc": "Which phone line the money is for, in the phone service's own words.",
+          "name": "line",
+          "type_": "string"
+        },
+        {
+          "doc": "Everything calls have cost so far.",
+          "name": "paid",
+          "type_": "i128"
+        },
+        {
+          "doc": "The key that signs passes.",
+          "name": "pass_key",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "price_per_second",
+          "type_": "i128"
+        },
+        {
+          "doc": "Whoever pays. Only this address can stop the line or take money back.",
+          "name": "sponsor",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "stopped_at",
+          "type_": {
+            "option": {
+              "value_type": "u64"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "token",
+          "type_": "address"
+        }
+      ]
+    }
+  },
+  {
+    "udt_error_enum_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "Error",
+      "cases": [
+        {
+          "doc": "",
+          "name": "NoSuchPool",
+          "value": 1
+        },
+        {
+          "doc": "",
+          "name": "BadAmount",
+          "value": 2
+        },
+        {
+          "doc": "",
+          "name": "BadPrice",
+          "value": 3
+        },
+        {
+          "doc": "",
+          "name": "BadSeconds",
+          "value": 4
+        },
+        {
+          "doc": "",
+          "name": "Stopped",
+          "value": 5
+        },
+        {
+          "doc": "",
+          "name": "NotStopped",
+          "value": 6
+        },
+        {
+          "doc": "",
+          "name": "PassExpired",
+          "value": 7
+        },
+        {
+          "doc": "",
+          "name": "PassUsedUp",
+          "value": 8
+        },
+        {
+          "doc": "",
+          "name": "AlreadyCalling",
+          "value": 9
+        },
+        {
+          "doc": "",
+          "name": "NotCalling",
+          "value": 10
+        },
+        {
+          "doc": "",
+          "name": "NotEnoughMoney",
+          "value": 11
+        },
+        {
+          "doc": "",
+          "name": "MoreThanSetAside",
+          "value": 12
+        },
+        {
+          "doc": "",
+          "name": "AheadOfClock",
+          "value": 13
+        },
+        {
+          "doc": "",
+          "name": "AfterStop",
+          "value": 14
+        },
+        {
+          "doc": "",
+          "name": "TooEarly",
+          "value": 15
+        }
+      ]
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "Opened",
+      "prefix_topics": [
+        "opened"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "pool",
+          "type_": "u32",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "sponsor",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "line",
+          "type_": "string",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "Started",
+      "prefix_topics": [
+        "started"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "pool",
+          "type_": "u32",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "pass",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          },
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "call",
+          "type_": "u32",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "seconds",
+          "type_": "u32",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "Collected",
+      "prefix_topics": [
+        "collected"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "pool",
+          "type_": "u32",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "pass",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          },
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "call",
+          "type_": "u32",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "seconds",
+          "type_": "u32",
+          "location": "data"
+        },
+        {
+          "doc": "Seconds Stellar's clock would have allowed.",
+          "name": "clock",
+          "type_": "u64",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "LineStopped",
+      "prefix_topics": [
+        "stopped"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "pool",
+          "type_": "u32",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "returned",
+          "type_": "i128",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Adds money. Anyone may pay for more calls; only the sponsor can take money out.",
+      "name": "fund",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "pool",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "from",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "void",
+            "error_type": {
+              "udt": {
+                "name": "Error"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Puts `amount` behind a line and returns the pool's number. The price can never change.",
+      "name": "open",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "sponsor",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "token",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "collector",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "pass_key",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "line",
+          "type_": "string"
+        },
+        {
+          "doc": "",
+          "name": "price_per_second",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "u32",
+            "error_type": {
+              "udt": {
+                "name": "Error"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "pass",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "pool",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "pass",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "udt": {
+            "name": "Pass"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "pool",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "pool",
+          "type_": "u32"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": {
+              "udt": {
+                "name": "Pool"
+              }
+            },
+            "error_type": {
+              "udt": {
+                "name": "Error"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Stops the line for good and returns all free money in the same transaction. No call can start\\nafter this, and no second after it is ever paid for.",
+      "name": "stop",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "pool",
+          "type_": "u32"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "i128",
+            "error_type": {
+              "udt": {
+                "name": "Error"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Sets a call's largest possible price aside, before the phone rings. Returns the call's number.\\n\\n`pass_seconds` and `expires` are the pass's own terms, as the pool's key signed them.",
+      "name": "start",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "pool",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "pass",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "pass_seconds",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "expires",
+          "type_": "u64"
+        },
+        {
+          "doc": "",
+          "name": "invitation",
+          "type_": {
+            "bytes_n": {
+              "n": 64
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "seconds",
+          "type_": "u32"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "u32",
+            "error_type": {
+              "udt": {
+                "name": "Error"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Pays for the seconds of a finished call and frees what it did not use.",
+      "name": "collect",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "pool",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "pass",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "seconds",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "signature",
+          "type_": {
+            "bytes_n": {
+              "n": 64
+            }
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "i128",
+            "error_type": {
+              "udt": {
+                "name": "Error"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Frees the money set aside for a call that costs nothing. The phone service can do this at once,\\nfor a call nobody answered. Anyone can once the time to collect is over.",
+      "name": "release",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "pool",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "pass",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "by",
+          "type_": "address"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "void",
+            "error_type": {
+              "udt": {
+                "name": "Error"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Takes back some of the free money while the line stays open.",
+      "name": "withdraw",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "pool",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "void",
+            "error_type": {
+              "udt": {
+                "name": "Error"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Sends a stopped line's free money to its sponsor. Anyone may ask, since it can go nowhere else:\\nwhat the last call did not use comes back without the sponsor doing anything.",
+      "name": "give_back",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "pool",
+          "type_": "u32"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "i128",
+            "error_type": {
+              "udt": {
+                "name": "Error"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "The exact bytes the pool's key signs for a pass.",
+      "name": "pass_message",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "pool",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "pass",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "seconds",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "expires",
+          "type_": "u64"
+        }
+      ],
+      "outputs": [
+        "bytes"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "The exact bytes the caller's key signs for a number of seconds.",
+      "name": "talked_message",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "pool",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "pass",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "call",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "seconds",
+          "type_": "u32"
+        }
+      ],
+      "outputs": [
+        "bytes"
+      ]
+    }
+  }
+]
