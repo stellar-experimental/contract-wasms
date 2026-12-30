@@ -1,0 +1,306 @@
+[
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "GuardProven",
+      "prefix_topics": [
+        "guard_proven"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "identity",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          },
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "key",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          },
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "valid_until",
+          "type_": "u64",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "udt_error_enum_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "EnclaveError",
+      "cases": [
+        {
+          "doc": "",
+          "name": "MalformedProof",
+          "value": 4130
+        },
+        {
+          "doc": "The proof does not come from Intel's production software.",
+          "name": "NotGenuine",
+          "value": 4131
+        },
+        {
+          "doc": "The operator of the machine could look into it.",
+          "name": "DebugMachine",
+          "value": 4132
+        },
+        {
+          "doc": "",
+          "name": "CertificateExpired",
+          "value": 4133
+        },
+        {
+          "doc": "The log is not what the machine recorded.",
+          "name": "WrongLog",
+          "value": 4134
+        },
+        {
+          "doc": "The proof is about another key or another date.",
+          "name": "KeyNotProven",
+          "value": 4135
+        },
+        {
+          "doc": "",
+          "name": "InvalidDate",
+          "value": 4136
+        },
+        {
+          "doc": "",
+          "name": "InvalidIdentity",
+          "value": 4137
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Checks a proof and returns what it says. `log` holds what the machine recorded about the\\nprogram it started.",
+      "name": "check",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "quote",
+          "type_": "bytes"
+        },
+        {
+          "doc": "",
+          "name": "log",
+          "type_": {
+            "vec": {
+              "element_type": "bytes"
+            }
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": {
+              "udt": {
+                "name": "Proven"
+              }
+            },
+            "error_type": {
+              "udt": {
+                "name": "EnclaveError"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Lets a guard sign until `valid_until` and returns its identity. `key` is the SHA-256 of its\\nML-DSA-44 public key. The proof has to contain both.",
+      "name": "attest",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "quote",
+          "type_": "bytes"
+        },
+        {
+          "doc": "",
+          "name": "log",
+          "type_": {
+            "vec": {
+              "element_type": "bytes"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "key",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "valid_until",
+          "type_": "u64"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": {
+              "bytes_n": {
+                "n": 32
+              }
+            },
+            "error_type": {
+              "udt": {
+                "name": "EnclaveError"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "`key_data` is an identity, `sig_data` a signature in the format of `veto-mldsa-verifier`.",
+      "name": "verify",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "hash",
+          "type_": "bytes"
+        },
+        {
+          "doc": "",
+          "name": "key_data",
+          "type_": "bytes"
+        },
+        {
+          "doc": "",
+          "name": "sig_data",
+          "type_": "bytes"
+        }
+      ],
+      "outputs": [
+        "bool"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Returns until when the proof of a guard counts.",
+      "name": "valid_until",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "identity",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "key",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "option": {
+            "value_type": "u64"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "canonicalize_key",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "key_data",
+          "type_": "bytes"
+        }
+      ],
+      "outputs": [
+        "bytes"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "batch_canonicalize_key",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "key_data",
+          "type_": {
+            "vec": {
+              "element_type": "bytes"
+            }
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "vec": {
+            "element_type": "bytes"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "What a valid proof says.",
+      "lib": "",
+      "name": "Proven",
+      "fields": [
+        {
+          "doc": "Hash of the machine's settings, firmware, system, program and chip.",
+          "name": "identity",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        },
+        {
+          "doc": "What the program had the chip sign.",
+          "name": "report_data",
+          "type_": {
+            "bytes_n": {
+              "n": 64
+            }
+          }
+        }
+      ]
+    }
+  }
+]
