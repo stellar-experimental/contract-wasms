@@ -1,0 +1,854 @@
+[
+  {
+    "udt_struct_v0": {
+      "doc": "A beneficiary account's owner, and how often it was moved: a programme\\nwhose records are from an earlier epoch starts the account from zero.",
+      "lib": "",
+      "name": "Claim",
+      "fields": [
+        {
+          "doc": "",
+          "name": "epoch",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "program",
+          "type_": "address"
+        }
+      ]
+    }
+  },
+  {
+    "udt_error_enum_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "Error",
+      "cases": [
+        {
+          "doc": "",
+          "name": "ProgramAlreadyRegistered",
+          "value": 1
+        },
+        {
+          "doc": "",
+          "name": "ProgramNotRegistered",
+          "value": 2
+        },
+        {
+          "doc": "",
+          "name": "NotProgram",
+          "value": 3
+        },
+        {
+          "doc": "",
+          "name": "OtherProgram",
+          "value": 4
+        },
+        {
+          "doc": "",
+          "name": "NotFeeConfig",
+          "value": 6
+        },
+        {
+          "doc": "",
+          "name": "CustodialSigner",
+          "value": 7
+        },
+        {
+          "doc": "",
+          "name": "BadBatchSize",
+          "value": 9
+        },
+        {
+          "doc": "",
+          "name": "WrongGroupWasm",
+          "value": 5
+        },
+        {
+          "doc": "",
+          "name": "SameProgram",
+          "value": 8
+        },
+        {
+          "doc": "A setting is missing from storage. The constructor writes all of them, so\\nthis cannot happen after deployment; it is a clear error instead of a\\nbare panic if it ever does.",
+          "name": "NotInitialized",
+          "value": 10
+        },
+        {
+          "doc": "A counter (the number of groups, or how often an account was moved) would\\npass its maximum. Billions of events away; checked here, not left to the\\nbuild settings.",
+          "name": "CounterOverflow",
+          "value": 11
+        },
+        {
+          "doc": "The constructor's USDC is not a Stellar Asset contract. The programmes and groups tell \"the fee wallet\\ncannot receive\" from other failures with `authorized`, which only a Stellar Asset contract has; with another\\ntoken every failed fee transfer would look like a waiver (Almanax scan, December 2026).",
+          "name": "UsdcNotStellarAsset",
+          "value": 12
+        },
+        {
+          "doc": "`release_beneficiary` for an account that still has an open group loan (audit AP-1).\\nThe factory admin's `release_claims` and `transfer_beneficiary` are not stopped by it.",
+          "name": "OpenLoan",
+          "value": 13
+        },
+        {
+          "doc": "A loan report from an address this factory did not deploy.",
+          "name": "NotGroup",
+          "value": 14
+        }
+      ]
+    }
+  },
+  {
+    "udt_union_v0": {
+      "doc": "FeeConfig types (matched by shape) and the views the factory needs.",
+      "lib": "",
+      "name": "FeeKind",
+      "cases": [
+        {
+          "void_v0": {
+            "doc": "",
+            "name": "Funding"
+          }
+        },
+        {
+          "void_v0": {
+            "doc": "",
+            "name": "Commerce"
+          }
+        },
+        {
+          "void_v0": {
+            "doc": "",
+            "name": "Cash"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "FeeQuote",
+      "fields": [
+        {
+          "doc": "",
+          "name": "bps",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "collector",
+          "type_": "address"
+        }
+      ]
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "AdminChanged",
+      "prefix_topics": [
+        "admin_changed"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "old",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "new",
+          "type_": "address",
+          "location": "topic_list"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "ProgramAdded",
+      "prefix_topics": [
+        "program_added"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "program",
+          "type_": "address",
+          "location": "topic_list"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "GroupDeployed",
+      "prefix_topics": [
+        "group_deployed"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "group",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "signers",
+          "type_": {
+            "vec": {
+              "element_type": "address"
+            }
+          },
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "threshold",
+          "type_": "u32",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "recovery",
+          "type_": {
+            "option": {
+              "value_type": "address"
+            }
+          },
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "wasm",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          },
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "fee_config",
+          "type_": "address",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "ProgramRemoved",
+      "prefix_topics": [
+        "program_removed"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "program",
+          "type_": "address",
+          "location": "topic_list"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "FeeConfigChanged",
+      "prefix_topics": [
+        "fee_config_changed"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "fee_config",
+          "type_": "address",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "GroupWasmChanged",
+      "prefix_topics": [
+        "group_wasm_changed"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "wasm_hash",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          },
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "BeneficiaryClaimed",
+      "prefix_topics": [
+        "beneficiary_claimed"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "account",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "program",
+          "type_": {
+            "option": {
+              "value_type": "address"
+            }
+          },
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "OpenCreationChanged",
+      "prefix_topics": [
+        "open_creation_changed"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "open",
+          "type_": "bool",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "usdc",
+      "inputs": [],
+      "outputs": [
+        "address"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "admin",
+      "inputs": [],
+      "outputs": [
+        "address"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "The programme a beneficiary account belongs to, if any.\\nThe account's owner and epoch (used by AidProgram).",
+      "name": "claim_of",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "account",
+          "type_": "address"
+        }
+      ],
+      "outputs": [
+        {
+          "option": {
+            "value_type": {
+              "udt": {
+                "name": "Claim"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "True only for groups deployed by this factory. Called by AidProgram\\nbefore paying a group; extends the entry's TTL.",
+      "name": "is_group",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "group",
+          "type_": "address"
+        }
+      ],
+      "outputs": [
+        "bool"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "registry",
+      "inputs": [],
+      "outputs": [
+        "address"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Current admin transfers admin rights; the new admin signs too, so a\\nwrong address cannot lock the factory.",
+      "name": "set_admin",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "new_admin",
+          "type_": "address"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "fee_config",
+      "inputs": [],
+      "outputs": [
+        "address"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "group_wasm",
+      "inputs": [],
+      "outputs": [
+        {
+          "bytes_n": {
+            "n": 32
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "True only for programmes registered with `add_program`. Called by\\nGroup before accepting programme money; extends the entry's TTL.",
+      "name": "is_program",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "program",
+          "type_": "address"
+        }
+      ],
+      "outputs": [
+        "bool"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Admin registers one of the NGO's programmes (an AidProgram). Its\\ngroups then accept NGO funding and members' aid from it.",
+      "name": "add_program",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "program",
+          "type_": "address"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "group_count",
+      "inputs": [],
+      "outputs": [
+        "u64"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "A group reports that the loan it reported with `loan_opened` is closed (repaid, settled at exit, or written off).\\nA group can only take back what it reported: with none reported, nothing changes.",
+      "name": "loan_closed",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "group",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "account",
+          "type_": "address"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "A group reports that a loan was paid out to a member whose aid wallet is `account` (audit AP-1). Only a\\ngroup this factory deployed can; the count is per group, so one group can never take back another's.",
+      "name": "loan_opened",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "group",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "account",
+          "type_": "address"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Deploy a new group. Every initial signer must sign. `salt` is chosen\\nby the caller (random 32 bytes) and is part of what the signers sign;\\nit fixes the group's address together with the other arguments. The Group\\nconstructor validates the configuration, so an invalid group is never\\ndeployed or registered.\\n`group_wasm` is the hash of the group code the signers approve: if the\\nNGO admin has switched the code since, creation is refused, so nobody\\ngets a group running code they did not sign for.",
+      "name": "create_group",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "signers",
+          "type_": {
+            "vec": {
+              "element_type": "address"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "threshold",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "recovery",
+          "type_": {
+            "option": {
+              "value_type": "address"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "group_wasm",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "salt",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        }
+      ],
+      "outputs": [
+        "address"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Runs once at deploy. `group_wasm` is the hash of the Group wasm,\\nuploaded beforehand (`stellar contract upload`). `fee_config` is\\nHumanity Link's FeeConfig.",
+      "name": "__constructor",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "admin",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "usdc",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "registry",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "group_wasm",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "fee_config",
+          "type_": "address"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "True when anyone may create a group; false (the default) when the admin must sign too.",
+      "name": "open_creation",
+      "inputs": [],
+      "outputs": [
+        "bool"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Open group loans on the account, as the groups reported them. Groups made before the AP-1 version do not report.",
+      "name": "open_loans_of",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "account",
+          "type_": "address"
+        }
+      ],
+      "outputs": [
+        "u32"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Anyone may extend the lifetime of the open-loan counters of (group, account) (audit GM-2). A loan runs up to 36 months; the counters last\\nabout 173 days from the last report, and an archived counter would need a restore. Changes nothing but the lifetimes; the backend's\\nkeep-alive calls it for every open loan. Absent counters are left alone.",
+      "name": "bump_open_loan",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "group",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "account",
+          "type_": "address"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Admin gives up the claims a programme holds on up to MAX_RELEASE_BATCH\\naccounts in one call, for example to retire a programme (remove_program\\ndoes not touch claims). All or nothing: every account must be claimed by\\n`from`, or nothing changes. Each release starts a new epoch.",
+      "name": "release_claims",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "from",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "accounts",
+          "type_": {
+            "vec": {
+              "element_type": "address"
+            }
+          }
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Stop trusting a programme (compromised, retired or registered by\\nmistake): from now on no group accepts money or grants from it, it can no\\nlonger pay groups, and it can claim no new account. Grants it already gave\\nkeep their remainder rule. Admin only.\\n\\nIt does NOT take away what the programme already holds (audit 6, FR-1):\\nthe programme still issues aid to, and serves, the accounts it had claimed,\\nand keeps whatever USDC is in its pool. Full containment also needs the\\nclaims released (release_claims, or transfer_beneficiary one by one), the\\npool emptied, and the backend to stop signing for that programme.",
+      "name": "remove_program",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "program",
+          "type_": "address"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Point the factory (and the groups created from now on) at another\\nFeeConfig. Signed by HL's current fee admin, not the NGO admin.\\nExisting groups keep the FeeConfig they were created with.",
+      "name": "set_fee_config",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "fee_config",
+          "type_": "address"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Admin sets the wasm used for groups deployed from now on.\\nExisting groups keep running the code they were deployed with.",
+      "name": "set_group_wasm",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "wasm_hash",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "A programme claims a beneficiary account the first time it gives it\\naid. An account belongs to one programme only: each programme keeps\\nits own record of the account's aid, own money and loan money, and two\\nrecords of one account would let one programme's rules be bypassed\\nthrough the other. A beneficiary in two programmes gets two accounts.\\nA new claim needs the account's signature: it agrees to be custodial\\n(its key held by HumanityLink), which keeps it out of signer seats and\\nrecovery votes. Without it, a claim could strip any member (4M-1).",
+      "name": "claim_beneficiary",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "program",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "account",
+          "type_": "address"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Admin opens or closes group creation. Closed (the default): `create_group` also needs the admin's\\nsignature. Open: anyone with the signers' signatures can create a group. Existing groups are not affected.",
+      "name": "set_open_creation",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "open",
+          "type_": "bool"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "beneficiary_program",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "account",
+          "type_": "address"
+        }
+      ],
+      "outputs": [
+        {
+          "option": {
+            "value_type": "address"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "A programme gives up its own claim on an account (unregister). Only the\\nowning programme can. It never makes a claim and never moves one to\\nanother programme, so it needs no consent from the account. Starts a new\\nepoch, like transfer_beneficiary. A programme that was removed with\\nremove_program can still release the claims it holds (audit 6, FR-2): a\\nrelease only takes a claim away, and a new claim still needs a registered\\nprogramme.\\n\\nRefused while a group has reported an open loan on the account (audit AP-1): an admin key could\\notherwise strip the custodial protection from a borrower and leave a loan the programme cannot\\nroute. The factory admin's `release_claims` and `transfer_beneficiary` (recovery) are not stopped.",
+      "name": "release_beneficiary",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "program",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "account",
+          "type_": "address"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Move a beneficiary account to another programme, or release it\\n(None): a wrong or hostile claim, or a programme replaced by a new\\nversion. Admin only. The old programme then refuses the account; the\\nnew one starts with no aid recorded for it (its aid counts as other money).\\n`from` must be the current owner, so a mistaken or\\nstale call changes nothing. Every move starts a new epoch: a programme\\nthe account comes back to starts it with no aid recorded.",
+      "name": "transfer_beneficiary",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "account",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "from",
+          "type_": {
+            "option": {
+              "value_type": "address"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "to",
+          "type_": {
+            "option": {
+              "value_type": "address"
+            }
+          }
+        }
+      ],
+      "outputs": []
+    }
+  }
+]

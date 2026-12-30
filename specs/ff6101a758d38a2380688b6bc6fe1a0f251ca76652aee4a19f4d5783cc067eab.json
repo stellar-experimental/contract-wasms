@@ -1,0 +1,322 @@
+[
+  {
+    "udt_error_enum_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "Error",
+      "cases": [
+        {
+          "doc": "",
+          "name": "RateTooHigh",
+          "value": 1
+        },
+        {
+          "doc": "",
+          "name": "InvalidAmount",
+          "value": 2
+        },
+        {
+          "doc": "A setting is missing from storage. The constructor writes all three, so\\nthis cannot happen after deployment; it is a clear error instead of a\\nbare panic if it ever does.",
+          "name": "NotInitialized",
+          "value": 3
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "Rates",
+      "fields": [
+        {
+          "doc": "",
+          "name": "cash_bps",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "commerce_bps",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "funding_bps",
+          "type_": "u32"
+        }
+      ]
+    }
+  },
+  {
+    "udt_union_v0": {
+      "doc": "Which fee a transaction pays.",
+      "lib": "",
+      "name": "FeeKind",
+      "cases": [
+        {
+          "void_v0": {
+            "doc": "",
+            "name": "Funding"
+          }
+        },
+        {
+          "void_v0": {
+            "doc": "",
+            "name": "Commerce"
+          }
+        },
+        {
+          "void_v0": {
+            "doc": "",
+            "name": "Cash"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "What a charging contract needs: the rate and where the fee goes.",
+      "lib": "",
+      "name": "FeeQuote",
+      "fields": [
+        {
+          "doc": "",
+          "name": "bps",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "collector",
+          "type_": "address"
+        }
+      ]
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "AdminChanged",
+      "prefix_topics": [
+        "admin_changed"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "admin",
+          "type_": "address",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "RatesChanged",
+      "prefix_topics": [
+        "rates_changed"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "funding_bps",
+          "type_": "u32",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "commerce_bps",
+          "type_": "u32",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "cash_bps",
+          "type_": "u32",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "CollectorChanged",
+      "prefix_topics": [
+        "collector_changed"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "collector",
+          "type_": "address",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "The rate and fee wallet for one kind of fee (what charging contracts call).",
+      "name": "fee",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "kind",
+          "type_": {
+            "udt": {
+              "name": "FeeKind"
+            }
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "udt": {
+            "name": "FeeQuote"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "admin",
+      "inputs": [],
+      "outputs": [
+        "address"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "rates",
+      "inputs": [],
+      "outputs": [
+        {
+          "udt": {
+            "name": "Rates"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "The fee on `amount`, rounded down, as the charging contracts compute it\\n(for quotes in the app before the user confirms). An amount below 0, or\\nso large that the fee cannot be computed, is refused with InvalidAmount\\n(the multiplication is checked here, not left to the build settings).",
+      "name": "fee_for",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "kind",
+          "type_": {
+            "udt": {
+              "name": "FeeKind"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128"
+        }
+      ],
+      "outputs": [
+        "i128"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "collector",
+      "inputs": [],
+      "outputs": [
+        "address"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Hand the fee admin role to a new key; the new key signs too.\\n`admin` is the NEW admin, not the caller: the caller is checked by `require_admin` (the current admin). Scout's\\n`unnecessary_admin_parameter` flags this as a false positive: `admin.require_auth()` makes a mistyped address unable to take the role.",
+      "name": "set_admin",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "admin",
+          "type_": "address"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Change all three rates; applies from the next transaction.",
+      "name": "set_rates",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "rates",
+          "type_": {
+            "udt": {
+              "name": "Rates"
+            }
+          }
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "`admin` is HL's fee admin key, `collector` HL's fee wallet.",
+      "name": "__constructor",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "admin",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "collector",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "rates",
+          "type_": {
+            "udt": {
+              "name": "Rates"
+            }
+          }
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "The new fee wallet signs too: a wrong or unusable address would make\\nevery fee transfer, and so every payment, fail.",
+      "name": "set_collector",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "collector",
+          "type_": "address"
+        }
+      ],
+      "outputs": []
+    }
+  }
+]

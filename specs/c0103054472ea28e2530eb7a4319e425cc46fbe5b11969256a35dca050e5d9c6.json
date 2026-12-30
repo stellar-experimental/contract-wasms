@@ -1,0 +1,2191 @@
+[
+  {
+    "udt_struct_v0": {
+      "doc": "GroupFactory's record of who owns a beneficiary account (matched by shape).",
+      "lib": "",
+      "name": "Claim",
+      "fields": [
+        {
+          "doc": "",
+          "name": "epoch",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "program",
+          "type_": "address"
+        }
+      ]
+    }
+  },
+  {
+    "udt_error_enum_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "Error",
+      "cases": [
+        {
+          "doc": "",
+          "name": "InvalidAmount",
+          "value": 1
+        },
+        {
+          "doc": "",
+          "name": "NotAdmin",
+          "value": 2
+        },
+        {
+          "doc": "",
+          "name": "ContractPaused",
+          "value": 3
+        },
+        {
+          "doc": "",
+          "name": "InsufficientBalance",
+          "value": 4
+        },
+        {
+          "doc": "",
+          "name": "NotMerchant",
+          "value": 5
+        },
+        {
+          "doc": "",
+          "name": "NotGroup",
+          "value": 8
+        },
+        {
+          "doc": "",
+          "name": "GroupContributionsDisabled",
+          "value": 9
+        },
+        {
+          "doc": "",
+          "name": "CashOutsDisabled",
+          "value": 10
+        },
+        {
+          "doc": "",
+          "name": "CashOutNotAllowed",
+          "value": 11
+        },
+        {
+          "doc": "",
+          "name": "NotEnoughAid",
+          "value": 12
+        },
+        {
+          "doc": "",
+          "name": "AidRepaymentsDisabled",
+          "value": 13
+        },
+        {
+          "doc": "",
+          "name": "NotBorrowersLoan",
+          "value": 14
+        },
+        {
+          "doc": "",
+          "name": "CashInsDisabled",
+          "value": 15
+        },
+        {
+          "doc": "",
+          "name": "NotEnoughOwnMoney",
+          "value": 16
+        },
+        {
+          "doc": "",
+          "name": "P2PDisabled",
+          "value": 17
+        },
+        {
+          "doc": "",
+          "name": "NotBeneficiary",
+          "value": 18
+        },
+        {
+          "doc": "",
+          "name": "OverP2PMax",
+          "value": 19
+        },
+        {
+          "doc": "",
+          "name": "NotEnoughToSend",
+          "value": 20
+        },
+        {
+          "doc": "",
+          "name": "SendToSelf",
+          "value": 21
+        },
+        {
+          "doc": "",
+          "name": "OtherProgram",
+          "value": 22
+        },
+        {
+          "doc": "",
+          "name": "MerchantCannotBeBeneficiary",
+          "value": 23
+        },
+        {
+          "doc": "",
+          "name": "MerchantBuysDisabled",
+          "value": 24
+        },
+        {
+          "doc": "",
+          "name": "FactoryAlreadyListed",
+          "value": 25
+        },
+        {
+          "doc": "",
+          "name": "TooManyFactories",
+          "value": 26
+        },
+        {
+          "doc": "",
+          "name": "NotAGroupFactory",
+          "value": 27
+        },
+        {
+          "doc": "",
+          "name": "FactoryNotListed",
+          "value": 28
+        },
+        {
+          "doc": "",
+          "name": "BeneficiaryHoldsMoney",
+          "value": 29
+        },
+        {
+          "doc": "",
+          "name": "TreasuryIsAdmin",
+          "value": 30
+        },
+        {
+          "doc": "An amount, a total or a balance record would leave its valid range: an\\noverflow, or a record below zero. Cannot happen while the records match\\nthe account; checked here, not left to the build settings (audit 4).",
+          "name": "AmountOutOfRange",
+          "value": 31
+        },
+        {
+          "doc": "A setting is missing from storage. The constructor writes all of them, so\\nthis cannot happen after deployment; a clear error instead of a bare panic.",
+          "name": "NotInitialized",
+          "value": 32
+        },
+        {
+          "doc": "The USDC the factory names is not a Stellar Asset contract. `fee_paid` tells \"the fee wallet cannot receive\"\\nfrom other failures with `authorized`, which only a Stellar Asset contract has; with another token every\\nfailed fee transfer would look like a waiver (Almanax scan, December 2026).",
+          "name": "UsdcNotStellarAsset",
+          "value": 33
+        },
+        {
+          "doc": "The FeeConfig the factory names does not answer (or quotes more than 5%) at deployment (audit X7-2): every fee would silently be zero.",
+          "name": "NotFeeConfig",
+          "value": 34
+        }
+      ]
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "Funded",
+      "prefix_topics": [
+        "funded"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "from",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "total_funded",
+          "type_": "i128",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "udt_union_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "FeeKind",
+      "cases": [
+        {
+          "void_v0": {
+            "doc": "",
+            "name": "Funding"
+          }
+        },
+        {
+          "void_v0": {
+            "doc": "",
+            "name": "Commerce"
+          }
+        },
+        {
+          "void_v0": {
+            "doc": "",
+            "name": "Cash"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "P2PSent",
+      "prefix_topics": [
+        "p2p_sent"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "from",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "to",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "aid_amount",
+          "type_": "i128",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "FeeQuote",
+      "fields": [
+        {
+          "doc": "",
+          "name": "bps",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "collector",
+          "type_": "address"
+        }
+      ]
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "AidSpent",
+      "prefix_topics": [
+        "aid_spent"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "beneficiary",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "merchant",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "aid_amount",
+          "type_": "i128",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "total_spent",
+          "type_": "i128",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "CashedIn",
+      "prefix_topics": [
+        "cashed_in"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "beneficiary",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "merchant",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "total_cashed_in",
+          "type_": "i128",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "udt_union_v0": {
+      "doc": "What happens to the rest of a group grant (the group contract's type, by shape).",
+      "lib": "",
+      "name": "Remainder",
+      "cases": [
+        {
+          "void_v0": {
+            "doc": "",
+            "name": "CarryOver"
+          }
+        },
+        {
+          "void_v0": {
+            "doc": "",
+            "name": "ReturnToNgo"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "AidIssued",
+      "prefix_topics": [
+        "aid_issued"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "beneficiary",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "total_issued",
+          "type_": "i128",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "A platform fee went to Humanity Link's fee wallet.",
+      "lib": "",
+      "name": "FeeCharged",
+      "prefix_topics": [
+        "fee_charged"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "kind",
+          "type_": {
+            "udt": {
+              "name": "FeeKind"
+            }
+          },
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "payer",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "base",
+          "type_": "i128",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "fee",
+          "type_": "i128",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "aid_amount",
+          "type_": "i128",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "collector",
+          "type_": "address",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "AidReleased",
+      "prefix_topics": [
+        "aid_released"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "beneficiary",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "AidReturned",
+      "prefix_topics": [
+        "aid_returned"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "beneficiary",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "GroupFunded",
+      "prefix_topics": [
+        "group_funded"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "group",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "total_to_groups",
+          "type_": "i128",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "AdminChanged",
+      "prefix_topics": [
+        "admin_changed"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "old",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "new",
+          "type_": "address",
+          "location": "topic_list"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "AidCashedOut",
+      "prefix_topics": [
+        "aid_cashed_out"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "beneficiary",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "merchant",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "aid_amount",
+          "type_": "i128",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "total_cashed_out",
+          "type_": "i128",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "PausedChanged",
+      "prefix_topics": [
+        "paused_changed"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "admin",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "paused",
+          "type_": "bool",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "CashInsChanged",
+      "prefix_topics": [
+        "cash_ins_changed"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "enabled",
+          "type_": "bool",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "CashOutsChanged",
+      "prefix_topics": [
+        "cash_outs_changed"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "enabled",
+          "type_": "bool",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "GroupLoanRepaid",
+      "prefix_topics": [
+        "group_loan_repaid"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "beneficiary",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "group",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "loan_id",
+          "type_": "u64",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "aid_amount",
+          "type_": "i128",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "GroupGrantFunded",
+      "prefix_topics": [
+        "group_grant_funded"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "group",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "grant_id",
+          "type_": "u32",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "purpose",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          },
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "end_at",
+          "type_": "u64",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "remainder",
+          "type_": {
+            "udt": {
+              "name": "Remainder"
+            }
+          },
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "total_to_groups",
+          "type_": "i128",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "GroupFactoryAdded",
+      "prefix_topics": [
+        "group_factory_added"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "group_factory",
+          "type_": "address",
+          "location": "topic_list"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "EmergencyWithdrawn",
+      "prefix_topics": [
+        "emergency_withdrawn"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "to",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "total_withdrawn",
+          "type_": "i128",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "P2PSettingsChanged",
+      "prefix_topics": [
+        "p2p_settings_changed"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "enabled",
+          "type_": "bool",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "max_per_transfer",
+          "type_": "i128",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "GroupFactoryRemoved",
+      "prefix_topics": [
+        "group_factory_removed"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "group_factory",
+          "type_": "address",
+          "location": "topic_list"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "GroupPayoutCredited",
+      "prefix_topics": [
+        "group_payout_credited"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "group",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "beneficiary",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "credited",
+          "type_": "i128",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "MerchantBuysChanged",
+      "prefix_topics": [
+        "merchant_buys_changed"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "enabled",
+          "type_": "bool",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "AidRepaymentsChanged",
+      "prefix_topics": [
+        "aid_repayments_changed"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "enabled",
+          "type_": "bool",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "AidContributedToGroup",
+      "prefix_topics": [
+        "aid_contributed_to_group"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "beneficiary",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "group",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "total_contributed_to_groups",
+          "type_": "i128",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "BeneficiaryRegistered",
+      "prefix_topics": [
+        "beneficiary_registered"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "beneficiary",
+          "type_": "address",
+          "location": "topic_list"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "BoughtFromBeneficiary",
+      "prefix_topics": [
+        "bought_from_beneficiary"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "merchant",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "beneficiary",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "total_merchant_buys",
+          "type_": "i128",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "OwnContributedToGroup",
+      "prefix_topics": [
+        "own_contributed_to_group"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "beneficiary",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "group",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "total_own_to_groups",
+          "type_": "i128",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "BeneficiaryUnregistered",
+      "prefix_topics": [
+        "beneficiary_unregistered"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "beneficiary",
+          "type_": "address",
+          "location": "topic_list"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "GroupContributionsChanged",
+      "prefix_topics": [
+        "group_contributions_changed"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "enabled",
+          "type_": "bool",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "NGO transfers `amount` USDC (7 decimals: 1 USDC = 10_000_000) from\\n`from` into this contract. `from` is the NGO admin or, from v0.14, the\\ntreasury fixed at deploy: a cold multisig funds the pool one round at a\\ntime with its own signatures, and the admin account never holds the money.",
+      "name": "fund",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "from",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "usdc",
+      "inputs": [],
+      "outputs": [
+        "address"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "admin",
+      "inputs": [],
+      "outputs": [
+        "address"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Pause normal operations (fund, issue_aid, spend_at_merchant, fund_group, contribute_to_group). Admin only.",
+      "name": "pause",
+      "inputs": [],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Actual USDC held by the contract (source of truth for the pool).",
+      "name": "balance",
+      "inputs": [],
+      "outputs": [
+        "i128"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "factory",
+      "inputs": [],
+      "outputs": [
+        "address"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Maximum per P2P transfer; 0 = no maximum.",
+      "name": "p2p_max",
+      "inputs": [],
+      "outputs": [
+        "i128"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Admin enables or disables P2P for this programme. Works while paused.",
+      "name": "set_p2p",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "enabled",
+          "type_": "bool"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Resume normal operations (unpause). Admin only.",
+      "name": "unpause",
+      "inputs": [],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Contract version (v0.14 = 14). Programmes without this view are\\nv0.11 or older. From v0.12 the cash-in fee is deducted from the member.\\nv0.13 adds funding of other factories' groups, refuses beneficiary\\naccounts as merchants and the end-of-pilot aid functions.\\nv0.14 adds registration, unregistering, batch issuing and a fixed treasury (see the header).",
+      "name": "version",
+      "inputs": [],
+      "outputs": [
+        "u32"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "registry",
+      "inputs": [],
+      "outputs": [
+        "address"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Where emergency_withdraw sends USDC (fixed at deploy).",
+      "name": "treasury",
+      "inputs": [],
+      "outputs": [
+        "address"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "is_paused",
+      "inputs": [],
+      "outputs": [
+        "bool"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "NGO admin sends `amount` USDC from the programme pool to the beneficiary's wallet.\\nThe beneficiary wallet needs a USDC trustline, or the transfer fails.",
+      "name": "issue_aid",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "beneficiary",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Current admin transfers admin rights to `new_admin`, who signs too.\\nWorks while paused (e.g. to rotate a compromised key).",
+      "name": "set_admin",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "new_admin",
+          "type_": "address"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Humanity Link's FeeConfig used by this programme.",
+      "name": "fee_config",
+      "inputs": [],
+      "outputs": [
+        "address"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "NGO admin sends `amount` USDC from the programme pool to a group wallet,\\nthen the group records it as NGO funding (Group.receive_from_program).",
+      "name": "fund_group",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "group",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "The NGO takes a beneficiary's leftover aid back into the pool. Both the\\nadmin and the beneficiary's account sign (for a custodial wallet the\\nbackend signs for the account). Only the aid the programme records\\nmoves; the account's other money stays. Works while paused.",
+      "name": "return_aid",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "beneficiary",
+          "type_": "address"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "All platform fees charged through this programme.",
+      "name": "total_fees",
+      "inputs": [],
+      "outputs": [
+        "i128"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "p2p_enabled",
+      "inputs": [],
+      "outputs": [
+        "bool"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "The NGO releases a beneficiary's leftover aid: it becomes their own\\nmoney (they can save it, send it P2P, cash it out), and the aid\\nrestrictions end for it. No USDC moves. The NGO decides this alone, with\\nno consent step for the member (end of a pilot). Only for this\\nprogramme's accounts. Works while paused.",
+      "name": "release_aid",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "beneficiary",
+          "type_": "address"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Admin sets the maximum per P2P transfer; 0 = no maximum. Can be\\nchanged at any time and applies from the next transfer.",
+      "name": "set_p2p_max",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "max_per_transfer",
+          "type_": "i128"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "total_spent",
+      "inputs": [],
+      "outputs": [
+        "i128"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Admin enables or disables cash_in_at_merchant. Works while paused.",
+      "name": "set_cash_ins",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "enabled",
+          "type_": "bool"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "total_funded",
+      "inputs": [],
+      "outputs": [
+        "i128"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "total_issued",
+      "inputs": [],
+      "outputs": [
+        "i128"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Constructor, set addresses so initialization cannot be front-run.\\n`factory` is the NGO's GroupFactory; USDC and the MerchantRegistry are\\ncopied from it, so they cannot differ from what the NGO's groups use.\\n`treasury` is where emergency_withdraw sends USDC, for good: a cold\\n(multisig) account, so a stolen admin key cannot send the pool anywhere else.\\nIt must differ from the admin (else the protection would be void).\\nKEY CUSTODY: the treasury can never be changed, so it must be a multisig\\naccount with a recovery signer, a USDC trustline, and keys kept off the\\nbackend. If its keys are lost, whatever emergency_withdraw sends is lost.",
+      "name": "__constructor",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "admin",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "factory",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "treasury",
+          "type_": "address"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Admin enables or disables offramp_at_merchant for this programme.\\nWorks while paused, like the other admin settings.",
+      "name": "set_cash_outs",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "enabled",
+          "type_": "bool"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "total_aid_p2p",
+      "inputs": [],
+      "outputs": [
+        "i128"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "total_own_p2p",
+      "inputs": [],
+      "outputs": [
+        "i128"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Aid this beneficiary still holds by the programme's records (v0.7).\\nMoney in their account above this is other money, such as a loan.",
+      "name": "aid_balance_of",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "beneficiary",
+          "type_": "address"
+        }
+      ],
+      "outputs": [
+        "i128"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "True if this programme has issued aid to the address (a P2P recipient).",
+      "name": "is_beneficiary",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "who",
+          "type_": "address"
+        }
+      ],
+      "outputs": [
+        "bool"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Own money (from cash-in) this beneficiary still holds (v0.8).",
+      "name": "own_balance_of",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "beneficiary",
+          "type_": "address"
+        }
+      ],
+      "outputs": [
+        "i128"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Several issuances in one transaction (one admin signature, one pause and\\nadmin check). All or nothing: one refused item rolls the whole batch\\nback, exactly as the same calls would one by one. Each item emits its\\nown AidIssued event. At most MAX_AID_BATCH items.",
+      "name": "batch_issue_aid",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "items",
+          "type_": {
+            "vec": {
+              "element_type": {
+                "tuple": {
+                  "value_types": [
+                    "address",
+                    "i128"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "The extra GroupFactories whose groups the NGO may fund.",
+      "name": "group_factories",
+      "inputs": [],
+      "outputs": [
+        {
+          "vec": {
+            "element_type": "address"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "total_cashed_in",
+      "inputs": [],
+      "outputs": [
+        "i128"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "total_to_groups",
+      "inputs": [],
+      "outputs": [
+        "i128"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "total_withdrawn",
+      "inputs": [],
+      "outputs": [
+        "i128"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "cash_ins_enabled",
+      "inputs": [],
+      "outputs": [
+        "bool"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Pool money to a group's own pot for a group purpose (`purpose` = hash\\nof the grant description). The group spends it only at merchants, by\\nsigner proposal; `remainder` says what happens to any rest after\\n`end_at` (0 = at the group's share-out): carry over, or return here.\\nIt never becomes savers' money (use fund_group, a top-up, for that).\\nAdmin only. Returns the group's grant id.",
+      "name": "fund_group_grant",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "group",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "purpose",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "end_at",
+          "type_": "u64"
+        },
+        {
+          "doc": "",
+          "name": "remainder",
+          "type_": {
+            "udt": {
+              "name": "Remainder"
+            }
+          }
+        }
+      ],
+      "outputs": [
+        "u32"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Beneficiary repays `amount` on their own active loan `loan_id` in a\\ngroup of this NGO, from their account. Other money is used first; aid\\nonly for the rest and only if the NGO allows it. The group's own\\n`repay` moves the USDC (signed by the beneficiary in the same\\nauthorization) and checks the amount owed.",
+      "name": "repay_group_loan",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "beneficiary",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "group",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "loan_id",
+          "type_": "u64"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Aid cashed out at merchants (offramp_at_merchant), not in total_spent.",
+      "name": "total_cashed_out",
+      "inputs": [],
+      "outputs": [
+        "i128"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "The NGO adds another GroupFactory whose groups it may fund with\\nfund_group and fund_group_grant, for example the\\nplatform's factory for independent groups. Funding still needs that\\nfactory's admin to register this programme there (`add_program`): a\\ngroup only accepts money from a programme its own factory knows. The\\nfactory must answer `usdc()` with this programme's USDC. Beneficiary\\nmoney (aid savings, own savings, repayments, payouts) never goes to\\nthese groups. Works while paused.\\n\\nTRUST: listing a factory trusts that factory's admin (and the group code\\nit deploys) with the funded money. The factory alone answers whether an\\naddress is a group, so a hostile or compromised factory can name an\\nattacker's contract a group, and `fund_group*` then moves the funded\\namount to it (at most `amount` per call, and only when the NGO admin\\nfunds it). List only a factory whose admin you trust (re-review RA-1).",
+      "name": "add_group_factory",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "group_factory",
+          "type_": "address"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "True if the NGO allows offramp_at_merchant.",
+      "name": "cash_outs_enabled",
+      "inputs": [],
+      "outputs": [
+        "bool"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Admin allows or forbids merchants buying from beneficiaries (v0.12).\\nWorks while paused, like the other switches.",
+      "name": "set_merchant_buys",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "enabled",
+          "type_": "bool"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Beneficiary pays `amount` USDC from their own wallet to a whitelisted merchant.\\nThe beneficiary signs; AidProgram checks the rules, then moves the USDC.",
+      "name": "spend_at_merchant",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "beneficiary",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "merchant",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "The part of those fees paid from beneficiaries' aid.",
+      "name": "total_aid_to_fees",
+      "inputs": [],
+      "outputs": [
+        "i128"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Other money (loans) spent at merchants; total_spent counts aid only.",
+      "name": "total_spent_other",
+      "inputs": [],
+      "outputs": [
+        "i128"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Admin pulls `amount` USDC out of the pool and back to the treasury fixed\\nat deploy (v0.14; before, to any address). Works whether or not the\\ncontract is paused. Use it to return what a round did not spend.",
+      "name": "emergency_withdraw",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Admin allows or forbids repaying group loans with aid. Off by default:\\nloans are then repaid only with other money (the loan itself, or money\\nthe beneficiary brought in). Works while paused.",
+      "name": "set_aid_repayments",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "enabled",
+          "type_": "bool"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Leftover aid released as own money, and returned to the pool.",
+      "name": "total_aid_released",
+      "inputs": [],
+      "outputs": [
+        "i128"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "total_aid_returned",
+      "inputs": [],
+      "outputs": [
+        "i128"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Aid used to repay group loans (only if the NGO allowed it).",
+      "name": "total_aid_to_loans",
+      "inputs": [],
+      "outputs": [
+        "i128"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "A member hands `amount` worth of cash to a merchant allowed to handle\\ncash (can_cash_out), and the merchant sends `amount` USDC to the\\nmember's account. Signed by the merchant, whose USDC moves. It is the\\nmember's own money: not aid, not a loan.",
+      "name": "cash_in_at_merchant",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "merchant",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "beneficiary",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "A beneficiary puts `amount` of their aid into a group they belong to.\\nSigned by the beneficiary alone; the NGO controls this path with\\nset_group_contributions, not by co-signing each contribution.\\nThe USDC moves beneficiary -> group here, and the group records it as\\nthe beneficiary's aid contribution (it checks membership).",
+      "name": "contribute_to_group",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "beneficiary",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "group",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "A registered group reports that it paid `amount` of a member's savings\\n(share-out, exit, emergency withdrawal, held or owed payout; never a\\nloan) to `beneficiary`, after the transfer. If the account is this\\nprogramme's, the payout is booked as own money, so the member can save\\nit again or send it P2P; otherwise nothing happens. Never blocks the\\ngroup's payout: works while paused and books at most what the account\\nreally holds. Called by Group v1.1+ (v0.12; v0.13 reconciles first).\\nThe report is trusted up to the account's balance: a registered group is\\ngenuine Group code and reports what it really paid. A lying registered\\ngroup (a compromised factory admin) could relabel the account's aid as\\nown money; the pool and the balance do not change (re-review RA-3).",
+      "name": "credit_group_payout",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "group",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "beneficiary",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Beneficiary cashes out `amount` USDC of aid at a merchant: the merchant\\nhands over local cash and receives the USDC. The same movement as a\\npurchase, with its own rules (programme allows cash-outs, merchant may\\npay out cash) and its own event and total. Signed by the beneficiary.",
+      "name": "offramp_at_merchant",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "beneficiary",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "merchant",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Beneficiary `from` sends `amount` to beneficiary `to`, both of this\\nprogramme. Aid first, then own money; loan money cannot be sent. What\\nwas aid stays aid for the recipient, own money stays own money.",
+      "name": "send_to_beneficiary",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "from",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "to",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "total_merchant_buys",
+      "inputs": [],
+      "outputs": [
+        "i128"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "total_own_to_groups",
+      "inputs": [],
+      "outputs": [
+        "i128"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "A whitelisted merchant buys goods from beneficiary `beneficiary` for\\n`amount` (v0.12). The merchant signs; the beneficiary receives the full\\nprice as own money (they may save it in a group or send it P2P). The\\ncommerce fee is the buyer's, on top. A member's passkey wallet (in no\\nprogramme) just receives the USDC and is not claimed, as with cash-in.",
+      "name": "buy_from_beneficiary",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "merchant",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "beneficiary",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Claim an account as this programme's beneficiary WITHOUT sending aid.\\nAdmin signs, and so does the account (its one-time consent to be\\ncustodial, audit 4M-1). Afterwards issue_aid / batch_issue_aid need\\nonly the admin. Refused for merchants and for accounts of another\\nprogramme. Registering again is harmless.",
+      "name": "register_beneficiary",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "beneficiary",
+          "type_": "address"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "The NGO stops funding groups of a factory it added. Works while paused.",
+      "name": "remove_group_factory",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "group_factory",
+          "type_": "address"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Other money used to repay group loans.",
+      "name": "total_other_to_loans",
+      "inputs": [],
+      "outputs": [
+        "i128"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "merchant_buys_enabled",
+      "inputs": [],
+      "outputs": [
+        "bool"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "True if the NGO allows aid to repay group loans.",
+      "name": "aid_repayments_enabled",
+      "inputs": [],
+      "outputs": [
+        "bool"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Other money (loans) cashed out at merchants.",
+      "name": "total_cashed_out_other",
+      "inputs": [],
+      "outputs": [
+        "i128"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Give up the claim on an account that is no longer a beneficiary (never\\npaid, or fully spent). Admin only. Refused if the account is not this\\nprogramme's, or if it still holds more than DUST of USDC (spend or cash out first). Not blocked by\\npause. The account can be claimed again later, with its own consent.",
+      "name": "unregister_beneficiary",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "beneficiary",
+          "type_": "address"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "A member saves `amount` of their own money (from cash-in) in a group of\\nthis NGO. The group records it as the member's own money\\n(Group.contribute, signed by the member in the same authorization).\\nAid goes through contribute_to_group; loan money cannot be saved.",
+      "name": "contribute_own_to_group",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "beneficiary",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "group",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Admin enables or disables contribute_to_group for this programme.\\nWorks while paused, like the other admin settings.",
+      "name": "set_group_contributions",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "enabled",
+          "type_": "bool"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "total_group_payouts_own",
+      "inputs": [],
+      "outputs": [
+        "i128"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "True if the NGO allows contribute_to_group.",
+      "name": "group_contributions_enabled",
+      "inputs": [],
+      "outputs": [
+        "bool"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "total_contributed_to_groups",
+      "inputs": [],
+      "outputs": [
+        "i128"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "register_beneficiary for several accounts in one transaction\\n(all or nothing, at most MAX_AID_BATCH).",
+      "name": "batch_register_beneficiaries",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "beneficiaries",
+          "type_": {
+            "vec": {
+              "element_type": "address"
+            }
+          }
+        }
+      ],
+      "outputs": []
+    }
+  }
+]
