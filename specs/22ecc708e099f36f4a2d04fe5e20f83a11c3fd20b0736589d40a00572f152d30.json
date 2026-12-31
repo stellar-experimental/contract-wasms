@@ -1,0 +1,1290 @@
+[
+  {
+    "udt_struct_v0": {
+      "doc": "One to four pinned hops. One hop is a direct swap; withdrawal uses the reverse path.",
+      "lib": "",
+      "name": "Route",
+      "fields": [
+        {
+          "doc": "",
+          "name": "hops",
+          "type_": {
+            "vec": {
+              "element_type": {
+                "udt": {
+                  "name": "RouteHop"
+                }
+              }
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "path",
+          "type_": {
+            "vec": {
+              "element_type": "address"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "router",
+          "type_": "address"
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "Immutable configuration, set once at construction.\\n\\nDependency precision is validated and cached separately during construction.",
+      "lib": "",
+      "name": "Config",
+      "fields": [
+        {
+          "doc": "Underlying asset the vault deposits/withdraws (USDC).",
+          "name": "asset",
+          "type_": "address"
+        },
+        {
+          "doc": "Value-accruing investment asset the strategy swaps into and holds (e.g. CETES).",
+          "name": "investment_asset",
+          "type_": "address"
+        },
+        {
+          "doc": "SEP-40 price feed (Reflector-shaped) used to cross-check the Aqua quote.",
+          "name": "oracle",
+          "type_": "address"
+        },
+        {
+          "doc": "Protocol upgrade authorization registry.",
+          "name": "rbac",
+          "type_": "address"
+        },
+        {
+          "doc": "Exact reversible swap path and registered pool identities.",
+          "name": "route",
+          "type_": {
+            "udt": {
+              "name": "Route"
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "Keeper-tunable parameters. Updated wholesale by the keeper-gated extension methods so\\nevery change is a single atomic instance write.",
+      "lib": "",
+      "name": "Params",
+      "fields": [
+        {
+          "doc": "The only address allowed to harvest and to call the extension/admin methods.",
+          "name": "keeper",
+          "type_": "address"
+        },
+        {
+          "doc": "Per-deposit cap (USDC). Bounds our own swap impact on the Aqua pool.",
+          "name": "max_deposit",
+          "type_": "i128"
+        },
+        {
+          "doc": "Max tolerated disagreement between the oracle and Aqua quotes, in bps.",
+          "name": "max_spread_bps",
+          "type_": "u32"
+        },
+        {
+          "doc": "Strategy-level NAV cap (USDC). Bounds the share of the pool we can own.",
+          "name": "max_tvl",
+          "type_": "i128"
+        },
+        {
+          "doc": "When true, new deposits are refused; withdrawals stay open.",
+          "name": "paused",
+          "type_": "bool"
+        },
+        {
+          "doc": "Oracle staleness window: reject a price older than this many seconds.",
+          "name": "quote_ttl_seconds",
+          "type_": "u64"
+        },
+        {
+          "doc": "Execution slippage tolerance applied to swap `min_out` / `max_in`, in bps.",
+          "name": "slippage_bps",
+          "type_": "u32"
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "A registered Aquarius pool connecting adjacent route assets.",
+      "lib": "",
+      "name": "RouteHop",
+      "fields": [
+        {
+          "doc": "",
+          "name": "pool",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "pool_index",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "tokens",
+          "type_": {
+            "vec": {
+              "element_type": "address"
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "udt_error_enum_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "StrategyError",
+      "cases": [
+        {
+          "doc": "",
+          "name": "NotInitialized",
+          "value": 401
+        },
+        {
+          "doc": "",
+          "name": "InvalidArgument",
+          "value": 411
+        },
+        {
+          "doc": "",
+          "name": "InsufficientBalance",
+          "value": 412
+        },
+        {
+          "doc": "",
+          "name": "UnderflowOverflow",
+          "value": 413
+        },
+        {
+          "doc": "",
+          "name": "ArithmeticError",
+          "value": 414
+        },
+        {
+          "doc": "",
+          "name": "InvalidSharesMinted",
+          "value": 416
+        },
+        {
+          "doc": "",
+          "name": "OnlyPositiveAmountAllowed",
+          "value": 417
+        },
+        {
+          "doc": "",
+          "name": "NotAuthorized",
+          "value": 418
+        },
+        {
+          "doc": "",
+          "name": "ExternalError",
+          "value": 422
+        },
+        {
+          "doc": "",
+          "name": "InvalidRoute",
+          "value": 460
+        },
+        {
+          "doc": "",
+          "name": "InvalidPool",
+          "value": 461
+        },
+        {
+          "doc": "",
+          "name": "InternalSwapError",
+          "value": 454
+        }
+      ]
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "PauseEvent",
+      "prefix_topics": [
+        "pause_event"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "strategy_name",
+          "type_": "string",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "paused",
+          "type_": "bool",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "DepositEvent",
+      "prefix_topics": [
+        "deposit_event"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "strategy_name",
+          "type_": "string",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "from",
+          "type_": "address",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "HarvestEvent",
+      "prefix_topics": [
+        "harvest_event"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "strategy_name",
+          "type_": "string",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "from",
+          "type_": "address",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "price_per_share",
+          "type_": "i128",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "WithdrawEvent",
+      "prefix_topics": [
+        "withdraw_event"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "strategy_name",
+          "type_": "string",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "from",
+          "type_": "address",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "PriceJumpEvent",
+      "prefix_topics": [
+        "price_jump_event"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "strategy_name",
+          "type_": "string",
+          "location": "topic_list"
+        },
+        {
+          "doc": "Previous USDC-per-investment asset rate, scaled by `SCALAR_12`.",
+          "name": "last_rate",
+          "type_": "i128",
+          "location": "data"
+        },
+        {
+          "doc": "New USDC-per-investment asset rate, scaled by `SCALAR_12`.",
+          "name": "new_rate",
+          "type_": "i128",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "SetKeeperEvent",
+      "prefix_topics": [
+        "set_keeper_event"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "strategy_name",
+          "type_": "string",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "old_keeper",
+          "type_": "address",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "new_keeper",
+          "type_": "address",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "SpreadAlertEvent",
+      "prefix_topics": [
+        "spread_alert_event"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "strategy_name",
+          "type_": "string",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "timestamp",
+          "type_": "u64",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "SetDepositorEvent",
+      "prefix_topics": [
+        "set_depositor_event"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "strategy_name",
+          "type_": "string",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "depositor",
+          "type_": "address",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "allowed",
+          "type_": "bool",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "ParamsUpdatedEvent",
+      "prefix_topics": [
+        "params_updated_event"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "strategy_name",
+          "type_": "string",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "field",
+          "type_": "symbol",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "old_value",
+          "type_": "i128",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "new_value",
+          "type_": "i128",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "SetAllowedHashEvent",
+      "prefix_topics": [
+        "set_allowed_hash_event"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "strategy_name",
+          "type_": "string",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "hash",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          },
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "allowed",
+          "type_": "bool",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "ImplementationChanged",
+      "prefix_topics": [
+        "implementation_changed"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "operator",
+          "type_": "address",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "wasm_hash",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          },
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "InvestmentBalanceAnomalyEvent",
+      "prefix_topics": [
+        "investment_balance_anomaly_event"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "strategy_name",
+          "type_": "string",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "expected",
+          "type_": "i128",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "actual",
+          "type_": "i128",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Returns the DeFindex underlying asset.\\n\\n# Arguments\\n* `e` - Execution environment.\\n\\n# Returns\\nThe configured underlying token address.\\n\\n# Errors\\nInvalid parameters, authorization, accounting, pricing or dependency failures.",
+      "name": "asset",
+      "inputs": [],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "address",
+            "error_type": {
+              "udt": {
+                "name": "StrategyError"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Returns the caller position in underlying asset units.\\n\\n# Arguments\\n* `e` - Execution environment.\\n* `from` - Vault or account whose position is read or changed.\\n\\n# Returns\\nConservative value of the vault position in underlying atomic units.\\n\\n# Errors\\nInvalid parameters, authorization, accounting, pricing or dependency failures.",
+      "name": "balance",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "from",
+          "type_": "address"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "i128",
+            "error_type": {
+              "udt": {
+                "name": "StrategyError"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Invests an authorized underlying deposit along the pinned route.\\n\\n# Arguments\\n* `e` - Execution environment.\\n* `amount` - Positive underlying amount in atomic units.\\n* `from` - Vault or account whose position is read or changed.\\n\\n# Returns\\nThe depositing vault\\xe2\\x80\\x99s resulting balance in underlying atomic units.\\n\\n# Errors\\nInvalid parameters, authorization, accounting, pricing or dependency failures.",
+      "name": "deposit",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "from",
+          "type_": "address"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "i128",
+            "error_type": {
+              "udt": {
+                "name": "StrategyError"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Emits keeper-authorized strategy valuation telemetry.\\n\\n# Arguments\\n* `e` - Execution environment.\\n* `from` - Vault or account whose position is read or changed.\\n* `_data` - Unused DeFindex harvest payload; accepted for interface compatibility.\\n\\n# Returns\\nSuccess after emitting valuation or price-alert telemetry.\\n\\n# Errors\\nInvalid parameters, authorization, accounting, pricing or dependency failures.",
+      "name": "harvest",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "from",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "data",
+          "type_": {
+            "option": {
+              "value_type": "bytes"
+            }
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "void",
+            "error_type": {
+              "udt": {
+                "name": "StrategyError"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Replaces the implementation under the protocol Upgrader role.\\n# Arguments\\n* `e` - Execution environment.\\n* `new_wasm_hash` - Installed replacement code.\\n* `operator` - Authorized Upgrader.\\n# Errors\\nAuthorization, role or missing code errors.",
+      "name": "upgrade",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "new_wasm_hash",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "operator",
+          "type_": "address"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Withdraws underlying using idle funds first and the reverse route as needed.\\n\\n# Arguments\\n* `e` - Execution environment.\\n* `amount` - Positive underlying amount in atomic units.\\n* `from` - Vault or account whose position is read or changed.\\n* `to` - Recipient of the withdrawn underlying tokens.\\n\\n# Returns\\nThe withdrawing vault\\xe2\\x80\\x99s remaining balance in underlying atomic units.\\n\\n# Errors\\nInvalid parameters, authorization, accounting, pricing or dependency failures.",
+      "name": "withdraw",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "from",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "to",
+          "type_": "address"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "i128",
+            "error_type": {
+              "udt": {
+                "name": "StrategyError"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Reads the immutable configuration.\\n# Arguments\\n* `e` - Execution environment.\\n# Returns\\nConfigured dependencies and complete route.\\n# Errors\\nNotInitialized if configuration is missing.",
+      "name": "get_config",
+      "inputs": [],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": {
+              "udt": {
+                "name": "Config"
+              }
+            },
+            "error_type": {
+              "udt": {
+                "name": "StrategyError"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Returns the current keeper.\\n\\n# Arguments\\n* `e` - Execution environment.\\n\\n# Returns\\nThe keeper address.\\n\\n# Errors\\nInvalid parameters, authorization, accounting, pricing or dependency failures.",
+      "name": "get_keeper",
+      "inputs": [],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "address",
+            "error_type": {
+              "udt": {
+                "name": "StrategyError"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Returns the current strategy policy controls.\\n\\n# Arguments\\n* `e` - Execution environment.\\n\\n# Returns\\nThe current policy parameters.\\n\\n# Errors\\nInvalid parameters, authorization, accounting, pricing or dependency failures.",
+      "name": "get_params",
+      "inputs": [],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": {
+              "udt": {
+                "name": "Params"
+              }
+            },
+            "error_type": {
+              "udt": {
+                "name": "StrategyError"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Transfers keeper authority with approval from both keepers.\\n\\n# Arguments\\n* `e` - Execution environment.\\n* `new_keeper` - Incoming keeper; both old and new keepers must authorize.\\n\\n# Returns\\nSuccess after applying the authorized change.\\n\\n# Errors\\nInvalid parameters, authorization, accounting, pricing or dependency failures.",
+      "name": "set_keeper",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "new_keeper",
+          "type_": "address"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "void",
+            "error_type": {
+              "udt": {
+                "name": "StrategyError"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Sets the positive total-value limit in underlying atomic units.\\n\\n# Arguments\\n* `e` - Execution environment.\\n* `new_cap` - Positive cap in underlying atomic units.\\n\\n# Returns\\nSuccess after applying the authorized change.\\n\\n# Errors\\nInvalid parameters, authorization, accounting, pricing or dependency failures.",
+      "name": "set_tvl_cap",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "new_cap",
+          "type_": "i128"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "void",
+            "error_type": {
+              "udt": {
+                "name": "StrategyError"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Constructs a strategy with a pinned route and validated dependency precision.\\n# Arguments\\n* `e` - Execution environment.\\n* `config` - Immutable dependencies and route.\\n* `params` - Initial keeper controls.\\n* `operator` - RBAC administrator authorizing construction.\\n* `instance_ttl_config` - Initial instance/code policy, supplied by the caller in ledgers.\\n* `persistent_ttl_config` - Initial persistent-entry policy, supplied by the caller in ledgers.\\n# Errors\\nInvalid configuration or unauthorized operator; dependency errors propagate.\\nTTL configuration fails with `TtlConfigError::InvalidConfig` for reversed addition bounds.",
+      "name": "__constructor",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "config",
+          "type_": {
+            "udt": {
+              "name": "Config"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "params",
+          "type_": {
+            "udt": {
+              "name": "Params"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "operator",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "instance_ttl_config",
+          "type_": {
+            "udt": {
+              "name": "TtlConfig"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "persistent_ttl_config",
+          "type_": {
+            "udt": {
+              "name": "TtlConfig"
+            }
+          }
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Allows deposits from one exact vault address.\\n\\n# Arguments\\n* `e` - Execution environment.\\n* `depositor` - Exact address of a vault allowed to deposit.\\n\\n# Returns\\nSuccess after applying the authorized change.\\n\\n# Errors\\nInvalid parameters, authorization, accounting, pricing or dependency failures.",
+      "name": "add_depositor",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "depositor",
+          "type_": "address"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "void",
+            "error_type": {
+              "udt": {
+                "name": "StrategyError"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Pauses or resumes deposits without blocking withdrawals.\\n\\n# Arguments\\n* `e` - Execution environment.\\n* `paused` - Whether to reject new deposits.\\n\\n# Returns\\nSuccess after applying the authorized change.\\n\\n# Errors\\nInvalid parameters, authorization, accounting, pricing or dependency failures.",
+      "name": "pause_deposits",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "paused",
+          "type_": "bool"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "void",
+            "error_type": {
+              "udt": {
+                "name": "StrategyError"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Sets the positive per-deposit limit in underlying atomic units.\\n\\n# Arguments\\n* `e` - Execution environment.\\n* `new_cap` - Positive cap in underlying atomic units.\\n\\n# Returns\\nSuccess after applying the authorized change.\\n\\n# Errors\\nInvalid parameters, authorization, accounting, pricing or dependency failures.",
+      "name": "set_deposit_cap",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "new_cap",
+          "type_": "i128"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "void",
+            "error_type": {
+              "udt": {
+                "name": "StrategyError"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Allows deposits from contracts running the supplied Wasm hash.\\n\\n# Arguments\\n* `e` - Execution environment.\\n* `hash` - Wasm hash of depositor contracts to allow or revoke.\\n\\n# Returns\\nSuccess after applying the authorized change.\\n\\n# Errors\\nInvalid parameters, authorization, accounting, pricing or dependency failures.",
+      "name": "add_allowed_hash",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "hash",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "void",
+            "error_type": {
+              "udt": {
+                "name": "StrategyError"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Returns whether a depositor Wasm hash is allowed.\\n\\n# Arguments\\n* `e` - Execution environment.\\n* `hash` - Wasm hash of depositor contracts to allow or revoke.\\n\\n# Returns\\nWhether the exact Wasm hash is allowed.\\n\\n# Errors\\nInvalid parameters, authorization, accounting, pricing or dependency failures.",
+      "name": "get_hash_allowed",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "hash",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "bool",
+            "error_type": {
+              "udt": {
+                "name": "StrategyError"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Revokes new deposits from a vault; its withdrawals remain available.\\n\\n# Arguments\\n* `e` - Execution environment.\\n* `depositor` - Exact address of a vault allowed to deposit.\\n\\n# Returns\\nSuccess after applying the authorized change.\\n\\n# Errors\\nInvalid parameters, authorization, accounting, pricing or dependency failures.",
+      "name": "remove_depositor",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "depositor",
+          "type_": "address"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "void",
+            "error_type": {
+              "udt": {
+                "name": "StrategyError"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Updates bounded spread, oracle age and execution slippage controls.\\n\\n# Arguments\\n* `e` - Execution environment.\\n* `max_spread_bps` - Maximum oracle versus route quote disagreement, 10\\xe2\\x80\\x931000 basis points.\\n* `quote_ttl_seconds` - Maximum oracle observation age, 1\\xe2\\x80\\x933600 seconds.\\n* `slippage_bps` - Execution tolerance, 0\\xe2\\x80\\x93500 basis points, for the entire route.\\n\\n# Returns\\nSuccess after applying the authorized change.\\n\\n# Errors\\nInvalid parameters, authorization, accounting, pricing or dependency failures.",
+      "name": "set_pricing_params",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "max_spread_bps",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "quote_ttl_seconds",
+          "type_": "u64"
+        },
+        {
+          "doc": "",
+          "name": "slippage_bps",
+          "type_": "u32"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "void",
+            "error_type": {
+              "udt": {
+                "name": "StrategyError"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Revokes a Wasm allowlist entry without blocking exits.\\n\\n# Arguments\\n* `e` - Execution environment.\\n* `hash` - Wasm hash of depositor contracts to allow or revoke.\\n\\n# Returns\\nSuccess after applying the authorized change.\\n\\n# Errors\\nInvalid parameters, authorization, accounting, pricing or dependency failures.",
+      "name": "remove_allowed_hash",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "hash",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "void",
+            "error_type": {
+              "udt": {
+                "name": "StrategyError"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Returns whether a vault address is explicitly allowed.\\n\\n# Arguments\\n* `e` - Execution environment.\\n* `depositor` - Exact address of a vault allowed to deposit.\\n\\n# Returns\\nWhether the exact address is allowed.\\n\\n# Errors\\nInvalid parameters, authorization, accounting, pricing or dependency failures.",
+      "name": "get_depositor_allowed",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "depositor",
+          "type_": "address"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "bool",
+            "error_type": {
+              "udt": {
+                "name": "StrategyError"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Reads the instance storage policy without renewing TTL.\\n# Arguments\\n* `e` - Execution environment.\\n# Returns\\nThe stored policy, in ledgers.\\n# Errors\\nConfigNotFound if this policy has not been initialized.",
+      "name": "get_instance_ttl_config",
+      "inputs": [],
+      "outputs": [
+        {
+          "udt": {
+            "name": "TtlConfig"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Stores the instance storage policy without renewing TTL.\\n# Arguments\\n* `e` - Execution environment.\\n* `config` - Target and minimum/maximum additions, in ledgers.\\n* `operator` - Current configuration authority authorizing this invocation.\\n# Errors\\nInvalidConfig for reversed bounds; existing authority and authorization errors propagate.",
+      "name": "set_instance_ttl_config",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "config",
+          "type_": {
+            "udt": {
+              "name": "TtlConfig"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "operator",
+          "type_": "address"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Reads the persistent storage policy without renewing TTL.\\n# Arguments\\n* `e` - Execution environment.\\n# Returns\\nThe stored policy, in ledgers.\\n# Errors\\nConfigNotFound if this policy has not been initialized.",
+      "name": "get_persistent_ttl_config",
+      "inputs": [],
+      "outputs": [
+        {
+          "udt": {
+            "name": "TtlConfig"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Stores the persistent storage policy without renewing TTL.\\n# Arguments\\n* `e` - Execution environment.\\n* `config` - Target and minimum/maximum additions, in ledgers.\\n* `operator` - Current configuration authority authorizing this invocation.\\n# Errors\\nInvalidConfig for reversed bounds; existing authority and authorization errors propagate.",
+      "name": "set_persistent_ttl_config",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "config",
+          "type_": {
+            "udt": {
+              "name": "TtlConfig"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "operator",
+          "type_": "address"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "Target remaining lifetime and per-call addition bounds, all measured in ledgers.",
+      "lib": "",
+      "name": "TtlConfig",
+      "fields": [
+        {
+          "doc": "",
+          "name": "max_extension",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "min_extension",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "target",
+          "type_": "u32"
+        }
+      ]
+    }
+  },
+  {
+    "udt_error_enum_v0": {
+      "doc": "Errors owned by the generic TTL configuration ABI.",
+      "lib": "",
+      "name": "TtlConfigError",
+      "cases": [
+        {
+          "doc": "This scope has not been explicitly initialized in instance storage.",
+          "name": "ConfigNotFound",
+          "value": 9501
+        },
+        {
+          "doc": "Soroban requires the maximum addition to be at least the minimum addition.",
+          "name": "InvalidConfig",
+          "value": 9502
+        }
+      ]
+    }
+  }
+]

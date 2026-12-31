@@ -1,0 +1,411 @@
+[
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "Paid",
+      "prefix_topics": [
+        "paid"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "integrator",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "reference",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          },
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "number",
+          "type_": "u32",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "payer",
+          "type_": "address",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "cost",
+          "type_": "i128",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "share",
+          "type_": "i128",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "What became of these payments, by their numbers.",
+      "lib": "",
+      "name": "Told",
+      "prefix_topics": [
+        "told"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "opened",
+          "type_": {
+            "vec": {
+              "element_type": "u32"
+            }
+          },
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "refused",
+          "type_": {
+            "vec": {
+              "element_type": "u32"
+            }
+          },
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "What the payer signs. The three amounts are paid together.",
+      "lib": "",
+      "name": "Order",
+      "fields": [
+        {
+          "doc": "What the entry costs at Fade.",
+          "name": "cost",
+          "type_": "i128"
+        },
+        {
+          "doc": "What goes to whoever has the entry opened.",
+          "name": "fee",
+          "type_": "i128"
+        },
+        {
+          "doc": "Who brought this payment, and what it gets for it once the entry is open.",
+          "name": "integrator",
+          "type_": "address"
+        },
+        {
+          "doc": "Each reward level's probability, in billionths, and its reward, in ten-thousandths of `cost`.",
+          "name": "levels",
+          "type_": {
+            "vec": {
+              "element_type": {
+                "tuple": {
+                  "value_types": [
+                    "u32",
+                    "u32"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        {
+          "doc": "Who gets the reward, on Stellar.",
+          "name": "recipient",
+          "type_": "address"
+        },
+        {
+          "doc": "Whatever the integrator wants to find this payment by.",
+          "name": "reference",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "share",
+          "type_": "i128"
+        },
+        {
+          "doc": "How many seconds the entry may take to open. Past that, all of it goes back to who paid.",
+          "name": "within",
+          "type_": "u64"
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "Setup",
+      "fields": [
+        {
+          "doc": "On Solana, the USDC account that sweeps fill: the advance.",
+          "name": "float",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        },
+        {
+          "doc": "The least a sweep sends: anybody may ask for one, and receiving it on Solana costs us cents.\\nOnly a till that is closed and waits for nothing sends less: its last cents.",
+          "name": "least_sweep",
+          "type_": "i128"
+        },
+        {
+          "doc": "Circle's TokenMessengerMinter on Stellar, which sends USDC to Solana.",
+          "name": "messenger",
+          "type_": "address"
+        },
+        {
+          "doc": "Says until when payments are let in. Nothing else.",
+          "name": "pauser",
+          "type_": "address"
+        },
+        {
+          "doc": "On Solana, the only caller Circle may accept for a sweep: our program's own address.",
+          "name": "presenter",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        },
+        {
+          "doc": "Our program on Solana, the only one whose word counts.",
+          "name": "program",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        },
+        {
+          "doc": "Circle's MessageTransmitter on Stellar, the only one that hands us what Circle signed.",
+          "name": "transmitter",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "usdc",
+          "type_": "address"
+        }
+      ]
+    }
+  },
+  {
+    "udt_error_enum_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "Refusal",
+      "cases": [
+        {
+          "doc": "",
+          "name": "Closed",
+          "value": 1
+        },
+        {
+          "doc": "",
+          "name": "BadAmount",
+          "value": 2
+        },
+        {
+          "doc": "",
+          "name": "BadLevels",
+          "value": 3
+        },
+        {
+          "doc": "",
+          "name": "BadWait",
+          "value": 4
+        },
+        {
+          "doc": "Not our program's word.",
+          "name": "NotAProof",
+          "value": 5
+        },
+        {
+          "doc": "Circle would keep more of a sweep than `FEE_SHARE` allows.",
+          "name": "TooDear",
+          "value": 6
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Pays for one Fade entry. Returns the payment's number.",
+      "name": "pay",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "payer",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "order",
+          "type_": {
+            "udt": {
+              "name": "Order"
+            }
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "u32",
+            "error_type": {
+              "udt": {
+                "name": "Refusal"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Sends to our program on Solana whatever is kept for nobody. Anybody may ask. Returns the\\namount, zero when there is too little. `most`: how many payments it may look at, to find the\\nfirst one that still waits.",
+      "name": "sweep",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "most",
+          "type_": "u32"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "i128",
+            "error_type": {
+              "udt": {
+                "name": "Refusal"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Lets payments in until then, in Unix seconds, or stops them: zero. What was paid already goes on\\nas before.",
+      "name": "let_in",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "until",
+          "type_": "u64"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Pays whoever these payments are owed to. Anybody may ask. One that waits is owed to who paid\\nonce nothing was heard of it for thirty days after its deadline. Whatever cannot be paid now\\nstays owed, and holds up nothing else. Returns the numbers for which something was paid.",
+      "name": "pay_out",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "numbers",
+          "type_": {
+            "vec": {
+              "element_type": "u32"
+            }
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "vec": {
+            "element_type": "u32"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "It lets no payment in until `let_in` is called.",
+      "name": "__constructor",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "setup",
+          "type_": {
+            "udt": {
+              "name": "Setup"
+            }
+          }
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Circle hands over what our program on Solana saw at one moment of its clock, numbers\\nbig-endian: 3, the moment (8 bytes), then for each payment its number (4), its hash (32), and\\nwhether an entry is open for it (1): 0 no, 1 yes, with our advance, 2 or 3 yes, and the account\\nor the contract that advanced its cost is named (32).\\n\\nAn entry that is not open past the payment's deadline never will be. What is said of another\\nhash, or of a payment that does not wait any more, changes nothing, and none can stop the rest.",
+      "name": "handle_recv_finalized_message",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "source_domain",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "sender",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "finality_threshold_executed",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "message_body",
+          "type_": "bytes"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "bool",
+            "error_type": {
+              "udt": {
+                "name": "Refusal"
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+]

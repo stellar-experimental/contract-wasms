@@ -1,0 +1,518 @@
+[
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "RoleChanged",
+      "prefix_topics": [
+        "role_changed"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "role",
+          "type_": {
+            "udt": {
+              "name": "Role"
+            }
+          },
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "operator",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "previous",
+          "type_": {
+            "option": {
+              "value_type": "address"
+            }
+          },
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "current",
+          "type_": "address",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "AdminTransferProposed",
+      "prefix_topics": [
+        "admin_transfer_proposed"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "operator",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "proposed",
+          "type_": "address",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "AdminTransferCancelled",
+      "prefix_topics": [
+        "admin_transfer_cancelled"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "operator",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "proposed",
+          "type_": "address",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Replaces the RBAC implementation with installed Wasm.\\n\\n# Arguments\\n\\n* `e` - Contract execution environment.\\n* `new_wasm_hash` - Installed Wasm hash selected as the new implementation.\\n* `operator` - RBAC upgrader authorizing the upgrade.\\n\\n# Errors\\n\\n* Fails when `operator` does not authorize the invocation.\\n* Fails with `RbacError::RoleNotFound` when the upgrader role is unavailable.\\n* Fails with `RbacError::Unauthorized` when `operator` is not the upgrader.\\n* Fails when `new_wasm_hash` does not reference installed contract Wasm.",
+      "name": "upgrade",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "new_wasm_hash",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "operator",
+          "type_": "address"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Returns the address currently assigned to a role.\\n\\n# Arguments\\n\\n* `e` - Contract execution environment.\\n* `role` - Role whose assigned address is requested.\\n\\n# Returns\\n\\nThe address assigned to `role`.\\n\\n# Errors\\n\\nFails with `RbacError::RoleNotFound` when the role has no assignment.",
+      "name": "get_role",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "role",
+          "type_": {
+            "udt": {
+              "name": "Role"
+            }
+          }
+        }
+      ],
+      "outputs": [
+        "address"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Checks whether an operator is assigned to a role without requiring authorization.\\n\\n# Arguments\\n\\n* `e` - Contract execution environment.\\n* `role` - Role to check.\\n* `operator` - Address compared with the current role assignment.\\n\\n# Returns\\n\\n`true` when `operator` is assigned to `role`; otherwise `false`.\\n\\n# Errors\\n\\nFails with `RbacError::RoleNotFound` when the role has no assignment.",
+      "name": "has_role",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "role",
+          "type_": {
+            "udt": {
+              "name": "Role"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "operator",
+          "type_": "address"
+        }
+      ],
+      "outputs": [
+        "bool"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Accepts the proposal, transferring Admin and the outgoing administrator's other roles.\\n\\nAt acceptance, each of Treasurer, Rebalancer and Upgrader is also assigned\\nto `operator` if its current holder is the outgoing administrator. Roles\\nassigned to other addresses remain unchanged. This is an intentional\\nhandover of all RBAC authority held by the outgoing administrator, not just Admin.\\nAssignments are evaluated at acceptance, not when the proposal was created.\\n\\nThe role changes and removal of the pending proposal happen atomically.\\nEmits `RoleChanged` for Admin and each operational role transferred.\\n\\n# Arguments\\n\\n* `e` - Contract execution environment.\\n* `operator` - Proposed administrator authorizing acceptance of Admin and any roles transferred with it.\\n\\n# Errors\\n\\n* Fails when `operator` does not authorize the invocation.\\n* Fails with `RbacError::PendingAdminNotFound` when no proposal exists.\\n* Fails with `RbacError::PendingAdminMismatch` when `operator` was not proposed.",
+      "name": "accept_admin",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "operator",
+          "type_": "address"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Cancels the active administrator proposal.\\n\\n# Arguments\\n\\n* `e` - Contract execution environment.\\n* `operator` - Current administrator authorizing cancellation.\\n\\n# Errors\\n\\n* Fails when `operator` does not authorize the invocation.\\n* Fails with `RbacError::RoleNotFound` when the administrator role is unavailable.\\n* Fails with `RbacError::Unauthorized` when `operator` is not the administrator.\\n* Fails with `RbacError::PendingAdminNotFound` when no proposal exists.",
+      "name": "cancel_admin",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "operator",
+          "type_": "address"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Requires an operator to authorize the invocation and hold the requested role.\\n\\n# Arguments\\n\\n* `e` - Contract execution environment.\\n* `role` - Required role.\\n* `operator` - Address that must authorize and hold `role`.\\n\\n# Errors\\n\\n* Fails when `operator` does not authorize the invocation.\\n* Fails with `RbacError::RoleNotFound` when the role has no assignment.\\n* Fails with `RbacError::Unauthorized` when `operator` does not hold `role`.",
+      "name": "require_role",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "role",
+          "type_": {
+            "udt": {
+              "name": "Role"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "operator",
+          "type_": "address"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Replaces the address assigned to the upgrader role.\\n\\n# Arguments\\n\\n* `e` - Contract execution environment.\\n* `new_upgrader` - Address assigned as the new upgrader.\\n* `operator` - Current administrator authorizing the update.\\n\\n# Errors\\n\\n* Fails when `operator` does not authorize the invocation.\\n* Fails with `RbacError::RoleNotFound` when the administrator role is unavailable.\\n* Fails with `RbacError::Unauthorized` when `operator` is not the administrator.",
+      "name": "set_upgrader",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "new_upgrader",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "operator",
+          "type_": "address"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Initializes Admin, Treasurer and Upgrader, with Treasurer also holding Rebalancer.\\n\\n# Arguments\\n\\n* `e` - Contract execution environment.\\n* `admin` - Highest authority, allowed to reassign every operational role.\\n* `treasurer` - Address assigned to the treasurer role.\\n* `upgrader` - Address assigned to the upgrader role.\\n* `instance_ttl_config` - Initial instance/code policy, supplied by the caller in ledgers.\\n* `persistent_ttl_config` - Initial persistent-entry policy, supplied by the caller in ledgers.\\n\\n# Errors\\n\\nFails when `admin` does not authorize construction.\\nTTL configuration fails with `TtlConfigError::InvalidConfig` for reversed addition bounds.",
+      "name": "__constructor",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "admin",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "treasurer",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "upgrader",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "instance_ttl_config",
+          "type_": {
+            "udt": {
+              "name": "TtlConfig"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "persistent_ttl_config",
+          "type_": {
+            "udt": {
+              "name": "TtlConfig"
+            }
+          }
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Proposes an address as the next administrator.\\n\\nNo roles change until acceptance. See `accept_admin` for the automatic\\ntransfer of operational roles held by the outgoing administrator.\\n\\n# Arguments\\n\\n* `e` - Contract execution environment.\\n* `new_admin` - Address proposed as the next administrator.\\n* `operator` - Current administrator authorizing the proposal.\\n\\n# Errors\\n\\n* Fails when `operator` does not authorize the invocation.\\n* Fails with `RbacError::RoleNotFound` when the administrator role is unavailable.\\n* Fails with `RbacError::Unauthorized` when `operator` is not the administrator.\\n* Fails with `RbacError::PendingAdminAlreadyExists` when a proposal is already active.",
+      "name": "propose_admin",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "new_admin",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "operator",
+          "type_": "address"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Replaces the address assigned to the treasurer role.\\n\\n# Arguments\\n\\n* `e` - Contract execution environment.\\n* `new_treasurer` - Address assigned as the new treasurer.\\n* `operator` - Current administrator authorizing the update.\\n\\n# Errors\\n\\n* Fails when `operator` does not authorize the invocation.\\n* Fails with `RbacError::RoleNotFound` when the administrator role is unavailable.\\n* Fails with `RbacError::Unauthorized` when `operator` is not the administrator.",
+      "name": "set_treasurer",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "new_treasurer",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "operator",
+          "type_": "address"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Assigns the dedicated rebalance operator.\\n\\n# Arguments\\n* `e` - Contract execution environment.\\n* `new_rebalancer` - Account or contract allowed to execute treasury rebalances.\\n* `operator` - Current administrator, which must authorize the change.\\n\\n# Returns\\nNothing on success.\\n\\n# Errors\\nFails if the operator is not the authorized administrator.",
+      "name": "set_rebalancer",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "new_rebalancer",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "operator",
+          "type_": "address"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Reads the instance storage policy without renewing TTL.\\n# Arguments\\n* `e` - Execution environment.\\n# Returns\\nThe stored policy, in ledgers.\\n# Errors\\nConfigNotFound if this policy has not been initialized.",
+      "name": "get_instance_ttl_config",
+      "inputs": [],
+      "outputs": [
+        {
+          "udt": {
+            "name": "TtlConfig"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Stores the instance storage policy without renewing TTL.\\n# Arguments\\n* `e` - Execution environment.\\n* `config` - Target and minimum/maximum additions, in ledgers.\\n* `operator` - Current configuration authority authorizing this invocation.\\n# Errors\\nInvalidConfig for reversed bounds; existing authority and authorization errors propagate.",
+      "name": "set_instance_ttl_config",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "config",
+          "type_": {
+            "udt": {
+              "name": "TtlConfig"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "operator",
+          "type_": "address"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Reads the persistent storage policy without renewing TTL.\\n# Arguments\\n* `e` - Execution environment.\\n# Returns\\nThe stored policy, in ledgers.\\n# Errors\\nConfigNotFound if this policy has not been initialized.",
+      "name": "get_persistent_ttl_config",
+      "inputs": [],
+      "outputs": [
+        {
+          "udt": {
+            "name": "TtlConfig"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Stores the persistent storage policy without renewing TTL.\\n# Arguments\\n* `e` - Execution environment.\\n* `config` - Target and minimum/maximum additions, in ledgers.\\n* `operator` - Current configuration authority authorizing this invocation.\\n# Errors\\nInvalidConfig for reversed bounds; existing authority and authorization errors propagate.",
+      "name": "set_persistent_ttl_config",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "config",
+          "type_": {
+            "udt": {
+              "name": "TtlConfig"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "operator",
+          "type_": "address"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "Target remaining lifetime and per-call addition bounds, all measured in ledgers.",
+      "lib": "",
+      "name": "TtlConfig",
+      "fields": [
+        {
+          "doc": "",
+          "name": "max_extension",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "min_extension",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "target",
+          "type_": "u32"
+        }
+      ]
+    }
+  },
+  {
+    "udt_error_enum_v0": {
+      "doc": "Errors owned by the generic TTL configuration ABI.",
+      "lib": "",
+      "name": "TtlConfigError",
+      "cases": [
+        {
+          "doc": "This scope has not been explicitly initialized in instance storage.",
+          "name": "ConfigNotFound",
+          "value": 9501
+        },
+        {
+          "doc": "Soroban requires the maximum addition to be at least the minimum addition.",
+          "name": "InvalidConfig",
+          "value": 9502
+        }
+      ]
+    }
+  },
+  {
+    "udt_union_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "Role",
+      "cases": [
+        {
+          "void_v0": {
+            "doc": "Highest authority; may reassign all operational roles.",
+            "name": "Admin"
+          }
+        },
+        {
+          "void_v0": {
+            "doc": "",
+            "name": "Treasurer"
+          }
+        },
+        {
+          "void_v0": {
+            "doc": "",
+            "name": "Rebalancer"
+          }
+        },
+        {
+          "void_v0": {
+            "doc": "",
+            "name": "Upgrader"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "udt_error_enum_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "RbacError",
+      "cases": [
+        {
+          "doc": "",
+          "name": "RoleNotFound",
+          "value": 1001
+        },
+        {
+          "doc": "",
+          "name": "Unauthorized",
+          "value": 1002
+        },
+        {
+          "doc": "",
+          "name": "PendingAdminAlreadyExists",
+          "value": 1003
+        },
+        {
+          "doc": "",
+          "name": "PendingAdminNotFound",
+          "value": 1004
+        },
+        {
+          "doc": "",
+          "name": "PendingAdminMismatch",
+          "value": 1005
+        }
+      ]
+    }
+  }
+]

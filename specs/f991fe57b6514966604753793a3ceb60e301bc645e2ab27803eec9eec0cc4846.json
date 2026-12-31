@@ -1,0 +1,591 @@
+[
+  {
+    "udt_union_v0": {
+      "doc": "SEP-40 compatible Asset enum.",
+      "lib": "",
+      "name": "Asset",
+      "cases": [
+        {
+          "tuple_v0": {
+            "doc": "",
+            "name": "Stellar",
+            "type_": [
+              "address"
+            ]
+          }
+        },
+        {
+          "tuple_v0": {
+            "doc": "",
+            "name": "Other",
+            "type_": [
+              "symbol"
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "SEP-40 compatible PriceData record.",
+      "lib": "",
+      "name": "PriceData",
+      "fields": [
+        {
+          "doc": "",
+          "name": "price",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "timestamp",
+          "type_": "u64"
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "Validated multi-oracle median price snapshot.",
+      "lib": "",
+      "name": "SafePrice",
+      "fields": [
+        {
+          "doc": "The price the day started with. Whoever trades on the median should not give a better\\nprice than this one: otherwise it can be sold to high and bought from low, all day long.",
+          "name": "anchor_price",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "fresh_feeds",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "max_price",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "median_price",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "min_price",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "spread_bps",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "timestamp",
+          "type_": "u64"
+        },
+        {
+          "doc": "",
+          "name": "total_feeds",
+          "type_": "u32"
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "GuardConfig",
+      "fields": [
+        {
+          "doc": "",
+          "name": "admin",
+          "type_": "address"
+        },
+        {
+          "doc": "The last price the daily limit is measured from, and when it was taken.",
+          "name": "anchor",
+          "type_": {
+            "udt": {
+              "name": "PriceData"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "asset",
+          "type_": {
+            "udt": {
+              "name": "Asset"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "circuit_breaker_tripped",
+          "type_": "bool"
+        },
+        {
+          "doc": "",
+          "name": "feeds",
+          "type_": {
+            "vec": {
+              "element_type": "address"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "last_tripped_at",
+          "type_": "u64"
+        },
+        {
+          "doc": "",
+          "name": "max_age_sec",
+          "type_": "u64"
+        },
+        {
+          "doc": "",
+          "name": "max_daily_move_bps",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "max_deviation_bps",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "pending_admin",
+          "type_": {
+            "option": {
+              "value_type": "address"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "quorum",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "trip_reason",
+          "type_": "u32"
+        }
+      ]
+    }
+  },
+  {
+    "udt_error_enum_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "OracleError",
+      "cases": [
+        {
+          "doc": "",
+          "name": "NotInitialized",
+          "value": 2
+        },
+        {
+          "doc": "",
+          "name": "Unauthorized",
+          "value": 3
+        },
+        {
+          "doc": "",
+          "name": "InvalidConfig",
+          "value": 4
+        },
+        {
+          "doc": "",
+          "name": "CircuitBreakerActive",
+          "value": 5
+        },
+        {
+          "doc": "",
+          "name": "StaleOrInsufficientFeeds",
+          "value": 6
+        },
+        {
+          "doc": "",
+          "name": "OracleDeviationExceeded",
+          "value": 7
+        },
+        {
+          "doc": "",
+          "name": "MathOverflow",
+          "value": 8
+        },
+        {
+          "doc": "",
+          "name": "NoPendingAdmin",
+          "value": 9
+        },
+        {
+          "doc": "The median moved further from the anchor than a day allows.",
+          "name": "PriceMovedTooFast",
+          "value": 10
+        }
+      ]
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "AdminProposed",
+      "prefix_topics": [
+        "admin_proposed"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "current_admin",
+          "type_": "address",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "pending_admin",
+          "type_": "address",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "AdminTransferred",
+      "prefix_topics": [
+        "admin_transferred"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "previous_admin",
+          "type_": "address",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "new_admin",
+          "type_": "address",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "CircuitBreakerReset",
+      "prefix_topics": [
+        "circuit_breaker_reset"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "median_price",
+          "type_": "i128",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "spread_bps",
+          "type_": "u32",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "timestamp",
+          "type_": "u64",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "CircuitBreakerTripped",
+      "prefix_topics": [
+        "circuit_breaker_tripped"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "reason",
+          "type_": "u32",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "fresh_feeds",
+          "type_": "u32",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "spread_bps",
+          "type_": "u32",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "timestamp",
+          "type_": "u64",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Read full guard configuration and circuit breaker status.",
+      "name": "get_config",
+      "inputs": [],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": {
+              "udt": {
+                "name": "GuardConfig"
+              }
+            },
+            "error_type": {
+              "udt": {
+                "name": "OracleError"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Emergency manual trip by admin.",
+      "name": "manual_trip",
+      "inputs": [],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "void",
+            "error_type": {
+              "udt": {
+                "name": "OracleError"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Step 2 of 2-step admin transfer.",
+      "name": "accept_admin",
+      "inputs": [],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "void",
+            "error_type": {
+              "udt": {
+                "name": "OracleError"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Runs once, in the transaction that deploys the guard. The feeds must already agree on a\\nprice: it becomes the anchor of the daily limit.",
+      "name": "__constructor",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "admin",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "asset",
+          "type_": {
+            "udt": {
+              "name": "Asset"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "feeds",
+          "type_": {
+            "vec": {
+              "element_type": "address"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "quorum",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "max_age_sec",
+          "type_": "u64"
+        },
+        {
+          "doc": "",
+          "name": "max_deviation_bps",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "max_daily_move_bps",
+          "type_": "u32"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "void",
+            "error_type": {
+              "udt": {
+                "name": "OracleError"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Step 1 of 2-step admin transfer.",
+      "name": "propose_admin",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "new_admin",
+          "type_": "address"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "void",
+            "error_type": {
+              "udt": {
+                "name": "OracleError"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Read-only query returning the validated median price, or an error if feeds are stale,\\ndeviated beyond max_deviation_bps, or the circuit breaker is active.",
+      "name": "get_safe_price",
+      "inputs": [],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": {
+              "udt": {
+                "name": "SafePrice"
+              }
+            },
+            "error_type": {
+              "udt": {
+                "name": "OracleError"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Permissionless circuit-breaker latch: evaluates all feeds and, if stale/insufficient or\\ndeviated beyond max_deviation_bps, persists circuit_breaker_tripped = true and emits\\nCircuitBreakerTripped. Returns true if tripped, false if feeds are healthy.",
+      "name": "evaluate_and_trip",
+      "inputs": [],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "bool",
+            "error_type": {
+              "udt": {
+                "name": "OracleError"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Called by the vault whenever money depends on the price. Same answer as get_safe_price;\\nonce a day it also moves the anchor of the daily limit to the price it returns.",
+      "name": "check_and_get_price",
+      "inputs": [],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": {
+              "udt": {
+                "name": "SafePrice"
+              }
+            },
+            "error_type": {
+              "udt": {
+                "name": "OracleError"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Reset circuit breaker (admin only). Refuses to reset unless all feeds are currently healthy.",
+      "name": "reset_circuit_breaker",
+      "inputs": [],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": {
+              "udt": {
+                "name": "SafePrice"
+              }
+            },
+            "error_type": {
+              "udt": {
+                "name": "OracleError"
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+]

@@ -1,0 +1,352 @@
+[
+  {
+    "udt_error_enum_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "VanityPlateDeployerError",
+      "cases": [
+        {
+          "doc": "",
+          "name": "RbacNotFound",
+          "value": 3001
+        },
+        {
+          "doc": "",
+          "name": "NftNotFound",
+          "value": 3002
+        },
+        {
+          "doc": "",
+          "name": "NftAlreadySet",
+          "value": 3004
+        },
+        {
+          "doc": "",
+          "name": "InvalidNft",
+          "value": 3005
+        },
+        {
+          "doc": "",
+          "name": "NotTokenOwner",
+          "value": 3006
+        },
+        {
+          "doc": "",
+          "name": "ClaimAddressMismatch",
+          "value": 3007
+        },
+        {
+          "doc": "",
+          "name": "AddressAlreadyDeployed",
+          "value": 3008
+        }
+      ]
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "ContractDeployed",
+      "prefix_topics": [
+        "contract_deployed"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "owner",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "token_id",
+          "type_": "u256",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "contract_address",
+          "type_": "address",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Burns a vanity plate NFT and deploys its claimed contract address.\\n\\n# Arguments\\n\\n* `e` - Contract execution environment.\\n* `token_id` - Vanity plate NFT proving control of the claimed address.\\n* `wasm_hash` - Installed Wasm hash used for the new contract.\\n* `constructor_args` - Arguments forwarded to the deployed contract constructor.\\n* `operator` - NFT owner authorizing the redemption and deployment.\\n\\n# Returns\\n\\nThe address of the deployed contract.\\n\\n# Errors\\n\\n* Fails when `operator` does not authorize the invocation.\\n* Fails with `VanityPlateDeployerError::NftNotFound` when no NFT is linked.\\n* Fails with `VanityPlateDeployerError::NotTokenOwner` when `operator` does not own it.\\n* Fails with `VanityPlateDeployerError::ClaimAddressMismatch` for an invalid claim or index.\\n* Fails with `VanityPlateDeployerError::AddressAlreadyDeployed` when occupied.\\n* Propagates NFT errors or deployment errors for invalid Wasm or constructor arguments.",
+      "name": "deploy",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "token_id",
+          "type_": "u256"
+        },
+        {
+          "doc": "",
+          "name": "wasm_hash",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "constructor_args",
+          "type_": {
+            "vec": {
+              "element_type": "val"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "operator",
+          "type_": "address"
+        }
+      ],
+      "outputs": [
+        "address"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Returns the NFT contract linked to the deployer.\\n\\n# Arguments\\n\\n* `e` - Contract execution environment.\\n\\n# Returns\\n\\nThe linked vanity plate NFT contract address.\\n\\n# Errors\\n\\nFails with `VanityPlateDeployerError::NftNotFound` when no NFT is linked.",
+      "name": "get_nft",
+      "inputs": [],
+      "outputs": [
+        "address"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Links the single NFT contract whose claims may be redeemed through this deployer.\\n\\nThis one-time configuration emits no event. Query `get_nft` to read the link.\\n\\n# Arguments\\n\\n* `e` - Contract execution environment.\\n* `nft` - Vanity plate NFT contract to link.\\n* `operator` - RBAC administrator authorizing the link.\\n\\n# Errors\\n\\n* Fails with `VanityPlateDeployerError::RbacNotFound` when RBAC is unavailable.\\n* Fails with `VanityPlateDeployerError::NftAlreadySet` after an NFT has been linked.\\n* Fails with `VanityPlateDeployerError::InvalidNft` for a non-Wasm or mismatched NFT.\\n* Propagates authorization and role errors from the RBAC contract.",
+      "name": "set_nft",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "nft",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "operator",
+          "type_": "address"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Replaces the deployer implementation with installed Wasm.\\n\\n# Arguments\\n\\n* `e` - Contract execution environment.\\n* `new_wasm_hash` - Installed Wasm hash selected as the new implementation.\\n* `operator` - RBAC upgrader authorizing the upgrade.\\n\\n# Errors\\n\\n* Fails when `operator` does not authorize the invocation.\\n* Fails with `VanityPlateDeployerError::RbacNotFound` when RBAC is unavailable.\\n* Propagates role errors from the RBAC contract.\\n* Fails when `new_wasm_hash` does not reference installed contract Wasm.",
+      "name": "upgrade",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "new_wasm_hash",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "operator",
+          "type_": "address"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Returns the RBAC contract used by the deployer.\\n\\n# Arguments\\n\\n* `e` - Contract execution environment.\\n\\n# Returns\\n\\nThe configured RBAC contract address.\\n\\n# Errors\\n\\nFails with `VanityPlateDeployerError::RbacNotFound` when RBAC is unavailable.",
+      "name": "get_rbac",
+      "inputs": [],
+      "outputs": [
+        "address"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Initializes the deployer with its shared RBAC contract.\\n\\n# Arguments\\n\\n* `e` - Contract execution environment.\\n* `rbac` - RBAC contract used for administrative checks.\\n* `operator` - RBAC administrator authorizing construction.\\n* `instance_ttl_config` - Initial instance/code policy, supplied by the caller in ledgers.\\n* `persistent_ttl_config` - Initial persistent-entry policy, supplied by the caller in ledgers.\\n\\n# Errors\\n\\nPropagates authorization and role errors from the RBAC contract.\\nTTL configuration fails with `TtlConfigError::InvalidConfig` for reversed addition bounds.",
+      "name": "__constructor",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "rbac",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "operator",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "instance_ttl_config",
+          "type_": {
+            "udt": {
+              "name": "TtlConfig"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "persistent_ttl_config",
+          "type_": {
+            "udt": {
+              "name": "TtlConfig"
+            }
+          }
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Derives the contract address this deployer would create from a salt.\\n\\n# Arguments\\n\\n* `e` - Contract execution environment.\\n* `salt` - Deterministic 32-byte deployment salt.\\n\\n# Returns\\n\\nThe contract address derived from this deployer and `salt`.\\n\\n# Errors\\n\\nThis function emits no contract-defined errors.",
+      "name": "get_predicted_address",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "salt",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        }
+      ],
+      "outputs": [
+        "address"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Reads the instance storage policy without renewing TTL.\\n# Arguments\\n* `e` - Execution environment.\\n# Returns\\nThe stored policy, in ledgers.\\n# Errors\\nConfigNotFound if this policy has not been initialized.",
+      "name": "get_instance_ttl_config",
+      "inputs": [],
+      "outputs": [
+        {
+          "udt": {
+            "name": "TtlConfig"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Stores the instance storage policy without renewing TTL.\\n# Arguments\\n* `e` - Execution environment.\\n* `config` - Target and minimum/maximum additions, in ledgers.\\n* `operator` - Current configuration authority authorizing this invocation.\\n# Errors\\nInvalidConfig for reversed bounds; existing authority and authorization errors propagate.",
+      "name": "set_instance_ttl_config",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "config",
+          "type_": {
+            "udt": {
+              "name": "TtlConfig"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "operator",
+          "type_": "address"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Reads the persistent storage policy without renewing TTL.\\n# Arguments\\n* `e` - Execution environment.\\n# Returns\\nThe stored policy, in ledgers.\\n# Errors\\nConfigNotFound if this policy has not been initialized.",
+      "name": "get_persistent_ttl_config",
+      "inputs": [],
+      "outputs": [
+        {
+          "udt": {
+            "name": "TtlConfig"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Stores the persistent storage policy without renewing TTL.\\n# Arguments\\n* `e` - Execution environment.\\n* `config` - Target and minimum/maximum additions, in ledgers.\\n* `operator` - Current configuration authority authorizing this invocation.\\n# Errors\\nInvalidConfig for reversed bounds; existing authority and authorization errors propagate.",
+      "name": "set_persistent_ttl_config",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "config",
+          "type_": {
+            "udt": {
+              "name": "TtlConfig"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "operator",
+          "type_": "address"
+        }
+      ],
+      "outputs": []
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "Target remaining lifetime and per-call addition bounds, all measured in ledgers.",
+      "lib": "",
+      "name": "TtlConfig",
+      "fields": [
+        {
+          "doc": "",
+          "name": "max_extension",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "min_extension",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "target",
+          "type_": "u32"
+        }
+      ]
+    }
+  },
+  {
+    "udt_error_enum_v0": {
+      "doc": "Errors owned by the generic TTL configuration ABI.",
+      "lib": "",
+      "name": "TtlConfigError",
+      "cases": [
+        {
+          "doc": "This scope has not been explicitly initialized in instance storage.",
+          "name": "ConfigNotFound",
+          "value": 9501
+        },
+        {
+          "doc": "Soroban requires the maximum addition to be at least the minimum addition.",
+          "name": "InvalidConfig",
+          "value": 9502
+        }
+      ]
+    }
+  }
+]
