@@ -1,0 +1,488 @@
+[
+  {
+    "udt_struct_v0": {
+      "doc": "One edge of a route: a single swap on one venue. Flat struct (all\\nfields present); the off-chain planner fills the fields the venue uses\\nand leaves the rest as placeholders (empty Vec, zero BytesN, any valid\\nAddress), which the contract does not read.\\nvenue 0 = Soroswap: pool, soroswap_router, soroswap_path\\nvenue 1 = Aquarius: aqua_router, aqua_pool_tokens, aqua_pool_index\\nvenue 2 = Phoenix:  pool",
+      "lib": "",
+      "name": "Hop",
+      "fields": [
+        {
+          "doc": "",
+          "name": "aqua_pool_index",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "aqua_pool_tokens",
+          "type_": {
+            "vec": {
+              "element_type": "address"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "aqua_router",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "pool",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "soroswap_path",
+          "type_": {
+            "vec": {
+              "element_type": "address"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "soroswap_router",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "token_in",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "token_out",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "venue",
+          "type_": "u32"
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "One swap inside a stage: spends a share of the stage's token on one\\nvenue. Same per-venue field usage as `Hop`; the input token is the\\nstage's. `parts` is the fill's weight within the stage and must be\\npositive; the last fill takes the rounding remainder.",
+      "lib": "",
+      "name": "Fill",
+      "fields": [
+        {
+          "doc": "",
+          "name": "aqua_pool_index",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "aqua_pool_tokens",
+          "type_": {
+            "vec": {
+              "element_type": "address"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "aqua_router",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "parts",
+          "type_": "u32"
+        },
+        {
+          "doc": "",
+          "name": "pool",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "soroswap_path",
+          "type_": {
+            "vec": {
+              "element_type": "address"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "soroswap_router",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "token_out",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "venue",
+          "type_": "u32"
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "One node of the `swap_merge` DAG: everything this call holds of `token`\\nwhen the stage runs is split across `fills`.",
+      "lib": "",
+      "name": "Stage",
+      "fields": [
+        {
+          "doc": "",
+          "name": "fills",
+          "type_": {
+            "vec": {
+              "element_type": {
+                "udt": {
+                  "name": "Fill"
+                }
+              }
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "token",
+          "type_": "address"
+        }
+      ]
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "One parallel branch of the split. `parts` is the branch's weight and\\nmust be positive: strand_in = floor(amount_in * parts / total_parts),\\nand the last strand takes the remainder. `hops` runs sequentially\\n(multi-hop) within the branch.",
+      "lib": "",
+      "name": "Strand",
+      "fields": [
+        {
+          "doc": "",
+          "name": "hops",
+          "type_": {
+            "vec": {
+              "element_type": {
+                "udt": {
+                  "name": "Hop"
+                }
+              }
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "parts",
+          "type_": "u32"
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Execute a split route in one call: parallel strands, each with\\nsequential hops, across any mix of Soroswap, Aquarius and Phoenix.\\n\\nstrand_in = floor(amount_in * parts / total_parts); the last strand\\ntakes the remainder, so the split sums to amount_in exactly. A\\nstrand with parts == 0 is rejected. Within a strand, each hop\\nconsumes what the previous hop delivered.\\n\\n`deadline` is a ledger timestamp in seconds; None means no deadline.\\n`amount_out_min` applies to the summed output of all strands. The\\nuser is paid the token_out the contract gained during the call, and\\nthat amount is returned.",
+      "name": "swap",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "user",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "token_in",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "token_out",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "amount_in",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "amount_out_min",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "deadline",
+          "type_": {
+            "option": {
+              "value_type": "u64"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "plan",
+          "type_": {
+            "vec": {
+              "element_type": {
+                "udt": {
+                  "name": "Strand"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "outputs": [
+        "i128"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Execute a route given as a topologically-ordered DAG of stages, across\\nany mix of Soroswap, Aquarius and Phoenix. Each stage takes all of its\\ntoken that this call has pulled or produced so far and not yet spent,\\nand splits it across its fills, one venue swap per fill. Branches that\\nmeet in the same token are therefore pooled and swapped once.\\nBalances the contract held before the call are never spent.\\n\\nfill_in = floor(stage_amount * parts / total_parts); the last fill\\ntakes the remainder. A fill with parts == 0 is rejected.\\n\\nEvery token other than token_out must end the call fully consumed.\\n`deadline`, `amount_out_min`, the payout and the return value work as\\nin `swap`.",
+      "name": "swap_merge",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "user",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "token_in",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "token_out",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "amount_in",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "amount_out_min",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "deadline",
+          "type_": {
+            "option": {
+              "value_type": "u64"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "stages",
+          "type_": {
+            "vec": {
+              "element_type": {
+                "udt": {
+                  "name": "Stage"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "outputs": [
+        "i128"
+      ]
+    }
+  },
+  {
+    "udt_error_enum_v0": {
+      "doc": "Why a call was refused.\\n\\nA venue's or token's own contract error reaches the caller unchanged when\\nit fails inside a route, so these codes start at 7000, above every code\\nSoroswap, Aquarius, Phoenix and the Stellar Asset Contract use: a code from\\n7000 up is the executor's verdict, a lower one is the venue's or token's.\\nCodes are part of the interface and are never renumbered.",
+      "lib": "",
+      "name": "Error",
+      "cases": [
+        {
+          "doc": "amount_in is zero or negative.",
+          "name": "AmountInNotPositive",
+          "value": 7001
+        },
+        {
+          "doc": "amount_out_min is negative.",
+          "name": "AmountOutMinNegative",
+          "value": 7002
+        },
+        {
+          "doc": "token_in and token_out are the same token.",
+          "name": "SameToken",
+          "value": 7003
+        },
+        {
+          "doc": "The ledger time is past the deadline.",
+          "name": "DeadlinePassed",
+          "value": 7004
+        },
+        {
+          "doc": "The plan has no strands, or no stages.",
+          "name": "EmptyPlan",
+          "value": 7010
+        },
+        {
+          "doc": "A strand has no hops, or a stage has no fills.",
+          "name": "EmptyBranch",
+          "value": 7011
+        },
+        {
+          "doc": "A strand or fill has parts == 0.",
+          "name": "ZeroWeight",
+          "value": 7012
+        },
+        {
+          "doc": "A strand's or fill's share of the amount rounds down to zero.",
+          "name": "ShareRoundsToZero",
+          "value": 7013
+        },
+        {
+          "doc": "A hop or fill would swap a token for itself.",
+          "name": "SameTokenHop",
+          "value": 7014
+        },
+        {
+          "doc": "A strand does not start at token_in.",
+          "name": "WrongFirstToken",
+          "value": 7015
+        },
+        {
+          "doc": "A hop does not take the token the previous hop produced.",
+          "name": "BrokenHopChain",
+          "value": 7016
+        },
+        {
+          "doc": "A strand does not end at token_out.",
+          "name": "WrongLastToken",
+          "value": 7017
+        },
+        {
+          "doc": "A stage names a token this call has none of.",
+          "name": "StageTokenNotHeld",
+          "value": 7018
+        },
+        {
+          "doc": "The plan would leave a token other than token_out in the contract.",
+          "name": "UnspentToken",
+          "value": 7019
+        },
+        {
+          "doc": "venue is not 0 (Soroswap), 1 (Aquarius) or 2 (Phoenix).",
+          "name": "UnknownVenue",
+          "value": 7020
+        },
+        {
+          "doc": "soroswap_path is not exactly [token_in, token_out] of the hop.",
+          "name": "SoroswapPathMismatch",
+          "value": 7021
+        },
+        {
+          "doc": "aqua_pool_tokens does not have exactly two tokens.",
+          "name": "AquariusPoolNotPair",
+          "value": 7022
+        },
+        {
+          "doc": "aqua_pool_tokens are not the two tokens of the hop.",
+          "name": "AquariusTokensMismatch",
+          "value": 7023
+        },
+        {
+          "doc": "The contract was credited less, or more, than amount_in.",
+          "name": "InputNotReceived",
+          "value": 7030
+        },
+        {
+          "doc": "A venue did not take exactly the amount it was handed.",
+          "name": "InputNotConsumed",
+          "value": 7031
+        },
+        {
+          "doc": "A venue delivered nothing.",
+          "name": "NoOutput",
+          "value": 7032
+        },
+        {
+          "doc": "The total output is below amount_out_min.",
+          "name": "AmountOutMinNotMet",
+          "value": 7033
+        },
+        {
+          "doc": "The contract gained less token_out than the plan produced.",
+          "name": "AccountingMismatch",
+          "value": 7034
+        },
+        {
+          "doc": "The Soroswap router returned no amounts.",
+          "name": "EmptyVenueResponse",
+          "value": 7035
+        }
+      ]
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "Published once per successful call, after the payout.\\n\\nTopics: \"swap\", user, token_in, token_out. The individual venue swaps are\\nnot repeated here, since the venues publish their own events.",
+      "lib": "",
+      "name": "Swap",
+      "prefix_topics": [
+        "swap"
+      ],
+      "params": [
+        {
+          "doc": "Who paid token_in and received token_out.",
+          "name": "user",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "token_in",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "token_out",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "amount_in",
+          "type_": "i128",
+          "location": "data"
+        },
+        {
+          "doc": "The minimum the user asked for.",
+          "name": "amount_out_min",
+          "type_": "i128",
+          "location": "data"
+        },
+        {
+          "doc": "What the contract paid out: the value the call returns.",
+          "name": "amount_out",
+          "type_": "i128",
+          "location": "data"
+        },
+        {
+          "doc": "The function called: \"swap\" or \"swap_merge\".",
+          "name": "entry_point",
+          "type_": "symbol",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  }
+]
